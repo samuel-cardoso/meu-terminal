@@ -19,7 +19,14 @@ const LABELS = {
     addProject: 'Add Project…',
     goToProject: 'Go to Project…',
     previousProject: 'Back to Previous Project',
-    toggleSidebar: 'Show/Hide Projects'
+    toggleSidebar: 'Show/Hide Projects',
+    server: 'Server',
+    startStopServer: 'Start/Stop Server',
+    restartServer: 'Restart Server',
+    openServer: 'Open in Browser',
+    showServer: 'Show Server',
+    showTerminal: 'Show Terminal',
+    showSplit: 'Show Server and Terminal'
   },
   'pt-BR': {
     shell: 'Shell',
@@ -37,7 +44,14 @@ const LABELS = {
     addProject: 'Adicionar projeto…',
     goToProject: 'Ir para projeto…',
     previousProject: 'Voltar ao projeto anterior',
-    toggleSidebar: 'Mostrar/ocultar projetos'
+    toggleSidebar: 'Mostrar/ocultar projetos',
+    server: 'Servidor',
+    startStopServer: 'Iniciar/parar servidor',
+    restartServer: 'Reiniciar servidor',
+    openServer: 'Abrir no navegador',
+    showServer: 'Mostrar servidor',
+    showTerminal: 'Mostrar terminal',
+    showSplit: 'Mostrar servidor e terminal'
   }
 } as const
 
@@ -51,6 +65,17 @@ export function buildMenuTemplate(
 ): MenuItemConstructorOptions[] {
   const t = LABELS[options.locale]
   const isMac = options.platform === 'darwin'
+  /**
+   * Off the Mac, Ctrl plus a letter belongs to the shell (Ctrl+R searches
+   * history, Ctrl+D ends input, Ctrl+W deletes a word), so letter shortcuts
+   * add Shift there, as other Linux and Windows terminals do.
+   */
+  const keys = (accelerator: string): string => {
+    if (isMac || !/^CmdOrCtrl\+(Shift\+)?[A-Z]$/.test(accelerator)) return accelerator
+    return accelerator.includes('Shift+')
+      ? accelerator.replace('CmdOrCtrl+Shift+', 'Ctrl+Alt+Shift+')
+      : accelerator.replace('CmdOrCtrl+', 'Ctrl+Shift+')
+  }
   const item = (
     label: string,
     command: AppCommand,
@@ -58,7 +83,7 @@ export function buildMenuTemplate(
   ): MenuItemConstructorOptions => ({
     id: command,
     label,
-    accelerator,
+    accelerator: keys(accelerator),
     click: () => {
       send(command)
     }
@@ -85,6 +110,14 @@ export function buildMenuTemplate(
     },
     { role: 'editMenu' },
     {
+      label: t.server,
+      submenu: [
+        item(t.startStopServer, 'server.startStop', 'CmdOrCtrl+Shift+R'),
+        item(t.restartServer, 'server.restart', 'CmdOrCtrl+R'),
+        item(t.openServer, 'server.open', 'CmdOrCtrl+Shift+O')
+      ]
+    },
+    {
       label: t.view,
       submenu: [
         item(t.biggerText, 'font.increase', 'CmdOrCtrl+='),
@@ -96,11 +129,16 @@ export function buildMenuTemplate(
         item(t.toggleTheme, 'theme.toggle', 'CmdOrCtrl+Shift+L'),
         item(t.toggleSidebar, 'sidebar.toggle', 'CmdOrCtrl+B'),
         { type: 'separator' },
+        item(t.showServer, 'view.server', 'CmdOrCtrl+Alt+1'),
+        item(t.showTerminal, 'view.terminal', 'CmdOrCtrl+Alt+2'),
+        item(t.showSplit, 'view.split', 'CmdOrCtrl+D'),
+        { type: 'separator' },
         { role: 'togglefullscreen' },
         ...(options.isDev
           ? [
               { type: 'separator' } as const,
-              { role: 'reload' } as const,
+              // ⌘R restarts the server, so reloading the page moves aside.
+              { role: 'reload', accelerator: 'CmdOrCtrl+Alt+R' } as const,
               { role: 'toggleDevTools' } as const
             ]
           : [])

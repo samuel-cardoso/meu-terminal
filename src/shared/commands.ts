@@ -24,7 +24,13 @@ export const APP_COMMANDS = [
   'projects.add',
   'projects.previous',
   'projects.quickOpen',
-  'sidebar.toggle'
+  'sidebar.toggle',
+  'server.startStop',
+  'server.restart',
+  'server.open',
+  'view.server',
+  'view.terminal',
+  'view.split'
 ] as const
 
 export type AppCommand = (typeof APP_COMMANDS)[number]

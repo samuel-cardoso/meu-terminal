@@ -34,12 +34,37 @@ describe('buildMenuTemplate', () => {
       ['CmdOrCtrl+K', 'projects.quickOpen'],
       ['CmdOrCtrl+B', 'sidebar.toggle'],
       ['Ctrl+Tab', 'projects.previous'],
-      ['CmdOrCtrl+Shift+]', 'tabs.next']
+      ['CmdOrCtrl+Shift+]', 'tabs.next'],
+      ['CmdOrCtrl+R', 'server.restart'],
+      ['CmdOrCtrl+Shift+R', 'server.startStop'],
+      ['CmdOrCtrl+D', 'view.split']
     ]
     for (const [accelerator, command] of shortcuts) {
       ;(byAccelerator(accelerator)?.click as () => void)()
       expect(send).toHaveBeenLastCalledWith(command)
     }
+  })
+
+  it('never gives two items the same shortcut', () => {
+    for (const platform of ['darwin', 'linux'] as const) {
+      const accelerators = flatten(
+        buildMenuTemplate(vi.fn(), { platform, isDev: true, locale: 'en' })
+      )
+        .map((entry) => entry.accelerator)
+        .filter((accelerator) => accelerator !== undefined)
+      expect(new Set(accelerators).size).toBe(accelerators.length)
+    }
+  })
+
+  it('leaves Ctrl with a letter to the shell outside the Mac', () => {
+    const items = flatten(
+      buildMenuTemplate(vi.fn(), { platform: 'linux', isDev: false, locale: 'en' })
+    )
+    const shortcut = (id: string) => items.find((entry) => entry.id === id)?.accelerator
+    expect(shortcut('server.restart')).toBe('Ctrl+Shift+R')
+    expect(shortcut('view.split')).toBe('Ctrl+Shift+D')
+    expect(shortcut('server.startStop')).toBe('Ctrl+Alt+Shift+R')
+    expect(shortcut('tabs.select.2')).toBe('CmdOrCtrl+2')
   })
 
   it('shows developer tools only in development', () => {
