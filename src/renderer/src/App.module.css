@@ -1,0 +1,13 @@
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-window);
+  color: var(--color-text);
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
