@@ -9,6 +9,7 @@ export function installFakeApi(
     update?: (patch: SettingsPatch) => Promise<Settings>
     projects?: ProjectsState
     pickFolder?: () => Promise<PickedFolder | null>
+    suggest?: string | null
   } = {}
 ): MeuTerminalApi {
   const api: MeuTerminalApi = {
@@ -33,6 +34,11 @@ export function installFakeApi(
       ),
       save: vi.fn((state: ProjectsState) => Promise.resolve(state)),
       pickFolder: overrides.pickFolder ?? vi.fn(() => Promise.resolve(null))
+    },
+    server: {
+      suggest: vi.fn(() => Promise.resolve(overrides.suggest ?? null)),
+      start: vi.fn(() => Promise.resolve({ id: 'server-1', shell: '/bin/zsh' })),
+      stop: vi.fn(() => Promise.resolve())
     },
     openExternal: vi.fn(() => Promise.resolve()),
     onCommand: vi.fn(() => () => undefined)

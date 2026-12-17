@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react'
 import { cleanName, displayPath, type Project, type ProjectGroup } from '@shared/projects'
+import { parseServerCommand } from '@shared/server'
 import { PROJECT_COLORS, type ProjectColor } from '@shared/theme/tokens'
 import { useMessages } from '@renderer/i18n/use-messages'
 import styles from './ProjectDialog.module.css'
@@ -13,6 +14,8 @@ export interface ProjectDialogResult {
   groupId: string | null
   /** Set when the user typed a new group's name. */
   newGroupName: string | null
+  /** The dev server command, or null for none. */
+  serverCommand: string | null
 }
 
 interface ProjectDialogProps {
@@ -20,7 +23,7 @@ interface ProjectDialogProps {
   mode: 'add' | 'edit'
   path: string
   homeDir: string
-  initial: Pick<Project, 'name' | 'color' | 'groupId'>
+  initial: Pick<Project, 'name' | 'color' | 'groupId'> & { serverCommand?: string | undefined }
   groups: readonly ProjectGroup[]
   /** Open terminals that would close if the project is removed. */
   openTerminals?: number
@@ -51,11 +54,16 @@ export function ProjectDialog({
   const groupId = useId()
   const newGroupId = useId()
   const errorId = useId()
+  const commandId = useId()
+  const commandHintId = useId()
+  const commandErrorId = useId()
   const [name, setName] = useState(initial.name)
   const [color, setColor] = useState<ProjectColor>(initial.color)
   const [group, setGroup] = useState<string>(initial.groupId ?? '')
   const [newGroup, setNewGroup] = useState('')
   const [error, setError] = useState(false)
+  const [command, setCommand] = useState(initial.serverCommand ?? '')
+  const [commandError, setCommandError] = useState(false)
 
   useEffect(() => {
     const dialog = ref.current
@@ -70,13 +78,20 @@ export function ProjectDialog({
       document.getElementById(nameId)?.focus()
       return
     }
+    const serverCommand = command.trim() === '' ? null : parseServerCommand(command)
+    if (command.trim() !== '' && !serverCommand) {
+      setCommandError(true)
+      document.getElementById(commandId)?.focus()
+      return
+    }
     const creating = group === NEW_GROUP
     const newGroupName = creating ? cleanName(newGroup) : null
     onSubmit({
       name: clean,
       color,
       groupId: creating || group === '' ? null : group,
-      newGroupName
+      newGroupName,
+      serverCommand
     })
   }
 
@@ -193,6 +208,36 @@ export function ProjectDialog({
                 }}
               />
             </>
+          )}
+        </div>
+
+        <div className={styles.field}>
+          <label htmlFor={commandId} className={styles.label}>
+            {t.serverCommandLabel}
+          </label>
+          <input
+            id={commandId}
+            className={styles.input}
+            value={command}
+            placeholder={t.serverCommandPlaceholder}
+            maxLength={500}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            aria-invalid={commandError}
+            aria-describedby={commandError ? `${commandErrorId} ${commandHintId}` : commandHintId}
+            onChange={(event) => {
+              setCommand(event.target.value)
+              setCommandError(false)
+            }}
+          />
+          <span id={commandHintId} className={styles.note}>
+            {t.serverCommandHint}
+          </span>
+          {commandError && (
+            <span id={commandErrorId} className={styles.error}>
+              {t.serverCommandInvalid}
+            </span>
           )}
         </div>
 

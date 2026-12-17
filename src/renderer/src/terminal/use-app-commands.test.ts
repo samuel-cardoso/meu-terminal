@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_PROJECTS } from '@shared/projects'
 import { DEFAULT_SETTINGS, type Settings } from '@shared/settings'
 import { createProjectsStore } from '@renderer/state/projects'
+import { createServersStore, viewOf } from '@renderer/state/servers'
 import { createSettingsStore } from '@renderer/state/settings'
 import { activeKeyOf, createTerminalsStore } from '@renderer/state/terminals'
 import { installFakeApi } from '@renderer/test/fake-api'
@@ -14,6 +15,8 @@ function context(settings: Partial<Settings> = {}): CommandContext {
     terminals: createTerminalsStore(),
     settings: createSettingsStore({ ...DEFAULT_SETTINGS, ...settings }),
     projects: createProjectsStore({ ...EMPTY_PROJECTS }, '/Users/ana'),
+    servers: createServersStore(),
+    startServer: vi.fn(),
     addProject: vi.fn(),
     openQuickSwitcher: vi.fn()
   }
@@ -79,5 +82,53 @@ describe('runAppCommand', () => {
     expect(ctx.projects.getState().activeId).toBeNull()
     runAppCommand('projects.previous', ctx)
     expect(ctx.projects.getState().activeId).toBe(id)
+  })
+
+  it('ignores server and view commands in the home folder', () => {
+    const ctx = context()
+    runAppCommand('server.startStop', ctx)
+    runAppCommand('view.split', ctx)
+    expect(ctx.startServer).not.toHaveBeenCalled()
+    expect(ctx.servers.getState().views).toEqual({})
+  })
+
+  it('switches views and starts, restarts and stops the server', async () => {
+    const stop = vi.fn<(id: string) => Promise<void>>(() => Promise.resolve())
+    const api = installFakeApi()
+    api.server.stop = stop
+    const ctx = context()
+    const id = ctx.projects.getState().addProject({
+      path: '/code/aurora',
+      name: 'aurora',
+      color: 'teal',
+      groupId: null
+    })
+    if (!id) throw new Error('Project not added')
+    ctx.projects.getState().select(id)
+
+    // No command yet: ⌘⇧R shows the server view so it can be typed.
+    runAppCommand('server.startStop', ctx)
+    expect(viewOf(ctx.servers.getState(), id)).toBe('server')
+    expect(ctx.startServer).not.toHaveBeenCalled()
+
+    runAppCommand('view.terminal', ctx)
+    ctx.projects.getState().updateProject(id, { serverCommand: 'npm run dev' })
+    runAppCommand('server.startStop', ctx)
+    expect(ctx.startServer).toHaveBeenCalledWith(id, 'npm run dev')
+    expect(viewOf(ctx.servers.getState(), id)).toBe('split')
+    runAppCommand('view.split', ctx)
+    expect(viewOf(ctx.servers.getState(), id)).toBe('terminal')
+
+    const run = ctx.servers.getState().begin(id)
+    ctx.servers.getState().started(id, run, 'pty-7')
+    runAppCommand('server.restart', ctx)
+    await tick()
+    expect(stop).toHaveBeenCalledWith('pty-7')
+    expect(ctx.servers.getState().servers[id]?.run).toBe(run + 1)
+
+    ctx.servers.getState().started(id, run + 1, 'pty-8')
+    runAppCommand('server.startStop', ctx)
+    await tick()
+    expect(stop).toHaveBeenLastCalledWith('pty-8')
   })
 })

@@ -65,6 +65,20 @@ describe('projects store', () => {
     expect(store.getState().previousId).toBeUndefined()
   })
 
+  it('sets, keeps and removes the server command', () => {
+    const store = make()
+    const id = add(store, 'web')
+    store.getState().updateProject(id, { serverCommand: '  npm run dev ' })
+    expect(store.getState().projects[0]?.serverCommand).toBe('npm run dev')
+    store.getState().updateProject(id, { name: 'web app' })
+    expect(store.getState().projects[0]?.serverCommand).toBe('npm run dev')
+    store.getState().updateProject(id, { serverCommand: 'a\nb' })
+    expect(store.getState().projects[0]).not.toHaveProperty('serverCommand')
+    store.getState().updateProject(id, { serverCommand: 'pnpm dev' })
+    store.getState().updateProject(id, { serverCommand: null })
+    expect(store.getState().projects[0]).not.toHaveProperty('serverCommand')
+  })
+
   it('toggles a group open and closed', () => {
     const store = make()
     const g = store.getState().addGroup('Orbit')

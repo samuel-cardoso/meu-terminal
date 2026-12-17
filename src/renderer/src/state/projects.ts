@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { parseServerCommand } from '@shared/server'
 import {
   cleanName,
   PROJECTS_VERSION,
@@ -19,6 +20,8 @@ export interface ProjectPatch {
   name?: string
   color?: ProjectColor
   groupId?: string | null
+  /** The dev server command; null (or blank) removes it. */
+  serverCommand?: string | null
 }
 
 export interface ProjectsStoreState {
@@ -109,12 +112,17 @@ export const createProjectsStore = (initial: ProjectsState, homeDir: string) =>
               : groups.some((group) => group.id === patch.groupId)
                 ? patch.groupId
                 : null
-          return {
+          const updated: Project = {
             ...project,
             name: name ?? project.name,
             color: patch.color ?? project.color,
             groupId
           }
+          if (patch.serverCommand === undefined) return updated
+          const command = parseServerCommand(patch.serverCommand)
+          if (command) return { ...updated, serverCommand: command }
+          delete updated.serverCommand
+          return updated
         })
         return { projects: next, groups: pruneGroups(groups, next) }
       })

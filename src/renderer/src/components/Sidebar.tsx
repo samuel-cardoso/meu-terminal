@@ -12,6 +12,8 @@ interface SidebarProps {
   terminals: TerminalsStoreHook
   onAdd: () => void
   onEdit: (projectId: string) => void
+  /** Projects whose dev server is up get a green dot. */
+  runningServers?: ReadonlySet<string>
 }
 
 const Chevron = ({ open }: { open: boolean }) => (
@@ -50,7 +52,13 @@ const colorVar = (project: Project | null): CSSProperties =>
  * The project list on the left, as in the prototype: the home folder on
  * top, projects without a group, then each group, which opens and closes.
  */
-export function Sidebar({ projects, terminals, onAdd, onEdit }: SidebarProps) {
+export function Sidebar({
+  projects,
+  terminals,
+  onAdd,
+  onEdit,
+  runningServers = new Set()
+}: SidebarProps) {
   const t = useMessages()
   const filterId = useId()
   const [query, setQuery] = useState('')
@@ -114,7 +122,14 @@ export function Sidebar({ projects, terminals, onAdd, onEdit }: SidebarProps) {
         >
           <span aria-hidden="true" className={styles.bar} />
           <span className={styles.text}>
-            <span className={styles.name}>{name}</span>
+            <span className={styles.nameLine}>
+              <span className={styles.name}>{name}</span>
+              {id !== null && runningServers.has(id) && (
+                <span className={styles.running} title={t.serverRunningDot}>
+                  <span className="visually-hidden">, {t.serverRunningDot}</span>
+                </span>
+              )}
+            </span>
             <span className={styles.sub}>
               <span className={styles.path}>{path}</span>
               <span>{t.terminalCount(counts.get(id) ?? 0)}</span>

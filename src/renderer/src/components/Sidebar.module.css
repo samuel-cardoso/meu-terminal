@@ -178,6 +178,22 @@
   gap: 2px;
 }
 
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* A server is up: a small solid dot, never a blinking one. */
+.running {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-success);
+}
+
 .name {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -8,7 +8,7 @@ import { createTerminalsStore } from '@renderer/state/terminals'
 import { installFakeApi } from '@renderer/test/fake-api'
 import { Sidebar } from './Sidebar'
 
-function setup() {
+function setup(running: string[] = []) {
   const projects = createProjectsStore({ ...EMPTY_PROJECTS }, '/Users/ana')
   const terminals = createTerminalsStore()
   const group = projects.getState().addGroup('Nebula')
@@ -29,13 +29,30 @@ function setup() {
   act(() => {
     terminals.getState().showProject(null)
   })
-  render(<Sidebar projects={projects} terminals={terminals} onAdd={onAdd} onEdit={onEdit} />)
+  const runningServers = new Set(running.map((name) => (name === 'aurora' ? (aurora ?? '') : name)))
+  render(
+    <Sidebar
+      projects={projects}
+      terminals={terminals}
+      onAdd={onAdd}
+      onEdit={onEdit}
+      runningServers={runningServers}
+    />
+  )
   return { projects, terminals, aurora, onAdd, onEdit }
 }
 
 describe('Sidebar', () => {
   beforeEach(() => {
     installFakeApi()
+  })
+
+  it('marks projects whose server is running', () => {
+    setup(['aurora'])
+    expect(screen.getByRole('button', { name: /^aurora-api, server running/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: /^nebula-web/ })).not.toHaveAccessibleName(
+      /server running/
+    )
   })
 
   it('lists the home folder, the projects and their groups', () => {

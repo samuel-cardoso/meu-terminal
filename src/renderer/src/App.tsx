@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import type { PickedFolder } from '@shared/ipc'
@@ -6,12 +6,15 @@ import { projectColors } from '@shared/theme/tokens'
 import { EmptyProject } from './components/EmptyProject'
 import { ProjectDialog, type ProjectDialogResult } from './components/ProjectDialog'
 import { QuickSwitcher } from './components/QuickSwitcher'
+import { ServerPane } from './components/ServerPane'
 import { Sidebar } from './components/Sidebar'
 import { TabBar } from './components/TabBar'
 import { TitleBar } from './components/TitleBar'
+import { ViewSwitch } from './components/ViewSwitch'
 import { useMessages } from './i18n/use-messages'
-import { suggestColor } from './state/projects'
+import { suggestColor, toSaved } from './state/projects'
 import { useProjectsStore } from './state/projects-context'
+import { createServersStore, isServerUp, restartServer, stopServer, viewOf } from './state/servers'
 import { useSettingsStore } from './state/settings-context'
 import { activeKeyOf, createTerminalsStore, tabsOf } from './state/terminals'
 import { TerminalView } from './terminal/TerminalView'
@@ -39,6 +42,18 @@ export function App() {
     terminals,
     useShallow((state) => tabsOf(state, state.projectId))
   )
+  const [servers] = useState(() => createServersStore())
+  const serverMap = useStore(servers, (state) => state.servers)
+  const view = useStore(servers, (state) => viewOf(state, activeId))
+  const runningServers = useMemo(
+    () =>
+      new Set(
+        Object.entries(serverMap)
+          .filter(([, server]) => isServerUp(server))
+          .map(([id]) => id)
+      ),
+    [serverMap]
+  )
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const { setTitle, closeTab } = terminals.getState()
@@ -64,10 +79,31 @@ export function App() {
       .catch(() => undefined)
   }, [])
 
+  /**
+   * Saves the command first when it's new, so the main process (which only
+   * runs saved commands) has it, then mounts a fresh terminal for the run.
+   */
+  const startServer = useCallback(
+    (projectId: string, command: string) => {
+      const project = projects.getState().projects.find((entry) => entry.id === projectId)
+      if (!project || isServerUp(servers.getState().servers[projectId])) return
+      void (async () => {
+        if (project.serverCommand !== command) {
+          projects.getState().updateProject(projectId, { serverCommand: command })
+          await window.meuTerminal.projects.save(toSaved(projects.getState()))
+        }
+        servers.getState().begin(projectId)
+      })().catch(() => undefined)
+    },
+    [projects, servers]
+  )
+
   useAppCommands({
     terminals,
     settings,
     projects,
+    servers,
+    startServer,
     addProject,
     openQuickSwitcher: () => {
       setSwitcherOpen(true)
@@ -87,12 +123,16 @@ export function App() {
         color: result.color,
         groupId: resolveGroup(result)
       })
+      if (id && result.serverCommand) {
+        store.updateProject(id, { serverCommand: result.serverCommand })
+      }
       if (id) store.select(id)
     } else {
       store.updateProject(dialog.projectId, {
         name: result.name,
         color: result.color,
-        groupId: resolveGroup(result)
+        groupId: resolveGroup(result),
+        serverCommand: result.serverCommand
       })
     }
     setDialog(null)
@@ -116,35 +156,99 @@ export function App() {
             onEdit={(projectId) => {
               setDialog({ mode: 'edit', projectId })
             }}
+            runningServers={runningServers}
           />
         )}
         <div className={styles.workspace}>
-          <TabBar store={terminals} />
-          <main className={styles.main}>
-            {tabs.map((tab) => {
-              const project = projectById(tab.projectId)
-              return (
-                <TerminalView
-                  key={tab.key}
-                  tabKey={tab.key}
-                  active={tab.projectId === shownProject && tab.key === activeKey}
+          {active && (
+            <ViewSwitch
+              view={view}
+              serverUp={runningServers.has(active.id)}
+              onChange={(next) => {
+                servers.getState().setView(active.id, next)
+              }}
+            />
+          )}
+          <div className={styles.content} data-view={view}>
+            <section
+              className={styles.serverArea}
+              hidden={view === 'terminal'}
+              aria-label={t.viewServer}
+            >
+              {projectList.map((project) => (
+                <ServerPane
+                  key={project.id}
+                  project={project}
+                  server={serverMap[project.id]}
+                  active={project.id === activeId && view !== 'terminal'}
                   theme={theme}
                   fontSize={fontSize}
-                  cwd={project?.path}
-                  cursorColor={project ? projectColors[project.color][theme] : undefined}
-                  onTitleChange={setTitle}
-                  onExit={closeTab}
+                  onStart={(command) => {
+                    startServer(project.id, command)
+                  }}
+                  onStop={() => {
+                    void stopServer(servers, window.meuTerminal.server, project.id).catch(
+                      () => undefined
+                    )
+                  }}
+                  onRestart={() => {
+                    if (isServerUp(servers.getState().servers[project.id])) {
+                      void restartServer(servers, window.meuTerminal.server, project.id).catch(
+                        () => undefined
+                      )
+                    } else if (project.serverCommand) {
+                      startServer(project.id, project.serverCommand)
+                    }
+                  }}
+                  onEdit={() => {
+                    setDialog({ mode: 'edit', projectId: project.id })
+                  }}
+                  onStarted={(run, ptyId) => {
+                    servers.getState().started(project.id, run, ptyId)
+                  }}
+                  onOutput={(run, data) => {
+                    servers.getState().output(project.id, run, data)
+                  }}
+                  onExited={(run, code) => {
+                    servers.getState().exited(project.id, run, code)
+                  }}
+                  onFailed={(run) => {
+                    servers.getState().failed(project.id, run)
+                  }}
                 />
-              )
-            })}
-            {shownTabs.length === 0 && (
-              <EmptyProject
-                onNewTerminal={() => {
-                  terminals.getState().newTab()
-                }}
-              />
-            )}
-          </main>
+              ))}
+            </section>
+            <section className={styles.terminalArea} hidden={view === 'server'}>
+              <TabBar store={terminals} />
+              <main className={styles.main}>
+                {tabs.map((tab) => {
+                  const project = projectById(tab.projectId)
+                  return (
+                    <TerminalView
+                      key={tab.key}
+                      tabKey={tab.key}
+                      active={
+                        tab.projectId === shownProject && tab.key === activeKey && view !== 'server'
+                      }
+                      theme={theme}
+                      fontSize={fontSize}
+                      cwd={project?.path}
+                      cursorColor={project ? projectColors[project.color][theme] : undefined}
+                      onTitleChange={setTitle}
+                      onExit={closeTab}
+                    />
+                  )
+                })}
+                {shownTabs.length === 0 && (
+                  <EmptyProject
+                    onNewTerminal={() => {
+                      terminals.getState().newTab()
+                    }}
+                  />
+                )}
+              </main>
+            </section>
+          </div>
         </div>
       </div>
 
@@ -171,6 +275,8 @@ export function App() {
           openTerminals={tabsOf(terminals.getState(), editing.id).length}
           onSubmit={submitDialog}
           onRemove={() => {
+            void stopServer(servers, window.meuTerminal.server, editing.id).catch(() => undefined)
+            servers.getState().forget(editing.id)
             terminals.getState().closeProject(editing.id)
             projects.getState().removeProject(editing.id)
             setDialog(null)

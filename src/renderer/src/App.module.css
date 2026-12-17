@@ -24,3 +24,29 @@
   flex: 1;
   min-height: 0;
 }
+
+.content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.serverArea,
+.terminalArea {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.serverArea[hidden],
+.terminalArea[hidden] {
+  display: none;
+}
+
+/* Split: server on top, terminals below, with a clear line between them. */
+.content[data-view='split'] .serverArea {
+  border-bottom: 2px solid var(--color-divider);
+}

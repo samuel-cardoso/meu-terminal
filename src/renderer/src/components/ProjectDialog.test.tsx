@@ -45,8 +45,28 @@ describe('ProjectDialog', () => {
       name: 'Orbit CLI',
       color: 'orange',
       groupId: 'g1',
-      newGroupName: null
+      newGroupName: null,
+      serverCommand: null
     })
+  })
+
+  it('keeps a server command on one line', async () => {
+    const { onSubmit } = setup()
+    const field = screen.getByRole('textbox', { name: 'Server command' })
+    await userEvent.type(field, '  pnpm dev ')
+    await userEvent.click(screen.getByRole('button', { name: 'Add project' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ serverCommand: 'pnpm dev' })
+    )
+    await userEvent.clear(field)
+    await userEvent.type(field, 'x'.repeat(10))
+    field.setAttribute('maxlength', '600')
+    await userEvent.type(field, 'y'.repeat(495))
+    onSubmit.mockClear()
+    await userEvent.click(screen.getByRole('button', { name: 'Add project' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByText('Use one line of up to 500 characters.')).toBeVisible()
   })
 
   it('creates a new group by name', async () => {

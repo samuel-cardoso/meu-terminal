@@ -66,7 +66,36 @@ const en = {
   quickOpenLabel: 'Go to project',
   quickOpenPlaceholder: 'Search projects…',
   quickOpenNone: 'Nothing found.',
-  closeDialog: 'Close'
+  closeDialog: 'Close',
+  viewLabel: 'Show',
+  viewServer: 'Server',
+  viewTerminal: 'Terminal',
+  viewSplit: 'Split',
+  serverTitle: 'Server',
+  serverLabel: (name: string) => `Server of ${name}`,
+  serverCommandLabel: 'Server command',
+  serverCommandHint: 'Runs in the project folder. Leave empty if it has no server.',
+  serverCommandPlaceholder: 'npm run dev',
+  serverCommandInvalid: 'Use one line of up to 500 characters.',
+  serverStart: 'Start',
+  serverStop: 'Stop',
+  serverRestart: 'Restart',
+  serverOpen: 'Open',
+  serverOpenLabel: (url: string) => `Open ${url} in the browser`,
+  serverStatus: {
+    starting: 'Starting',
+    running: 'Running',
+    stopping: 'Stopping',
+    stopped: 'Stopped',
+    failed: 'Could not start'
+  },
+  serverNoCommand: 'This project has no server command yet.',
+  serverStoppedNote: 'The server is stopped.',
+  serverSuggested: 'Suggested from package.json.',
+  serverRunningDot: 'server running',
+  serverExited: (code: number) => `[server stopped, code ${String(code)}]`,
+  serverFailed: 'Meu Terminal could not start the server.',
+  editServerCommand: 'Edit command'
 }
 
 export type Messages = typeof en
@@ -133,7 +162,36 @@ const ptBR: Messages = {
   quickOpenLabel: 'Ir para projeto',
   quickOpenPlaceholder: 'Buscar projeto…',
   quickOpenNone: 'Nada encontrado.',
-  closeDialog: 'Fechar'
+  closeDialog: 'Fechar',
+  viewLabel: 'Mostrar',
+  viewServer: 'Servidor',
+  viewTerminal: 'Terminal',
+  viewSplit: 'Dividido',
+  serverTitle: 'Servidor',
+  serverLabel: (name: string) => `Servidor de ${name}`,
+  serverCommandLabel: 'Comando do servidor',
+  serverCommandHint: 'Roda na pasta do projeto. Deixe vazio se ele não tem servidor.',
+  serverCommandPlaceholder: 'npm run dev',
+  serverCommandInvalid: 'Use uma linha de até 500 caracteres.',
+  serverStart: 'Iniciar',
+  serverStop: 'Parar',
+  serverRestart: 'Reiniciar',
+  serverOpen: 'Abrir',
+  serverOpenLabel: (url: string) => `Abrir ${url} no navegador`,
+  serverStatus: {
+    starting: 'Iniciando',
+    running: 'Rodando',
+    stopping: 'Parando',
+    stopped: 'Parado',
+    failed: 'Não iniciou'
+  },
+  serverNoCommand: 'Este projeto ainda não tem comando de servidor.',
+  serverStoppedNote: 'O servidor está parado.',
+  serverSuggested: 'Sugerido pelo package.json.',
+  serverRunningDot: 'servidor rodando',
+  serverExited: (code: number) => `[servidor parado, código ${String(code)}]`,
+  serverFailed: 'O Meu Terminal não conseguiu iniciar o servidor.',
+  editServerCommand: 'Editar comando'
 }
 
 export type Locale = 'en' | 'pt-BR'

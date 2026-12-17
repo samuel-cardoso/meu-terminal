@@ -1,6 +1,13 @@
 import { useEffect, useRef } from 'react'
 import type { AppCommand } from '@shared/commands'
 import type { ProjectsStoreHook } from '@renderer/state/projects'
+import {
+  isServerUp,
+  restartServer,
+  stopServer,
+  viewOf,
+  type ServersStoreHook
+} from '@renderer/state/servers'
 import type { SettingsStoreHook } from '@renderer/state/settings'
 import type { TerminalsStoreHook } from '@renderer/state/terminals'
 
@@ -8,6 +15,9 @@ export interface CommandContext {
   terminals: TerminalsStoreHook
   settings: SettingsStoreHook
   projects: ProjectsStoreHook
+  servers: ServersStoreHook
+  /** Saves the command if needed and starts the project's server. */
+  startServer: (projectId: string, command: string) => void
   /** ⌘O: pick a folder and add it as a project. */
   addProject: () => void
   /** ⌘K: the project switcher. */
@@ -61,6 +71,62 @@ export function runAppCommand(command: AppCommand, context: CommandContext): voi
     case 'projects.previous':
       context.projects.getState().back()
       break
+    case 'server.startStop':
+    case 'server.restart':
+    case 'server.open':
+    case 'view.server':
+    case 'view.terminal':
+    case 'view.split':
+      runServerCommand(command, context)
+      break
+    default:
+      break
+  }
+}
+
+/** Server and view commands act on the project on screen; the home folder has neither. */
+function runServerCommand(command: AppCommand, context: CommandContext): void {
+  const { activeId, projects } = context.projects.getState()
+  const project = projects.find((entry) => entry.id === activeId)
+  if (!project) return
+  const servers = context.servers.getState()
+  const server = servers.servers[project.id]
+  const view = viewOf(servers, project.id)
+  const api = window.meuTerminal.server
+  const ignore = (): undefined => undefined
+  // Show the server when acting on it from the terminal view.
+  const reveal = (): void => {
+    if (view === 'terminal') servers.setView(project.id, 'split')
+  }
+
+  switch (command) {
+    case 'view.server':
+    case 'view.terminal':
+      servers.setView(project.id, command === 'view.server' ? 'server' : 'terminal')
+      break
+    case 'view.split':
+      servers.setView(project.id, view === 'split' ? 'terminal' : 'split')
+      break
+    case 'server.open':
+      if (server?.url) void window.meuTerminal.openExternal(server.url).catch(ignore)
+      break
+    case 'server.startStop':
+    case 'server.restart': {
+      if (project.serverCommand === undefined) {
+        // Nothing to run yet: show the place to type the command.
+        if (view === 'terminal') servers.setView(project.id, 'server')
+        break
+      }
+      reveal()
+      if (command === 'server.startStop' && isServerUp(server)) {
+        void stopServer(context.servers, api, project.id).catch(ignore)
+      } else if (command === 'server.restart' && isServerUp(server)) {
+        void restartServer(context.servers, api, project.id).catch(ignore)
+      } else {
+        context.startServer(project.id, project.serverCommand)
+      }
+      break
+    }
     default:
       break
   }

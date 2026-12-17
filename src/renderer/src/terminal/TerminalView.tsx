@@ -5,6 +5,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links'
 import { WebglAddon } from '@xterm/addon-webgl'
 import { Terminal } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
+import type { PtyCreated, PtySize } from '@shared/pty'
 import type { Theme } from '@shared/settings'
 import { typography } from '@shared/theme/tokens'
 import { useMessages } from '@renderer/i18n/use-messages'
@@ -20,9 +21,26 @@ export interface TerminalViewProps {
   cwd?: string | undefined
   /** The project's color for the block cursor. */
   cursorColor?: string | undefined
-  onTitleChange: (tabKey: string, title: string) => void
-  /** The shell ended on its own (e.g. the user typed `exit`). */
+  onTitleChange?: ((tabKey: string, title: string) => void) | undefined
+  /**
+   * The process ended on its own. A shell tab gets this only for a clean
+   * `exit`; with `keepOnExit` the view stays, notes the code and always calls it.
+   */
   onExit: (tabKey: string, exitCode: number) => void
+  /** Starts the process; a shell in `cwd` when left out. */
+  start?: ((size: PtySize) => Promise<PtyCreated>) | undefined
+  onStarted?: ((ptyId: string) => void) | undefined
+  /** Starting failed; the view shows `failMessage`. */
+  onFailed?: (() => void) | undefined
+  /** Everything the process prints, e.g. to find a server's address. */
+  onOutput?: ((data: string) => void) | undefined
+  keepOnExit?: boolean | undefined
+  exitMessage?: ((code: number) => string) | undefined
+  failMessage?: string | undefined
+  /** Tab panels label themselves by their tab; anything else needs a label. */
+  label?: string | undefined
+  /** Takes the keyboard when shown. Off for a server next to a terminal. */
+  autoFocus?: boolean | undefined
 }
 
 const FONT_FAMILY = typography.fontFamily
@@ -60,7 +78,16 @@ export function TerminalView({
   cwd,
   cursorColor,
   onTitleChange,
-  onExit
+  onExit,
+  start,
+  onStarted,
+  onFailed,
+  onOutput,
+  keepOnExit = false,
+  exitMessage,
+  failMessage,
+  label,
+  autoFocus = true
 }: TerminalViewProps) {
   const t = useMessages()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -68,9 +95,27 @@ export function TerminalView({
   const fitRef = useRef<FitAddon | null>(null)
   const ptyIdRef = useRef<string | null>(null)
   // Values read inside the long-lived effect without restarting it.
-  const latest = useRef({ active, theme, fontSize, cwd, cursorColor, onTitleChange, onExit, t })
+  const props = {
+    active,
+    theme,
+    fontSize,
+    cwd,
+    cursorColor,
+    onTitleChange,
+    onExit,
+    start,
+    onStarted,
+    onFailed,
+    onOutput,
+    keepOnExit,
+    exitMessage,
+    failMessage,
+    autoFocus,
+    t
+  }
+  const latest = useRef(props)
   useLayoutEffect(() => {
-    latest.current = { active, theme, fontSize, cwd, cursorColor, onTitleChange, onExit, t }
+    latest.current = props
   })
 
   useEffect(() => {
@@ -140,20 +185,25 @@ export function TerminalView({
         // No WebGL (e.g. some VMs): xterm's DOM renderer still works.
       }
       fitNow()
-      if (latest.current.active) focusUnlessInTabs(term)
+      if (latest.current.active && latest.current.autoFocus) focusUnlessInTabs(term)
 
       cleanups.push(
         api.terminal.onData(({ id, data }) => {
-          if (id === ptyIdRef.current) term.write(data)
+          if (id !== ptyIdRef.current) return
+          term.write(data)
+          latest.current.onOutput?.(data)
         }),
         api.terminal.onExit(({ id, exitCode }) => {
           if (id !== ptyIdRef.current) return
           ptyIdRef.current = null
-          if (exitCode === 0) {
+          const { keepOnExit: keep, exitMessage: message, t: words } = latest.current
+          if (exitCode === 0 && !keep) {
             latest.current.onExit(tabKey, exitCode)
-          } else {
-            term.write(`\r\n\x1b[2m${latest.current.t.processExited(exitCode)}\x1b[0m\r\n`)
+            return
           }
+          const note = (message ?? words.processExited)(exitCode)
+          term.write(`\r\n\x1b[2m${note}\x1b[0m\r\n`)
+          if (keep) latest.current.onExit(tabKey, exitCode)
         })
       )
 
@@ -163,7 +213,7 @@ export function TerminalView({
       })
       const resized = term.onResize(resizePty)
       const titled = term.onTitleChange((title) => {
-        latest.current.onTitleChange(tabKey, title)
+        latest.current.onTitleChange?.(tabKey, title)
       })
       cleanups.push(
         () => {
@@ -178,18 +228,24 @@ export function TerminalView({
       )
 
       try {
-        const { cwd: folder } = latest.current
+        const { cwd: folder, start: startProcess } = latest.current
         const size = { cols: term.cols, rows: term.rows }
-        const created = await api.terminal.create(folder ? { ...size, cwd: folder } : size)
+        const created = startProcess
+          ? await startProcess(size)
+          : await api.terminal.create(folder ? { ...size, cwd: folder } : size)
         if (isDisposed()) {
           api.terminal.kill(created.id)
           return
         }
         ptyIdRef.current = created.id
-        latest.current.onTitleChange(tabKey, created.shell.split('/').at(-1) ?? created.shell)
+        latest.current.onStarted?.(created.id)
+        latest.current.onTitleChange?.(tabKey, created.shell.split('/').at(-1) ?? created.shell)
         resizePty()
       } catch {
-        term.write(`\x1b[31m${latest.current.t.shellFailed}\x1b[0m\r\n`)
+        if (isDisposed()) return
+        const { failMessage: failed, t: words } = latest.current
+        term.write(`\x1b[31m${failed ?? words.shellFailed}\x1b[0m\r\n`)
+        latest.current.onFailed?.()
       }
     })()
 
@@ -229,18 +285,16 @@ export function TerminalView({
     if (!active) return
     const container = containerRef.current
     if (container && container.clientWidth > 0) fitRef.current?.fit()
-    if (termRef.current) focusUnlessInTabs(termRef.current)
-  }, [active])
+    if (termRef.current && autoFocus) focusUnlessInTabs(termRef.current)
+  }, [active, autoFocus])
+
+  const panel =
+    label === undefined
+      ? { role: 'tabpanel', id: `panel-${tabKey}`, 'aria-labelledby': `tab-${tabKey}` }
+      : { role: 'region', 'aria-label': label }
 
   return (
-    <div
-      className={styles.view}
-      data-active={active}
-      role="tabpanel"
-      id={`panel-${tabKey}`}
-      aria-labelledby={`tab-${tabKey}`}
-      hidden={!active}
-    >
+    <div className={styles.view} data-active={active} hidden={!active} {...panel}>
       <div ref={containerRef} className={styles.screen} />
     </div>
   )
