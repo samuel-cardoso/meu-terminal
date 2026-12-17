@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
@@ -85,5 +85,55 @@ test('runs commands in a real shell, in tabs', async () => {
   await page.keyboard.type('exit')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('tab')).toHaveCount(1)
+  await app.close()
+})
+
+test('adds a project whose terminals start in its folder', async () => {
+  test.skip(process.platform === 'win32', 'Uses a POSIX shell')
+  const folder = join(home, 'code', 'aurora-api')
+  await mkdir(folder, { recursive: true })
+
+  let app = await launch()
+  // Answer the folder picker without a real dialog.
+  await app.evaluate(({ dialog }, path) => {
+    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [path] })
+  }, folder)
+  let page = await app.firstWindow()
+
+  await page.getByRole('button', { name: 'Add project' }).click()
+  const form = page.getByRole('dialog', { name: 'New project' })
+  await expect(form.getByRole('textbox', { name: 'Name' })).toHaveValue('aurora-api')
+  await form.getByRole('button', { name: 'Add project' }).click()
+
+  const sidebar = page.getByRole('navigation', { name: 'Projects' })
+  await expect(sidebar.getByRole('button', { name: /^aurora-api/ })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  await expect(page.getByRole('tab')).toHaveCount(1)
+  await page.locator('.xterm-helper-textarea:focus').waitFor()
+  await page.keyboard.type('pwd > where.txt')
+  await page.keyboard.press('Enter')
+  await expect
+    .poll(() => readFile(join(folder, 'where.txt'), 'utf8').catch(() => ''))
+    .toBe(`${folder}\n`)
+
+  // Control-Tab goes back to the previous project. Playwright's keys skip the
+  // native menu, so press its item instead.
+  await app.evaluate(({ Menu }) => {
+    Menu.getApplicationMenu()?.getMenuItemById('projects.previous')?.click()
+  })
+  await expect(sidebar.getByRole('button', { name: /^Home folder/ })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  await app.close()
+
+  // The project list survives a restart.
+  app = await launch()
+  page = await app.firstWindow()
+  await expect(
+    page.getByRole('navigation', { name: 'Projects' }).getByRole('button', { name: /^aurora-api/ })
+  ).toBeVisible()
   await app.close()
 })
