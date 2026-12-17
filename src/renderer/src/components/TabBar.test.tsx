@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { act } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createTerminalsStore } from '@renderer/state/terminals'
+import { activeKeyOf, createTerminalsStore } from '@renderer/state/terminals'
 import { installFakeApi } from '@renderer/test/fake-api'
 import { TabBar } from './TabBar'
 
@@ -34,7 +34,7 @@ describe('TabBar', () => {
     const tabs = screen.getAllByRole('tab')
     tabs[1]?.focus()
     await userEvent.keyboard('{ArrowRight}')
-    expect(store.getState().activeKey).toBe(store.getState().tabs[0]?.key)
+    expect(activeKeyOf(store.getState())).toBe(store.getState().tabs[0]?.key)
     expect(screen.getAllByRole('tab')[0]).toHaveFocus()
   })
 
@@ -46,5 +46,17 @@ describe('TabBar', () => {
     if (!firstClose) throw new Error('No close button')
     await userEvent.click(firstClose)
     expect(store.getState().tabs).toHaveLength(2)
+  })
+
+  it('shows only the tabs of the project on screen', () => {
+    const store = setup()
+    act(() => {
+      store.getState().showProject('p1')
+    })
+    expect(screen.getAllByRole('tab')).toHaveLength(1)
+    act(() => {
+      store.getState().showProject(null)
+    })
+    expect(screen.getAllByRole('tab')).toHaveLength(2)
   })
 })

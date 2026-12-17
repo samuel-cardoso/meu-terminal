@@ -12,9 +12,18 @@
   user-select: none;
 }
 
+.start {
+  display: flex;
+  align-items: center;
+}
+
+.start > * {
+  app-region: no-drag;
+}
+
 /* Room for the macOS traffic lights. */
 .bar[data-platform='darwin'] .start {
-  min-width: 72px;
+  padding-left: 72px;
 }
 
 /* Room for the native window buttons drawn by titleBarOverlay. */

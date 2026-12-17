@@ -38,9 +38,9 @@
   color: var(--color-text);
 }
 
-/* The selected tab carries a solid accent bar, not just a color change. */
+/* The selected tab carries a solid bar in the project color, not just a color change. */
 .tab[data-selected='true'] .tabButton {
-  box-shadow: inset 3px 0 0 var(--color-accent);
+  box-shadow: inset 3px 0 0 var(--project-color, var(--color-accent));
 }
 
 .tabButton {

@@ -1,6 +1,7 @@
 import { useMessages } from '@renderer/i18n/use-messages'
 import { FontSizeControl } from './FontSizeControl'
 import { Logo } from './Logo'
+import { SidebarToggle } from './SidebarToggle'
 import { ThemeToggle } from './ThemeToggle'
 import styles from './TitleBar.module.css'
 
@@ -15,7 +16,9 @@ export function TitleBar({ title }: { title: string }) {
 
   return (
     <header className={styles.bar} data-platform={platform} aria-label={t.titleBarLabel}>
-      <div className={styles.start} />
+      <div className={styles.start}>
+        <SidebarToggle />
+      </div>
       <div className={styles.title}>
         <Logo size={20} />
         <span>{title}</span>

@@ -6,6 +6,19 @@
   color: var(--color-text);
 }
 
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .main {
   position: relative;
   flex: 1;

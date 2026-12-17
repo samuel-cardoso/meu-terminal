@@ -1,7 +1,8 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { useStore } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 import { useMessages } from '@renderer/i18n/use-messages'
-import type { TerminalsStoreHook } from '@renderer/state/terminals'
+import { activeKeyOf, tabsOf, type TerminalsStoreHook } from '@renderer/state/terminals'
 import styles from './TabBar.module.css'
 
 const PlusIcon = () => (
@@ -40,8 +41,12 @@ const CloseIcon = () => (
  */
 export function TabBar({ store }: { store: TerminalsStoreHook }) {
   const t = useMessages()
-  const tabs = useStore(store, (state) => state.tabs)
-  const activeKey = useStore(store, (state) => state.activeKey)
+  // Only the tabs of the project on screen.
+  const tabs = useStore(
+    store,
+    useShallow((state) => tabsOf(state, state.projectId))
+  )
+  const activeKey = useStore(store, activeKeyOf)
   const { select, closeTab, newTab } = store.getState()
   const listRef = useRef<HTMLDivElement>(null)
 
