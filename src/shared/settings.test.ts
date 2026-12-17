@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_SETTINGS, applySettingsPatch, parseSettings, parseSettingsPatch } from './settings'
+
+describe('parseSettings', () => {
+  it('returns the defaults for anything that is not an object', () => {
+    for (const input of [undefined, null, 42, 'dark', [], true]) {
+      expect(parseSettings(input)).toEqual(DEFAULT_SETTINGS)
+    }
+  })
+
+  it('keeps valid values', () => {
+    expect(parseSettings({ version: 1, theme: 'light' }).theme).toBe('light')
+  })
+
+  it('falls back per field and drops unknown keys', () => {
+    const parsed = parseSettings({ theme: 'sepia', extra: true })
+    expect(parsed).toEqual(DEFAULT_SETTINGS)
+    expect(parsed).not.toHaveProperty('extra')
+  })
+})
+
+describe('parseSettingsPatch', () => {
+  it('accepts a known field with a valid value', () => {
+    expect(parseSettingsPatch({ theme: 'light' })).toEqual({ theme: 'light' })
+  })
+
+  it('rejects invalid values, unknown keys and non-objects', () => {
+    expect(parseSettingsPatch({ theme: 'sepia' })).toBeNull()
+    expect(parseSettingsPatch({ version: 2 })).toBeNull()
+    expect(parseSettingsPatch('light')).toBeNull()
+    expect(parseSettingsPatch(null)).toBeNull()
+  })
+})
+
+describe('applySettingsPatch', () => {
+  it('returns new settings without mutating the old ones', () => {
+    const before = parseSettings({})
+    const after = applySettingsPatch(before, { theme: 'light' })
+    expect(after.theme).toBe('light')
+    expect(before.theme).toBe('dark')
+  })
+})
