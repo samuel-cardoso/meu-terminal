@@ -8,7 +8,7 @@ import '@xterm/xterm/css/xterm.css'
 import type { Theme } from '@shared/settings'
 import { typography } from '@shared/theme/tokens'
 import { useMessages } from '@renderer/i18n/use-messages'
-import { xtermTheme } from './terminal-theme'
+import { letterSpacingFor, xtermTheme } from './terminal-theme'
 import styles from './TerminalView.module.css'
 
 export interface TerminalViewProps {
@@ -83,7 +83,7 @@ export function TerminalView({
       fontWeight: typography.fontWeight.regular,
       fontWeightBold: typography.fontWeight.bold,
       lineHeight: typography.terminalLineHeight,
-      letterSpacing: 0,
+      letterSpacing: letterSpacingFor(latest.current.fontSize),
       cursorStyle: 'block',
       cursorBlink: false,
       cursorInactiveStyle: 'outline',
@@ -212,6 +212,7 @@ export function TerminalView({
     const term = termRef.current
     if (!term) return
     term.options.fontSize = fontSize
+    term.options.letterSpacing = letterSpacingFor(fontSize)
     const container = containerRef.current
     if (container && container.clientWidth > 0) fitRef.current?.fit()
   }, [fontSize])

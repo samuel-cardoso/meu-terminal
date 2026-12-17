@@ -175,8 +175,10 @@ export const typography = {
   /** Never thinner than medium. */
   fontWeight: { regular: 500, semibold: 600, bold: 700 },
   lineHeight: 1.6,
-  /** Roomy rows that still keep full-screen apps (vim, htop) compact enough. */
-  terminalLineHeight: 1.3,
+  /** Rows in the terminal, as roomy as in the prototype and the plan (about 1.6). */
+  terminalLineHeight: 1.6,
+  /** A little room between letters in the terminal, as a share of the font size. */
+  terminalLetterSpacingEm: 0.03,
   letterSpacing: '0.02em',
   fontSize: { xs: 12, sm: 13, md: 14, base: 16, lg: 18, xl: 22 },
   /** Range of the A−/A+ control for the terminal, tree and editor. */
