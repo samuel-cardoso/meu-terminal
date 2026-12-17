@@ -6,7 +6,7 @@ it runs in.
 
 ```text
 src/
-├── main/       Electron main process: windows, menu, settings, shells
+├── main/       Electron main process: windows, menu, settings, projects, shells
 ├── preload/    The bridge: exposes window.meuTerminal to the page
 ├── renderer/   The React app shown in the window
 │   ├── index.html
@@ -20,6 +20,7 @@ src/
 └── shared/     Pure TypeScript used by more than one process
     ├── commands.ts   Commands the app menu sends to the page
     ├── ipc.ts        IPC channel names and the bridge's type
+    ├── projects.ts   Project list shape and validation
     ├── pty.ts        Terminal message shapes and validation
     ├── settings.ts   Settings shape, defaults and validation
     └── theme/        Design tokens and contrast helpers
@@ -69,11 +70,35 @@ shell process in the main process, started with
 The app menu (`src/main/menu.ts`) owns the keyboard shortcuts and sends
 commands from `src/shared/commands.ts` to the focused window.
 
+## Projects
+
+A project is a folder with a name, a color and an optional group. The home
+folder is always first in the list and is not saved.
+
+- The list lives in `projects.json` in `userData`, owned by `ProjectsStore`
+  (`src/main/projects-store.ts`). Everything coming from the page is checked
+  by `parseProjectsState` in `src/shared/projects.ts`; anything invalid is
+  dropped, never saved.
+- In the page, the `projects` store (`src/renderer/src/state/projects.ts`)
+  holds the list, the project on screen and the one before it (for
+  <kbd>⌃</kbd> <kbd>Tab</kbd>). It saves the whole list right after each
+  change, so quitting just after a change can't lose it.
+- The `terminals` store tags every tab with its project and remembers the
+  selected tab per project. All tabs stay mounted; only the ones of the
+  project on screen are shown.
+- New shells start in the project's folder. The main process only uses a
+  folder that exists and is absolute; otherwise the shell starts at home.
+- Folders are picked with the system dialog in the main process
+  (`dialog:pick-folder`); the page never sees the file system.
+- Each project's color drives the tab marker and the cursor, through the
+  `--project-color` CSS variable and the xterm theme.
+
 ## Settings
 
 Settings live in `settings.json` in Electron's `userData` folder. The main
 process owns the file (`SettingsStore`): reads never throw, and writes go to a
-temporary file that is renamed into place, so a crash can't corrupt it.
+temporary file that is renamed into place, so a crash can't corrupt it. On
+quit, the app waits for pending settings and project writes to finish.
 
 ## Theme and design tokens
 

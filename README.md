@@ -44,6 +44,10 @@ editor and a view of the AI coding agents working in it.
 
 - 🖥️ **A real terminal.** Your own shell (zsh by default on macOS) as a login
   shell, with true color, Unicode and clickable links (⌘-click).
+- 📁 **Projects.** Add a folder, give it a name and a color, and file it in a
+  group. Each project keeps its own tabs, and its terminals start in its
+  folder. Filter the list, jump with <kbd>⌘</kbd> <kbd>K</kbd>, and hop back to
+  the last one with <kbd>⌃</kbd> <kbd>Tab</kbd>.
 - 🗂️ **Tabs** that keep their output when hidden and close when you type
   `exit`. Full keyboard support, following the WAI-ARIA tabs pattern.
 - 🔠 **Text size A−/A+** from 13 to 22 px, remembered between launches.
@@ -52,20 +56,24 @@ editor and a view of the AI coding agents working in it.
 - 🔒 **Secure by default.** A sandboxed page that reaches the rest of the app
   only through a small, typed, validated bridge.
 
-**Next** — projects, a dev server tab, a file tree with git status, code tabs,
+**Next** — a dev server tab, a file tree with git status, code tabs,
 an agents view, a ⌘K palette and a signed `.dmg`. See the [roadmap](#roadmap).
 
 ## Keyboard shortcuts
 
-| Shortcut                                                               | Action                        |
-| ---------------------------------------------------------------------- | ----------------------------- |
-| <kbd>⌘</kbd> <kbd>T</kbd>                                              | New tab                       |
-| <kbd>⌘</kbd> <kbd>W</kbd>                                              | Close tab                     |
-| <kbd>⌘</kbd> <kbd>1</kbd> … <kbd>9</kbd>                               | Go to tab 1 to 8, or the last |
-| <kbd>⌃</kbd> <kbd>Tab</kbd> / <kbd>⌃</kbd> <kbd>⇧</kbd> <kbd>Tab</kbd> | Next / previous tab           |
-| <kbd>⌘</kbd> <kbd>=</kbd> / <kbd>⌘</kbd> <kbd>−</kbd>                  | Bigger / smaller text         |
-| <kbd>⌘</kbd> <kbd>0</kbd>                                              | Default text size             |
-| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>L</kbd>                                 | Switch light/dark theme       |
+| Shortcut                                                                        | Action                        |
+| ------------------------------------------------------------------------------- | ----------------------------- |
+| <kbd>⌘</kbd> <kbd>T</kbd>                                                       | New tab in this project       |
+| <kbd>⌘</kbd> <kbd>W</kbd>                                                       | Close tab                     |
+| <kbd>⌘</kbd> <kbd>1</kbd> … <kbd>9</kbd>                                        | Go to tab 1 to 8, or the last |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>]</kbd> / <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>[</kbd> | Next / previous tab           |
+| <kbd>⌘</kbd> <kbd>O</kbd>                                                       | Add a project                 |
+| <kbd>⌘</kbd> <kbd>K</kbd>                                                       | Go to a project               |
+| <kbd>⌃</kbd> <kbd>Tab</kbd>                                                     | Back to the previous project  |
+| <kbd>⌘</kbd> <kbd>B</kbd>                                                       | Show / hide the project list  |
+| <kbd>⌘</kbd> <kbd>=</kbd> / <kbd>⌘</kbd> <kbd>−</kbd>                           | Bigger / smaller text         |
+| <kbd>⌘</kbd> <kbd>0</kbd>                                                       | Default text size             |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>L</kbd>                                          | Switch light/dark theme       |
 
 On Linux and Windows, use <kbd>Ctrl</kbd> in place of <kbd>⌘</kbd>.
 
@@ -125,7 +133,7 @@ organized and how the processes talk to each other.
 | ----- | -------------------------------------------------------------------- | :----: |
 | 0     | Project base, design tokens, themed window                           |   ✅   |
 | 1     | A real terminal: xterm.js + node-pty, tabs, font size A−/A+          |   ✅   |
-| 2     | Projects: add folders, groups, a project list with its own terminals |        |
+| 2     | Projects: add folders, groups, a project list with its own terminals |   ✅   |
 | 3     | Dev server tab: start, stop, restart, port detection                 |        |
 | 4     | File tree with git status                                            |        |
 | 5     | Code tabs with autosave and diffs                                    |        |

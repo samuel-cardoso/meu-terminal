@@ -1,19 +1,46 @@
 /**
  * Takes the README screenshots (docs/assets/screenshot-{dark,light}.png)
  * from the built app. Run `npm run screenshots`; on Linux wrap it in
- * `xvfb-run -a`. The session shown is fictional (scripts/demo-session.sh).
+ * `xvfb-run -a`. The session and the projects shown are fictional
+ * (scripts/demo-session.sh and the list below).
  */
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron } from '@playwright/test'
 
 const root = join(import.meta.dirname, '..')
 
+/** A made-up project list; every folder is created in a throwaway home. */
+function demoProjects(home) {
+  const project = (id, name, color, groupId = null) => {
+    const path = join(home, 'code', name)
+    mkdirSync(path, { recursive: true })
+    return { id, name, path, color, groupId }
+  }
+  return {
+    version: 1,
+    projects: [
+      project('p-aurora', 'aurora-api', 'blue'),
+      project('p-orbit', 'orbit-cli', 'orange'),
+      project('p-nebula-web', 'nebula-web', 'purple', 'g-nebula'),
+      project('p-nebula-docs', 'nebula-docs', 'teal', 'g-nebula'),
+      project('p-comet', 'comet-mobile', 'pink', 'g-labs'),
+      project('p-pulsar', 'pulsar-bot', 'green', 'g-labs')
+    ],
+    groups: [
+      { id: 'g-nebula', name: 'Nebula', collapsed: false },
+      { id: 'g-labs', name: 'Labs', collapsed: true }
+    ],
+    activeProjectId: 'p-aurora'
+  }
+}
+
 async function shoot(theme) {
   const userData = mkdtempSync(join(tmpdir(), 'meu-terminal-shot-'))
   const home = mkdtempSync(join(tmpdir(), 'meu-terminal-home-'))
   copyFileSync(join(root, 'scripts/demo-session.sh'), join(home, 'demo.sh'))
+  writeFileSync(join(userData, 'projects.json'), JSON.stringify(demoProjects(home)))
   const args = [root, `--user-data-dir=${userData}`]
   if (process.platform === 'linux') args.push('--no-sandbox')
   const app = await electron.launch({
@@ -23,7 +50,7 @@ async function shoot(theme) {
   try {
     const page = await app.firstWindow()
     await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.setContentSize(1180, 720)
+      BrowserWindow.getAllWindows()[0]?.setContentSize(1280, 760)
     })
     if (theme === 'light') await page.getByRole('button', { name: /light theme/i }).click()
     await page.waitForTimeout(800)
