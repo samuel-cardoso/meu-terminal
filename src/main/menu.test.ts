@@ -28,6 +28,18 @@ describe('buildMenuTemplate', () => {
 
     ;(byAccelerator('CmdOrCtrl+3')?.click as () => void)()
     expect(send).toHaveBeenLastCalledWith('tabs.select.3')
+
+    const shortcuts: [string, string][] = [
+      ['CmdOrCtrl+O', 'projects.add'],
+      ['CmdOrCtrl+K', 'projects.quickOpen'],
+      ['CmdOrCtrl+B', 'sidebar.toggle'],
+      ['Ctrl+Tab', 'projects.previous'],
+      ['CmdOrCtrl+Shift+]', 'tabs.next']
+    ]
+    for (const [accelerator, command] of shortcuts) {
+      ;(byAccelerator(accelerator)?.click as () => void)()
+      expect(send).toHaveBeenLastCalledWith(command)
+    }
   })
 
   it('shows developer tools only in development', () => {

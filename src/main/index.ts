@@ -9,6 +9,7 @@ import type { Settings } from '@shared/settings'
 import { colors } from '@shared/theme/tokens'
 import { registerIpcHandlers } from './ipc'
 import { installAppMenu } from './menu'
+import { ProjectsStore } from './projects-store'
 import { PtyManager } from './pty-manager'
 import { hardenApp } from './security'
 import { SettingsStore } from './settings-store'
@@ -96,7 +97,17 @@ async function main(): Promise<void> {
   const settings = await store.load()
   nativeTheme.themeSource = settings.theme
 
-  registerIpcHandlers({ store, ptys, getAppUrl: appUrl, onSettingsChanged: applyTheme })
+  const projects = new ProjectsStore(join(app.getPath('userData'), 'projects.json'))
+  await projects.load()
+
+  registerIpcHandlers({
+    store,
+    projects,
+    ptys,
+    homeDir: homedir(),
+    getAppUrl: appUrl,
+    onSettingsChanged: applyTheme
+  })
   installAppMenu(
     // Electron's own static getters return real windows; the rule can't see that.
     // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
@@ -117,8 +128,16 @@ async function main(): Promise<void> {
     }
   })
 
-  app.on('before-quit', () => {
+  // Let the last settings and project list writes land before the app exits.
+  let writesDone = false
+  app.on('before-quit', (event) => {
     ptys.killAll()
+    if (writesDone) return
+    event.preventDefault()
+    void Promise.all([store.whenIdle(), projects.whenIdle()]).finally(() => {
+      writesDone = true
+      app.quit()
+    })
   })
 
   app.on('window-all-closed', () => {

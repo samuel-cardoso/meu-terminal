@@ -1,6 +1,14 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { isAppCommand, type AppCommand } from '@shared/commands'
-import { IpcChannel, type MeuTerminalApi, type Platform, type Unsubscribe } from '@shared/ipc'
+import {
+  IpcChannel,
+  type MeuTerminalApi,
+  type PickedFolder,
+  type Platform,
+  type ProjectsSnapshot,
+  type Unsubscribe
+} from '@shared/ipc'
+import type { ProjectsState } from '@shared/projects'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent } from '@shared/pty'
 import type { Settings, SettingsPatch } from '@shared/settings'
 
@@ -51,6 +59,12 @@ const api: MeuTerminalApi = {
       subscribe(IpcChannel.PtyExit, (payload) => {
         listener(payload as PtyExitEvent)
       })
+  },
+  projects: {
+    get: () => ipcRenderer.invoke(IpcChannel.ProjectsGet) as Promise<ProjectsSnapshot>,
+    save: (state: ProjectsState) =>
+      ipcRenderer.invoke(IpcChannel.ProjectsSave, state) as Promise<ProjectsState>,
+    pickFolder: () => ipcRenderer.invoke(IpcChannel.PickFolder) as Promise<PickedFolder | null>
   },
   openExternal: (url) => ipcRenderer.invoke(IpcChannel.OpenExternal, url) as Promise<void>,
   onCommand: (listener) =>

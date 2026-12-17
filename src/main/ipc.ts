@@ -1,19 +1,49 @@
-import { ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
-import { IpcChannel } from '@shared/ipc'
+import { stat } from 'node:fs/promises'
+import { isAbsolute } from 'node:path'
+import {
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  shell,
+  type IpcMainEvent,
+  type IpcMainInvokeEvent
+} from 'electron'
+import { IpcChannel, type PickedFolder, type ProjectsSnapshot } from '@shared/ipc'
+import { folderName } from '@shared/projects'
 import { isPtyId, isPtyWrite, parsePtyCreateOptions, parsePtySize } from '@shared/pty'
 import { parseSettingsPatch, type Settings } from '@shared/settings'
 import { isAppUrl, isExternalWebUrl } from './navigation'
+import type { ProjectsStore } from './projects-store'
 import type { PtyManager } from './pty-manager'
 import type { SettingsStore } from './settings-store'
 
 interface IpcDeps {
   store: SettingsStore
+  projects: ProjectsStore
   ptys: PtyManager
+  homeDir: string
   getAppUrl: () => string
   onSettingsChanged: (settings: Settings) => void
 }
 
-export function registerIpcHandlers({ store, ptys, getAppUrl, onSettingsChanged }: IpcDeps): void {
+/** True when the path is an absolute folder that exists right now. */
+export async function isExistingFolder(path: string): Promise<boolean> {
+  if (!isAbsolute(path)) return false
+  try {
+    return (await stat(path)).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+export function registerIpcHandlers({
+  store,
+  projects,
+  ptys,
+  homeDir,
+  getAppUrl,
+  onSettingsChanged
+}: IpcDeps): void {
   /** Only our own page may call into the main process. */
   const isTrusted = (event: IpcMainInvokeEvent | IpcMainEvent): boolean =>
     isAppUrl(event.senderFrame?.url ?? '', getAppUrl())
@@ -36,11 +66,39 @@ export function registerIpcHandlers({ store, ptys, getAppUrl, onSettingsChanged 
     return settings
   })
 
-  ipcMain.handle(IpcChannel.PtyCreate, (event, input: unknown) => {
+  ipcMain.handle(IpcChannel.ProjectsGet, (event): ProjectsSnapshot => {
+    assertTrustedSender(event)
+    return { state: projects.current, homeDir }
+  })
+
+  ipcMain.handle(IpcChannel.ProjectsSave, async (event, input: unknown) => {
+    assertTrustedSender(event)
+    return projects.save(input)
+  })
+
+  ipcMain.handle(IpcChannel.PickFolder, async (event): Promise<PickedFolder | null> => {
+    assertTrustedSender(event)
+    const window = BrowserWindow.fromWebContents(event.sender)
+    const options: Electron.OpenDialogOptions = {
+      properties: ['openDirectory', 'createDirectory'],
+      defaultPath: homeDir
+    }
+    const result = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options)
+    const path = result.filePaths[0]
+    if (result.canceled || path === undefined) return null
+    return { path, name: folderName(path) }
+  })
+
+  ipcMain.handle(IpcChannel.PtyCreate, async (event, input: unknown) => {
     assertTrustedSender(event)
     const options = parsePtyCreateOptions(input)
     if (!options) throw new Error('Invalid terminal options')
-    return ptys.create(event.sender.id, options)
+    // A project folder may have been moved or deleted: start at home instead.
+    const { cwd, ...size } = options
+    const usable = cwd !== undefined && (await isExistingFolder(cwd))
+    return ptys.create(event.sender.id, usable ? { ...size, cwd } : size)
   })
 
   // Keystrokes and resizes are fire-and-forget: no round trip per key.

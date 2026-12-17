@@ -15,7 +15,11 @@ const LABELS = {
     window: 'Window',
     nextTab: 'Show Next Tab',
     previousTab: 'Show Previous Tab',
-    tab: (n: number) => `Tab ${String(n)}`
+    tab: (n: number) => `Tab ${String(n)}`,
+    addProject: 'Add Project…',
+    goToProject: 'Go to Project…',
+    previousProject: 'Back to Previous Project',
+    toggleSidebar: 'Show/Hide Projects'
   },
   'pt-BR': {
     shell: 'Shell',
@@ -29,7 +33,11 @@ const LABELS = {
     window: 'Janela',
     nextTab: 'Próxima aba',
     previousTab: 'Aba anterior',
-    tab: (n: number) => `Aba ${String(n)}`
+    tab: (n: number) => `Aba ${String(n)}`,
+    addProject: 'Adicionar projeto…',
+    goToProject: 'Ir para projeto…',
+    previousProject: 'Voltar ao projeto anterior',
+    toggleSidebar: 'Mostrar/ocultar projetos'
   }
 } as const
 
@@ -48,6 +56,7 @@ export function buildMenuTemplate(
     command: AppCommand,
     accelerator: string
   ): MenuItemConstructorOptions => ({
+    id: command,
     label,
     accelerator,
     click: () => {
@@ -68,6 +77,9 @@ export function buildMenuTemplate(
       submenu: [
         item(t.newTab, 'tabs.new', 'CmdOrCtrl+T'),
         item(t.closeTab, 'tabs.close', 'CmdOrCtrl+W'),
+        { type: 'separator' },
+        item(t.addProject, 'projects.add', 'CmdOrCtrl+O'),
+        item(t.goToProject, 'projects.quickOpen', 'CmdOrCtrl+K'),
         ...(isMac ? [] : [{ type: 'separator' } as const, { role: 'quit' } as const])
       ]
     },
@@ -82,6 +94,7 @@ export function buildMenuTemplate(
         item(t.actualSize, 'font.reset', 'CmdOrCtrl+0'),
         { type: 'separator' },
         item(t.toggleTheme, 'theme.toggle', 'CmdOrCtrl+Shift+L'),
+        item(t.toggleSidebar, 'sidebar.toggle', 'CmdOrCtrl+B'),
         { type: 'separator' },
         { role: 'togglefullscreen' },
         ...(options.isDev
@@ -99,8 +112,9 @@ export function buildMenuTemplate(
         { role: 'minimize' },
         { role: 'zoom' },
         { type: 'separator' },
-        item(t.nextTab, 'tabs.next', 'Ctrl+Tab'),
-        item(t.previousTab, 'tabs.previous', 'Ctrl+Shift+Tab'),
+        item(t.nextTab, 'tabs.next', 'CmdOrCtrl+Shift+]'),
+        item(t.previousTab, 'tabs.previous', 'CmdOrCtrl+Shift+['),
+        item(t.previousProject, 'projects.previous', 'Ctrl+Tab'),
         { type: 'separator' },
         ...tabItems,
         ...(isMac ? [{ type: 'separator' } as const, { role: 'front' } as const] : [])
