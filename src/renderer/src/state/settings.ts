@@ -1,11 +1,21 @@
 import { create } from 'zustand'
-import type { Settings, Theme } from '@shared/settings'
+import {
+  clampTerminalFontSize,
+  TERMINAL_FONT_SIZE,
+  type Settings,
+  type SettingsPatch,
+  type Theme
+} from '@shared/settings'
 import { applyTheme } from '@renderer/theme/apply-theme'
 
 export interface SettingsState {
   settings: Settings
   setTheme: (theme: Theme) => Promise<void>
   toggleTheme: () => Promise<void>
+  setTerminalFontSize: (size: number) => Promise<void>
+  /** A+ / A−: one pixel at a time, within the allowed range. */
+  stepTerminalFontSize: (delta: 1 | -1) => Promise<void>
+  resetTerminalFontSize: () => Promise<void>
 }
 
 /**
@@ -13,16 +23,14 @@ export interface SettingsState {
  * are then saved by the main process; if saving fails the change is undone.
  */
 export const createSettingsStore = (initial: Settings) =>
-  create<SettingsState>()((set, get) => ({
-    settings: initial,
-
-    async setTheme(theme) {
+  create<SettingsState>()((set, get) => {
+    const save = async (patch: SettingsPatch): Promise<void> => {
       const previous = get().settings
-      if (previous.theme === theme) return
-      set({ settings: { ...previous, theme } })
-      applyTheme(theme)
+      const next = { ...previous, ...patch }
+      set({ settings: next })
+      applyTheme(next.theme)
       try {
-        const saved = await window.meuTerminal.settings.update({ theme })
+        const saved = await window.meuTerminal.settings.update(patch)
         set({ settings: saved })
         applyTheme(saved.theme)
       } catch (error) {
@@ -30,11 +38,32 @@ export const createSettingsStore = (initial: Settings) =>
         applyTheme(previous.theme)
         throw error
       }
-    },
-
-    async toggleTheme() {
-      await get().setTheme(get().settings.theme === 'dark' ? 'light' : 'dark')
     }
-  }))
+
+    return {
+      settings: initial,
+
+      async setTheme(theme) {
+        if (get().settings.theme !== theme) await save({ theme })
+      },
+
+      async toggleTheme() {
+        await get().setTheme(get().settings.theme === 'dark' ? 'light' : 'dark')
+      },
+
+      async setTerminalFontSize(size) {
+        const terminalFontSize = clampTerminalFontSize(size)
+        if (get().settings.terminalFontSize !== terminalFontSize) await save({ terminalFontSize })
+      },
+
+      async stepTerminalFontSize(delta) {
+        await get().setTerminalFontSize(get().settings.terminalFontSize + delta)
+      },
+
+      async resetTerminalFontSize() {
+        await get().setTerminalFontSize(TERMINAL_FONT_SIZE.default)
+      }
+    }
+  })
 
 export type SettingsStoreHook = ReturnType<typeof createSettingsStore>

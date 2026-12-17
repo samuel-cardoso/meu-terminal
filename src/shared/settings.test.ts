@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, applySettingsPatch, parseSettings, parseSettingsPatch } from './settings'
+import {
+  DEFAULT_SETTINGS,
+  applySettingsPatch,
+  clampTerminalFontSize,
+  parseSettings,
+  parseSettingsPatch
+} from './settings'
 
 describe('parseSettings', () => {
   it('returns the defaults for anything that is not an object', () => {
@@ -10,6 +16,12 @@ describe('parseSettings', () => {
 
   it('keeps valid values', () => {
     expect(parseSettings({ version: 1, theme: 'light' }).theme).toBe('light')
+  })
+
+  it('keeps a valid font size and rejects one out of range', () => {
+    expect(parseSettings({ terminalFontSize: 20 }).terminalFontSize).toBe(20)
+    expect(parseSettings({ terminalFontSize: 40 }).terminalFontSize).toBe(16)
+    expect(parseSettings({ terminalFontSize: 15.5 }).terminalFontSize).toBe(16)
   })
 
   it('falls back per field and drops unknown keys', () => {
@@ -26,6 +38,7 @@ describe('parseSettingsPatch', () => {
 
   it('rejects invalid values, unknown keys and non-objects', () => {
     expect(parseSettingsPatch({ theme: 'sepia' })).toBeNull()
+    expect(parseSettingsPatch({ terminalFontSize: 12 })).toBeNull()
     expect(parseSettingsPatch({ version: 2 })).toBeNull()
     expect(parseSettingsPatch('light')).toBeNull()
     expect(parseSettingsPatch(null)).toBeNull()
@@ -38,5 +51,13 @@ describe('applySettingsPatch', () => {
     const after = applySettingsPatch(before, { theme: 'light' })
     expect(after.theme).toBe('light')
     expect(before.theme).toBe('dark')
+  })
+})
+
+describe('clampTerminalFontSize', () => {
+  it('keeps the size between 13 and 22 px', () => {
+    expect(clampTerminalFontSize(10)).toBe(13)
+    expect(clampTerminalFontSize(30)).toBe(22)
+    expect(clampTerminalFontSize(17)).toBe(17)
   })
 })
