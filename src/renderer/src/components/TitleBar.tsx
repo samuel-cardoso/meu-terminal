@@ -1,4 +1,5 @@
 import { useMessages } from '@renderer/i18n/use-messages'
+import { FontSizeControl } from './FontSizeControl'
 import { Logo } from './Logo'
 import { ThemeToggle } from './ThemeToggle'
 import styles from './TitleBar.module.css'
@@ -20,6 +21,7 @@ export function TitleBar({ title }: { title: string }) {
         <span>{title}</span>
       </div>
       <div className={styles.end}>
+        <FontSizeControl />
         <ThemeToggle />
       </div>
     </header>

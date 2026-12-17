@@ -1,0 +1,238 @@
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { FitAddon } from '@xterm/addon-fit'
+import { Unicode11Addon } from '@xterm/addon-unicode11'
+import { WebLinksAddon } from '@xterm/addon-web-links'
+import { WebglAddon } from '@xterm/addon-webgl'
+import { Terminal } from '@xterm/xterm'
+import '@xterm/xterm/css/xterm.css'
+import type { Theme } from '@shared/settings'
+import { typography } from '@shared/theme/tokens'
+import { useMessages } from '@renderer/i18n/use-messages'
+import { xtermTheme } from './terminal-theme'
+import styles from './TerminalView.module.css'
+
+export interface TerminalViewProps {
+  tabKey: string
+  active: boolean
+  theme: Theme
+  fontSize: number
+  onTitleChange: (tabKey: string, title: string) => void
+  /** The shell ended on its own (e.g. the user typed `exit`). */
+  onExit: (tabKey: string, exitCode: number) => void
+}
+
+const FONT_FAMILY = typography.fontFamily
+
+/** Waits for the web font so xterm measures the real glyphs, not a fallback. */
+async function fontReady(size: number): Promise<void> {
+  try {
+    await document.fonts.load(
+      `${String(typography.fontWeight.regular)} ${String(size)}px 'JetBrains Mono Variable'`
+    )
+  } catch {
+    // Measuring a fallback font is better than no terminal at all.
+  }
+}
+
+/**
+ * Moves the keyboard to the terminal, except while someone is moving
+ * through the tab list with the arrow keys.
+ */
+function focusUnlessInTabs(term: Terminal): void {
+  if (document.activeElement?.closest('[role="tablist"]')) return
+  term.focus()
+}
+
+/**
+ * One terminal: an xterm.js screen tied to one shell process in the main
+ * process. Every tab keeps its terminal mounted, so switching tabs never
+ * loses output; hidden tabs just aren't painted.
+ */
+export function TerminalView({
+  tabKey,
+  active,
+  theme,
+  fontSize,
+  onTitleChange,
+  onExit
+}: TerminalViewProps) {
+  const t = useMessages()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const termRef = useRef<Terminal | null>(null)
+  const fitRef = useRef<FitAddon | null>(null)
+  const ptyIdRef = useRef<string | null>(null)
+  // Values read inside the long-lived effect without restarting it.
+  const latest = useRef({ active, theme, fontSize, onTitleChange, onExit, t })
+  useLayoutEffect(() => {
+    latest.current = { active, theme, fontSize, onTitleChange, onExit, t }
+  })
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+    const api = window.meuTerminal
+    const isMac = api.platform === 'darwin'
+    const life = { disposed: false }
+    // A function, so TypeScript doesn't assume the flag is unchanged after an await.
+    const isDisposed = (): boolean => life.disposed
+    const cleanups: (() => void)[] = []
+
+    const term = new Terminal({
+      fontFamily: FONT_FAMILY,
+      fontSize: latest.current.fontSize,
+      fontWeight: typography.fontWeight.regular,
+      fontWeightBold: typography.fontWeight.bold,
+      lineHeight: typography.terminalLineHeight,
+      letterSpacing: 0,
+      cursorStyle: 'block',
+      cursorBlink: false,
+      cursorInactiveStyle: 'outline',
+      theme: xtermTheme(latest.current.theme),
+      minimumContrastRatio: 4.5,
+      scrollback: 10_000,
+      allowProposedApi: true,
+      macOptionIsMeta: false,
+      macOptionClickForcesSelection: true,
+      rightClickSelectsWord: isMac,
+      screenReaderMode: false
+    })
+    termRef.current = term
+
+    const fit = new FitAddon()
+    fitRef.current = fit
+    term.loadAddon(fit)
+    term.loadAddon(new Unicode11Addon())
+    term.unicode.activeVersion = '11'
+    // Links open with ⌘-click (Ctrl-click elsewhere), so a stray click is harmless.
+    term.loadAddon(
+      new WebLinksAddon((event, uri) => {
+        if (isMac ? event.metaKey : event.ctrlKey) void api.openExternal(uri).catch(() => undefined)
+      })
+    )
+
+    const resizePty = (): void => {
+      const id = ptyIdRef.current
+      if (id) api.terminal.resize(id, term.cols, term.rows)
+    }
+
+    const fitNow = (): void => {
+      if (isDisposed() || container.clientWidth === 0 || container.clientHeight === 0) return
+      fit.fit()
+    }
+
+    void (async () => {
+      await fontReady(latest.current.fontSize)
+      if (isDisposed()) return
+      term.open(container)
+      try {
+        const webgl = new WebglAddon()
+        webgl.onContextLoss(() => {
+          webgl.dispose()
+        })
+        term.loadAddon(webgl)
+      } catch {
+        // No WebGL (e.g. some VMs): xterm's DOM renderer still works.
+      }
+      fitNow()
+      if (latest.current.active) focusUnlessInTabs(term)
+
+      cleanups.push(
+        api.terminal.onData(({ id, data }) => {
+          if (id === ptyIdRef.current) term.write(data)
+        }),
+        api.terminal.onExit(({ id, exitCode }) => {
+          if (id !== ptyIdRef.current) return
+          ptyIdRef.current = null
+          if (exitCode === 0) {
+            latest.current.onExit(tabKey, exitCode)
+          } else {
+            term.write(`\r\n\x1b[2m${latest.current.t.processExited(exitCode)}\x1b[0m\r\n`)
+          }
+        })
+      )
+
+      const typed = term.onData((data) => {
+        const id = ptyIdRef.current
+        if (id) api.terminal.write(id, data)
+      })
+      const resized = term.onResize(resizePty)
+      const titled = term.onTitleChange((title) => {
+        latest.current.onTitleChange(tabKey, title)
+      })
+      cleanups.push(
+        () => {
+          typed.dispose()
+        },
+        () => {
+          resized.dispose()
+        },
+        () => {
+          titled.dispose()
+        }
+      )
+
+      try {
+        const created = await api.terminal.create({ cols: term.cols, rows: term.rows })
+        if (isDisposed()) {
+          api.terminal.kill(created.id)
+          return
+        }
+        ptyIdRef.current = created.id
+        latest.current.onTitleChange(tabKey, created.shell.split('/').at(-1) ?? created.shell)
+        resizePty()
+      } catch {
+        term.write(`\x1b[31m${latest.current.t.shellFailed}\x1b[0m\r\n`)
+      }
+    })()
+
+    const observer = new ResizeObserver(() => {
+      fitNow()
+    })
+    observer.observe(container)
+
+    return () => {
+      life.disposed = true
+      observer.disconnect()
+      for (const cleanup of cleanups) cleanup()
+      const id = ptyIdRef.current
+      if (id) api.terminal.kill(id)
+      ptyIdRef.current = null
+      term.dispose()
+      termRef.current = null
+      fitRef.current = null
+    }
+  }, [tabKey])
+
+  useEffect(() => {
+    const term = termRef.current
+    if (term) term.options.theme = xtermTheme(theme)
+  }, [theme])
+
+  useEffect(() => {
+    const term = termRef.current
+    if (!term) return
+    term.options.fontSize = fontSize
+    const container = containerRef.current
+    if (container && container.clientWidth > 0) fitRef.current?.fit()
+  }, [fontSize])
+
+  useEffect(() => {
+    if (!active) return
+    const container = containerRef.current
+    if (container && container.clientWidth > 0) fitRef.current?.fit()
+    if (termRef.current) focusUnlessInTabs(termRef.current)
+  }, [active])
+
+  return (
+    <div
+      className={styles.view}
+      data-active={active}
+      role="tabpanel"
+      id={`panel-${tabKey}`}
+      aria-labelledby={`tab-${tabKey}`}
+      hidden={!active}
+    >
+      <div ref={containerRef} className={styles.screen} />
+    </div>
+  )
+}

@@ -1,0 +1,109 @@
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-title-bar);
+  border-bottom: 1px solid var(--color-divider);
+  min-width: 0;
+}
+
+.list {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  flex: 0 1 220px;
+  min-width: 120px;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  color: var(--color-text-muted);
+}
+
+.tab:hover {
+  background: var(--color-control-hover);
+  color: var(--color-text-secondary);
+}
+
+.tab[data-selected='true'] {
+  background: var(--color-window);
+  border-color: var(--color-control-border);
+  color: var(--color-text);
+}
+
+/* The selected tab carries a solid accent bar, not just a color change. */
+.tab[data-selected='true'] .tabButton {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.tabButton {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 30px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  background: transparent;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+}
+
+.number {
+  flex: none;
+  min-width: 1ch;
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close,
+.add {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+}
+
+.close {
+  width: 24px;
+  height: 24px;
+  margin-right: var(--space-1);
+}
+
+.close:hover {
+  background: var(--color-control);
+  color: var(--color-text);
+}
+
+.add {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+  color: var(--color-text-secondary);
+}
+
+.add:hover {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}

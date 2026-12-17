@@ -7,8 +7,14 @@ const en = {
   titleBarLabel: 'Window title bar',
   switchToLight: 'Switch to light theme',
   switchToDark: 'Switch to dark theme',
-  welcomeTitle: 'Meu Terminal',
-  welcomeBody: 'The window is ready. Terminals arrive in the next version.',
+  tabsLabel: 'Terminal tabs',
+  newTab: 'New tab',
+  closeTab: (title: string) => `Close tab ${title}`,
+  biggerText: 'Bigger text',
+  smallerText: 'Smaller text',
+  textSize: (size: number) => `Text size ${String(size)}`,
+  processExited: (code: number) => `[process exited with code ${String(code)}]`,
+  shellFailed: 'Meu Terminal could not start your shell.',
   loadError: 'Meu Terminal could not load its settings.'
 }
 
@@ -19,8 +25,14 @@ const ptBR: Messages = {
   titleBarLabel: 'Barra de título da janela',
   switchToLight: 'Mudar para o tema claro',
   switchToDark: 'Mudar para o tema escuro',
-  welcomeTitle: 'Meu Terminal',
-  welcomeBody: 'A janela está pronta. Os terminais chegam na próxima versão.',
+  tabsLabel: 'Abas do terminal',
+  newTab: 'Nova aba',
+  closeTab: (title: string) => `Fechar aba ${title}`,
+  biggerText: 'Aumentar texto',
+  smallerText: 'Diminuir texto',
+  textSize: (size: number) => `Tamanho do texto ${String(size)}`,
+  processExited: (code: number) => `[processo encerrado com código ${String(code)}]`,
+  shellFailed: 'O Meu Terminal não conseguiu abrir o seu shell.',
   loadError: 'O Meu Terminal não conseguiu carregar os ajustes.'
 }
 
