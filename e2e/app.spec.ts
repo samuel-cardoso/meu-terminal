@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process'
 import { connect } from 'node:net'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
@@ -226,7 +227,9 @@ test("runs two projects' servers together and stops them without leftovers", asy
     // The command comes from package.json.
     await expect(page.getByRole('textbox', { name: 'Server command' })).toHaveValue('npm run dev')
     await page.getByRole('button', { name: 'Start', exact: true }).click()
-    await expect(page.getByRole('status').filter({ visible: true })).toHaveText('Running')
+    await expect(
+      page.getByRole('status').filter({ visible: true, hasText: /^Running$/ })
+    ).toBeVisible()
     await expect(
       page.getByRole('button', { name: /^Open http:\/\/localhost:\d+\/ in the browser$/ })
     ).toBeVisible({ timeout: 20_000 })
@@ -257,5 +260,80 @@ test("runs two projects' servers together and stops them without leftovers", asy
     await expect.poll(() => isAlive(state.pid)).toBe(false)
     await expect.poll(() => isAlive(state.childPid)).toBe(false)
   }
+  await app.close()
+})
+
+test('shows the files and keeps git changes current as files change', async () => {
+  const folder = join(home, 'code', 'orbit-cli')
+  await mkdir(join(folder, 'src', 'commands'), { recursive: true })
+  const git = (...args: string[]): void => {
+    execFileSync('git', args, { cwd: folder, env: { ...process.env, LC_ALL: 'C' } })
+  }
+  git('init', '-q', '-b', 'main')
+  git('config', 'user.email', 'dev@example.com')
+  git('config', 'user.name', 'Example Dev')
+  git('config', 'commit.gpgsign', 'false')
+  await writeFile(join(folder, '.gitignore'), 'dist/\n')
+  await writeFile(join(folder, 'README.md'), '# orbit-cli\n')
+  await writeFile(join(folder, 'src', 'index.ts'), 'export const run = () => 1\n')
+  await writeFile(join(folder, 'src', 'commands', 'launch.ts'), 'export {}\n')
+  git('add', '.')
+  git('commit', '-q', '-m', 'init')
+  await mkdir(join(folder, 'dist'))
+  await writeFile(join(folder, 'dist', 'bundle.js'), 'ignored')
+  await writeFile(
+    join(userData, 'projects.json'),
+    JSON.stringify({
+      version: 1,
+      projects: [{ id: 'p-orbit', name: 'orbit-cli', path: folder, color: 'teal', groupId: null }],
+      groups: [],
+      activeProjectId: 'p-orbit'
+    })
+  )
+
+  const app = await launch()
+  const page = await app.firstWindow()
+  const panel = page.getByRole('complementary', { name: 'Project files' })
+  const tree = panel.getByRole('tree', { name: 'File tree' })
+  // Ignored files stay out; folders come first.
+  await expect(tree.getByRole('treeitem')).toHaveText([/src$/, /\.gitignore$/, /README\.md$/])
+  await expect(page.getByRole('contentinfo', { name: 'Status' })).toContainText('main')
+
+  // Edits, new files and deletions show up on their own, with git's letters.
+  await writeFile(join(folder, 'src', 'index.ts'), 'export const run = () => 2\nexport {}\n')
+  await writeFile(join(folder, 'src', 'commands', 'dock.ts'), 'a\nb\nc\n')
+  await unlink(join(folder, 'README.md'))
+  await expect(panel.getByRole('button', { name: 'Changed · 3' })).toBeVisible({ timeout: 10_000 })
+  await panel.getByRole('button', { name: 'Changed · 3' }).click()
+  const expected = [
+    /^src/,
+    /^commands/,
+    'dock.ts, new, 3 lines added, 0 removed',
+    'index.ts, modified, 2 lines added, 1 removed',
+    'README.md, deleted, 0 lines added, 1 removed'
+  ]
+  await expect(tree.getByRole('treeitem')).toHaveCount(expected.length)
+  for (const [index, name] of expected.entries()) {
+    await expect(tree.getByRole('treeitem').nth(index)).toHaveAccessibleName(name)
+  }
+  await expect(page.getByRole('contentinfo', { name: 'Status' })).toContainText('3 changed files')
+
+  // Committing clears the list.
+  git('add', '-A')
+  git('commit', '-q', '-m', 'update')
+  await expect(panel.getByRole('status')).toHaveText(
+    'Nothing changed in this project. All in step with git.',
+    { timeout: 10_000 }
+  )
+
+  // ⌘E hides and shows the panel.
+  const menu = (id: string) =>
+    app.evaluate(({ Menu }, command) => {
+      Menu.getApplicationMenu()?.getMenuItemById(command)?.click()
+    }, id)
+  await menu('files.toggle')
+  await expect(panel).toBeHidden()
+  await menu('files.toggle')
+  await expect(panel).toBeVisible()
   await app.close()
 })
