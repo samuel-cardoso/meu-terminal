@@ -95,4 +95,15 @@ describe('helpers', () => {
     expect(displayPath('/Users/ada', '/Users/ada')).toBe('~')
     expect(displayPath('/Users/adam', '/Users/ada')).toBe('/Users/adam')
   })
+
+  it('keeps a valid server command and drops a broken one', () => {
+    const state = parseProjectsState({
+      projects: [
+        { id: 'a', name: 'a', path: '/code/a', color: 'teal', serverCommand: ' npm run dev ' },
+        { id: 'b', name: 'b', path: '/code/b', color: 'teal', serverCommand: 'a\nb' }
+      ]
+    })
+    expect(state.projects[0]?.serverCommand).toBe('npm run dev')
+    expect(state.projects[1]).not.toHaveProperty('serverCommand')
+  })
 })

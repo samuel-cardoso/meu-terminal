@@ -1,4 +1,4 @@
-import { parseProjectsState, type ProjectsState } from '@shared/projects'
+import { parseProjectsState, type Project, type ProjectsState } from '@shared/projects'
 import { readJsonFile, WriteQueue, writeJsonFileAtomic } from './json-file'
 
 /** Keeps the project list in projects.json, validated on the way in and out. */
@@ -10,6 +10,10 @@ export class ProjectsStore {
 
   get current(): ProjectsState {
     return this.#state
+  }
+
+  find(id: string): Project | undefined {
+    return this.#state.projects.find((project) => project.id === id)
   }
 
   async load(): Promise<ProjectsState> {

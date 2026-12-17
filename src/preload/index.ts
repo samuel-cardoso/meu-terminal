@@ -66,6 +66,13 @@ const api: MeuTerminalApi = {
       ipcRenderer.invoke(IpcChannel.ProjectsSave, state) as Promise<ProjectsState>,
     pickFolder: () => ipcRenderer.invoke(IpcChannel.PickFolder) as Promise<PickedFolder | null>
   },
+  server: {
+    suggest: (projectId) =>
+      ipcRenderer.invoke(IpcChannel.ServerSuggest, projectId) as Promise<string | null>,
+    start: (projectId, size) =>
+      ipcRenderer.invoke(IpcChannel.ServerStart, projectId, size) as Promise<PtyCreated>,
+    stop: (id) => ipcRenderer.invoke(IpcChannel.ServerStop, id) as Promise<void>
+  },
   openExternal: (url) => ipcRenderer.invoke(IpcChannel.OpenExternal, url) as Promise<void>,
   onCommand: (listener) =>
     subscribe(IpcChannel.AppCommand, (command) => {

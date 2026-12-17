@@ -2,7 +2,10 @@ import { spawn as spawnNodePty } from 'node-pty'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PtyManager, type PtyProcess, type SpawnRequest } from './pty-manager'
 
+let nextPid = 100
+
 class FakePty implements PtyProcess {
+  readonly pid = nextPid++
   dataListeners: ((data: string) => void)[] = []
   exitListeners: ((event: { exitCode: number }) => void)[] = []
   written: string[] = []
@@ -49,7 +52,14 @@ function setup() {
   const requests: SpawnRequest[] = []
   const onData = vi.fn()
   const onExit = vi.fn()
+  const stopTree = vi.fn((pid: number) => {
+    ptys.find((pty) => pty.pid === pid)?.exit(130)
+    return Promise.resolve()
+  })
+  const terminateTree = vi.fn()
   const manager = new PtyManager({
+    stopTree,
+    terminateTree,
     spawn: (request) => {
       requests.push(request)
       const pty = new FakePty()
@@ -63,7 +73,7 @@ function setup() {
     onExit,
     flushInterval: 5
   })
-  return { manager, ptys, requests, onData, onExit }
+  return { manager, ptys, requests, onData, onExit, stopTree, terminateTree }
 }
 
 describe('PtyManager', () => {
@@ -155,5 +165,35 @@ describe.skipIf(process.platform === 'win32')('PtyManager with a real shell', ()
     manager.create(1, { cols: 80, rows: 24 })
     expect(await exited).toBe(3)
     expect(output.join('')).toContain('hello from the pty')
+  })
+
+  it('runs a command through the login shell', () => {
+    const { manager, requests } = setup()
+    manager.create(1, { cols: 80, rows: 24, cwd: '/code/aurora', command: 'npm run dev' })
+    expect(requests[0]).toMatchObject({
+      args: ['-l', '-c', 'npm run dev'],
+      cwd: '/code/aurora'
+    })
+  })
+
+  it('stops a command with its children and still reports the exit', async () => {
+    const { manager, ptys, stopTree, onExit } = setup()
+    const { id } = manager.create(1, { cols: 80, rows: 24, command: 'npm run dev' })
+    await manager.stop(2, id)
+    expect(stopTree).not.toHaveBeenCalled()
+    await manager.stop(1, id)
+    expect(stopTree).toHaveBeenCalledWith(ptys[0]?.pid)
+    expect(onExit).toHaveBeenCalledWith(1, id, 130)
+    expect(manager.size).toBe(0)
+  })
+
+  it('ends a command and its children when its window goes away', () => {
+    const { manager, ptys, terminateTree } = setup()
+    manager.create(1, { cols: 80, rows: 24, command: 'npm run dev' })
+    manager.create(1, { cols: 80, rows: 24 })
+    manager.killOwnedBy(1)
+    expect(terminateTree).toHaveBeenCalledOnce()
+    expect(terminateTree).toHaveBeenCalledWith(ptys[0]?.pid)
+    expect(ptys.every((pty) => pty.killed)).toBe(true)
   })
 })

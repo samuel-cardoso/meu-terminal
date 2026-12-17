@@ -4,6 +4,7 @@
  * through {@link parseProjectsState}, which drops anything invalid instead
  * of failing, so a hand-edited file can't crash the app.
  */
+import { parseServerCommand } from './server'
 import { PROJECT_COLORS, type ProjectColor } from './theme/tokens'
 
 export const PROJECTS_VERSION = 1
@@ -23,6 +24,8 @@ export interface Project {
   color: ProjectColor
   /** The group it sits in, or null for "no group". */
   groupId: string | null
+  /** Starts its dev server, e.g. `npm run dev`. Absent until set. */
+  serverCommand?: string
 }
 
 export interface ProjectGroup {
@@ -88,13 +91,15 @@ function parseProject(input: unknown, groupIds: ReadonlySet<string>): Project | 
   if (!name) return null
   const groupId =
     typeof input.groupId === 'string' && groupIds.has(input.groupId) ? input.groupId : null
-  return {
+  const project: Project = {
     id: input.id,
     name,
     path: input.path,
     color: isProjectColor(input.color) ? input.color : 'blue',
     groupId
   }
+  const serverCommand = parseServerCommand(input.serverCommand)
+  return serverCommand ? { ...project, serverCommand } : project
 }
 
 /** Keeps the first item for each id, up to `max` items. */

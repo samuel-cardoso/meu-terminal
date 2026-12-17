@@ -1,6 +1,6 @@
 import type { AppCommand } from './commands'
 import type { ProjectsState } from './projects'
-import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent } from './pty'
+import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent, PtySize } from './pty'
 import type { Settings, SettingsPatch } from './settings'
 
 /** Every IPC channel name lives here so main and preload can't drift apart. */
@@ -16,6 +16,9 @@ export const IpcChannel = {
   ProjectsGet: 'projects:get',
   ProjectsSave: 'projects:save',
   PickFolder: 'dialog:pick-folder',
+  ServerSuggest: 'server:suggest',
+  ServerStart: 'server:start',
+  ServerStop: 'server:stop',
   OpenExternal: 'shell:open-external',
   AppCommand: 'app:command'
 } as const
@@ -56,6 +59,18 @@ export interface MeuTerminalApi {
     save(state: ProjectsState): Promise<ProjectsState>
     /** Shows the system folder picker. Resolves to null when cancelled. */
     pickFolder(): Promise<PickedFolder | null>
+  }
+  /**
+   * A project's dev server runs in a terminal of its own. Its output and
+   * exit arrive through terminal.onData and terminal.onExit.
+   */
+  readonly server: {
+    /** A command guessed from the project's package.json, or null. */
+    suggest(projectId: string): Promise<string | null>
+    /** Runs the project's saved server command in its folder. */
+    start(projectId: string, size: PtySize): Promise<PtyCreated>
+    /** Stops the server and everything it started; resolves once they're gone. */
+    stop(id: string): Promise<void>
   }
   /** Opens an http(s) link in the default browser. */
   openExternal(url: string): Promise<void>

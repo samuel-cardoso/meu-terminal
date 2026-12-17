@@ -1,5 +1,5 @@
-import { stat } from 'node:fs/promises'
-import { isAbsolute } from 'node:path'
+import { readdir, readFile, stat } from 'node:fs/promises'
+import { isAbsolute, join } from 'node:path'
 import {
   BrowserWindow,
   dialog,
@@ -9,8 +9,9 @@ import {
   type IpcMainInvokeEvent
 } from 'electron'
 import { IpcChannel, type PickedFolder, type ProjectsSnapshot } from '@shared/ipc'
-import { folderName } from '@shared/projects'
+import { folderName, isProjectId } from '@shared/projects'
 import { isPtyId, isPtyWrite, parsePtyCreateOptions, parsePtySize } from '@shared/pty'
+import { suggestServerCommand } from '@shared/server'
 import { parseSettingsPatch, type Settings } from '@shared/settings'
 import { isAppUrl, isExternalWebUrl } from './navigation'
 import type { ProjectsStore } from './projects-store'
@@ -33,6 +34,19 @@ export async function isExistingFolder(path: string): Promise<boolean> {
     return (await stat(path)).isDirectory()
   } catch {
     return false
+  }
+}
+
+/** Guesses a dev server command from the folder's package.json and lockfiles. */
+export async function suggestServerFor(folder: string): Promise<string | null> {
+  try {
+    const [text, files] = await Promise.all([
+      readFile(join(folder, 'package.json'), 'utf8'),
+      readdir(folder)
+    ])
+    return suggestServerCommand(JSON.parse(text) as unknown, files)
+  } catch {
+    return null
   }
 }
 
@@ -116,6 +130,33 @@ export function registerIpcHandlers({
   ipcMain.on(IpcChannel.PtyKill, (event, id: unknown) => {
     if (!isTrusted(event) || !isPtyId(id)) return
     ptys.kill(event.sender.id, id)
+  })
+
+  // The page names a saved project; the folder and command come from the saved
+  // list, never from the message itself.
+  ipcMain.handle(IpcChannel.ServerSuggest, async (event, projectId: unknown) => {
+    assertTrustedSender(event)
+    const project = isProjectId(projectId) ? projects.find(projectId) : undefined
+    return project ? suggestServerFor(project.path) : null
+  })
+
+  ipcMain.handle(IpcChannel.ServerStart, async (event, projectId: unknown, size: unknown) => {
+    assertTrustedSender(event)
+    const parsed = parsePtySize(size)
+    const project = isProjectId(projectId) ? projects.find(projectId) : undefined
+    if (!parsed || !project?.serverCommand) throw new Error('No server command for this project')
+    if (!(await isExistingFolder(project.path))) throw new Error('The project folder is missing')
+    return ptys.create(event.sender.id, {
+      ...parsed,
+      cwd: project.path,
+      command: project.serverCommand
+    })
+  })
+
+  ipcMain.handle(IpcChannel.ServerStop, async (event, id: unknown) => {
+    assertTrustedSender(event)
+    if (!isPtyId(id)) throw new Error('Invalid terminal id')
+    await ptys.stop(event.sender.id, id)
   })
 
   ipcMain.handle(IpcChannel.OpenExternal, async (event, url: unknown) => {
