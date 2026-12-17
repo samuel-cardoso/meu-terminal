@@ -93,6 +93,36 @@ folder is always first in the list and is not saved.
 - Each project's color drives the tab marker and the cursor, through the
   `--project-color` CSS variable and the xterm theme.
 
+## Dev servers
+
+Each project can have one dev server: a single-line command saved with the
+project (`serverCommand`), run in the project's folder.
+
+- The main process only runs the **saved** command of a known project
+  (`server:start` takes a project id, not a command), so the page can't run
+  arbitrary commands through it. The command is checked by
+  `parseServerCommand` in `src/shared/server.ts`: one line, up to 500
+  characters.
+- `server:suggest` reads `package.json` and the lockfiles to suggest
+  `npm run dev`, `pnpm dev`, `yarn dev` or `bun run dev` (or `start`, `serve`,
+  `develop`).
+- The server runs as `<your shell> -l -c "<command>"` in its own pseudo
+  terminal, so it gets the same environment as your tabs and its colors.
+- **Stopping kills the whole tree.** Dev servers start children (npm starts a
+  shell that starts node, which may start more). `stopProcessTree` in
+  `src/main/process-tree.ts` sends SIGINT, then SIGTERM, then SIGKILL to the
+  process group and to every descendant found with `ps`, waiting between
+  steps. Quitting the app ends running servers the same way. The end-to-end
+  test checks that both ports are free and every process is gone.
+- In the page, the `servers` store (`src/renderer/src/state/servers.ts`)
+  tracks each project's run (starting, running, stopping, stopped) and reads
+  the output until it finds the address, preferring the line that says
+  `Local`. Every start gets a new run number, so a late event from an old run
+  is ignored, and Restart waits for the stop before starting again.
+- The view per project is Terminal (default), Server or Split. Both areas
+  stay mounted and are hidden with CSS, so switching never restarts a
+  terminal or loses output.
+
 ## Settings
 
 Settings live in `settings.json` in Electron's `userData` folder. The main

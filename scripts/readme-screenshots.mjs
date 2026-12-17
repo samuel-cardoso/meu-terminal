@@ -1,5 +1,5 @@
 /**
- * Takes the README screenshots (docs/assets/screenshot-{dark,light}.png)
+ * Takes the README screenshots (docs/assets/screenshot-{dark,light,server}.png)
  * from the built app. Run `npm run screenshots`; on Linux wrap it in
  * `xvfb-run -a`. The session and the projects shown are fictional
  * (scripts/demo-session.sh and the list below).
@@ -21,7 +21,7 @@ function demoProjects(home) {
   return {
     version: 1,
     projects: [
-      project('p-aurora', 'aurora-api', 'blue'),
+      { ...project('p-aurora', 'aurora-api', 'blue'), serverCommand: 'sh ~/demo-server.sh' },
       project('p-orbit', 'orbit-cli', 'orange'),
       project('p-nebula-web', 'nebula-web', 'purple', 'g-nebula'),
       project('p-nebula-docs', 'nebula-docs', 'teal', 'g-nebula'),
@@ -40,6 +40,7 @@ async function shoot(theme) {
   const userData = mkdtempSync(join(tmpdir(), 'meu-terminal-shot-'))
   const home = mkdtempSync(join(tmpdir(), 'meu-terminal-home-'))
   copyFileSync(join(root, 'scripts/demo-session.sh'), join(home, 'demo.sh'))
+  copyFileSync(join(root, 'scripts/demo-server.sh'), join(home, 'demo-server.sh'))
   writeFileSync(join(userData, 'projects.json'), JSON.stringify(demoProjects(home)))
   const args = [root, `--user-data-dir=${userData}`]
   if (process.platform === 'linux') args.push('--no-sandbox')
@@ -86,6 +87,15 @@ async function shoot(theme) {
     })
     await page.waitForTimeout(200)
     await page.screenshot({ path: join(root, `docs/assets/screenshot-${theme}.png`) })
+
+    // The server next to the terminal (Split), once, in the dark theme.
+    if (theme === 'dark') {
+      await page.getByRole('button', { name: 'Split', exact: true }).click()
+      await page.getByRole('button', { name: 'Start', exact: true }).click()
+      await page.getByRole('button', { name: /^Open http/ }).waitFor()
+      await page.waitForTimeout(600)
+      await page.screenshot({ path: join(root, 'docs/assets/screenshot-server.png') })
+    }
   } finally {
     await app.close()
     rmSync(userData, { recursive: true, force: true })

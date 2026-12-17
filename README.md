@@ -48,6 +48,12 @@ editor and a view of the AI coding agents working in it.
   group. Each project keeps its own tabs, and its terminals start in its
   folder. Filter the list, jump with <kbd>⌘</kbd> <kbd>K</kbd>, and hop back to
   the last one with <kbd>⌃</kbd> <kbd>Tab</kbd>.
+- ▶️ **A dev server per project.** The command comes from `package.json`
+  (npm, pnpm, yarn or bun, by lockfile). Start, stop and restart it with a
+  click or <kbd>⌘</kbd> <kbd>R</kbd>; stopping ends every process it started,
+  so the port is free again. The address it prints shows up with an **Open**
+  button, a green dot marks running servers in the list, and **Server,
+  Terminal or Split** shows either one or both.
 - 🗂️ **Tabs** that keep their output when hidden and close when you type
   `exit`. Full keyboard support, following the WAI-ARIA tabs pattern.
 - 🔠 **Text size A−/A+** from 13 to 22 px, remembered between launches.
@@ -56,7 +62,11 @@ editor and a view of the AI coding agents working in it.
 - 🔒 **Secure by default.** A sandboxed page that reaches the rest of the app
   only through a small, typed, validated bridge.
 
-**Next** — a dev server tab, a file tree with git status, code tabs,
+<div align="center">
+<img src="docs/assets/screenshot-server.png" width="880" alt="Split view: a fictional project's dev server running on top, with its address and Stop, Restart and Open buttons, and its terminal below" />
+</div>
+
+**Next** — a file tree with git status, code tabs,
 an agents view, a ⌘K palette and a signed `.dmg`. See the [roadmap](#roadmap).
 
 ## Keyboard shortcuts
@@ -74,8 +84,15 @@ an agents view, a ⌘K palette and a signed `.dmg`. See the [roadmap](#roadmap).
 | <kbd>⌘</kbd> <kbd>=</kbd> / <kbd>⌘</kbd> <kbd>−</kbd>                           | Bigger / smaller text         |
 | <kbd>⌘</kbd> <kbd>0</kbd>                                                       | Default text size             |
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>L</kbd>                                          | Switch light/dark theme       |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>R</kbd>                                          | Start / stop the dev server   |
+| <kbd>⌘</kbd> <kbd>R</kbd>                                                       | Restart the dev server        |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>O</kbd>                                          | Open the server's address     |
+| <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>1</kbd> / <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>2</kbd> | Show the server / terminal    |
+| <kbd>⌘</kbd> <kbd>D</kbd>                                                       | Split server and terminal     |
 
-On Linux and Windows, use <kbd>Ctrl</kbd> in place of <kbd>⌘</kbd>.
+On Linux and Windows, use <kbd>Ctrl</kbd> in place of <kbd>⌘</kbd>. Shortcuts
+with a letter add <kbd>Shift</kbd> there (<kbd>Ctrl</kbd> <kbd>⇧</kbd> <kbd>T</kbd>),
+so <kbd>Ctrl</kbd> <kbd>R</kbd>, <kbd>Ctrl</kbd> <kbd>D</kbd> and friends stay with the shell.
 
 ## Getting started
 
@@ -134,7 +151,7 @@ organized and how the processes talk to each other.
 | 0     | Project base, design tokens, themed window                           |   ✅   |
 | 1     | A real terminal: xterm.js + node-pty, tabs, font size A−/A+          |   ✅   |
 | 2     | Projects: add folders, groups, a project list with its own terminals |   ✅   |
-| 3     | Dev server tab: start, stop, restart, port detection                 |        |
+| 3     | Dev server tab: start, stop, restart, port detection                 |   ✅   |
 | 4     | File tree with git status                                            |        |
 | 5     | Code tabs with autosave and diffs                                    |        |
 | 6     | Agents view: see and answer the AI agents working in each project    |        |
