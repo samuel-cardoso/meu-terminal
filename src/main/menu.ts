@@ -26,7 +26,9 @@ const LABELS = {
     openServer: 'Open in Browser',
     showServer: 'Show Server',
     showTerminal: 'Show Terminal',
-    showSplit: 'Show Server and Terminal'
+    showSplit: 'Show Server and Terminal',
+    toggleFiles: 'Show/Hide Files',
+    toggleChanged: 'Show Only Changed Files'
   },
   'pt-BR': {
     shell: 'Shell',
@@ -51,7 +53,9 @@ const LABELS = {
     openServer: 'Abrir no navegador',
     showServer: 'Mostrar servidor',
     showTerminal: 'Mostrar terminal',
-    showSplit: 'Mostrar servidor e terminal'
+    showSplit: 'Mostrar servidor e terminal',
+    toggleFiles: 'Mostrar/ocultar arquivos',
+    toggleChanged: 'Mostrar só arquivos alterados'
   }
 } as const
 
@@ -128,6 +132,8 @@ export function buildMenuTemplate(
         { type: 'separator' },
         item(t.toggleTheme, 'theme.toggle', 'CmdOrCtrl+Shift+L'),
         item(t.toggleSidebar, 'sidebar.toggle', 'CmdOrCtrl+B'),
+        item(t.toggleFiles, 'files.toggle', 'CmdOrCtrl+E'),
+        item(t.toggleChanged, 'files.toggleChanged', 'CmdOrCtrl+Shift+E'),
         { type: 'separator' },
         item(t.showServer, 'view.server', 'CmdOrCtrl+Alt+1'),
         item(t.showTerminal, 'view.terminal', 'CmdOrCtrl+Alt+2'),

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { AppCommand } from '@shared/commands'
+import type { FilesStoreHook } from '@renderer/state/files'
 import type { ProjectsStoreHook } from '@renderer/state/projects'
 import {
   isServerUp,
@@ -16,6 +17,7 @@ export interface CommandContext {
   settings: SettingsStoreHook
   projects: ProjectsStoreHook
   servers: ServersStoreHook
+  files: FilesStoreHook
   /** Saves the command if needed and starts the project's server. */
   startServer: (projectId: string, command: string) => void
   /** ⌘O: pick a folder and add it as a project. */
@@ -62,6 +64,21 @@ export function runAppCommand(command: AppCommand, context: CommandContext): voi
     case 'sidebar.toggle':
       void prefs.toggleSidebar().catch(ignore)
       break
+    case 'files.toggle':
+      void prefs.toggleFiles().catch(ignore)
+      break
+    case 'files.toggleChanged': {
+      // Opens the panel on the changed files, or flips the filter if it's open.
+      const projectId = context.projects.getState().activeId
+      if (projectId === null) break
+      if (prefs.settings.filesOpen) {
+        context.files.getState().toggleChangedOnly(projectId)
+      } else {
+        context.files.getState().setMode(projectId, 'changed')
+        void prefs.toggleFiles().catch(ignore)
+      }
+      break
+    }
     case 'projects.add':
       context.addProject()
       break

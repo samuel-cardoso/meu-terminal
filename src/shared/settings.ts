@@ -20,6 +20,8 @@ export interface Settings {
   terminalFontSize: number
   /** Whether the project list is showing (⌘B). */
   sidebarOpen: boolean
+  /** Whether the file panel is showing (⌘E). */
+  filesOpen: boolean
 }
 
 /** Fields the renderer is allowed to change. */
@@ -29,7 +31,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   version: SETTINGS_VERSION,
   theme: 'dark',
   terminalFontSize: TERMINAL_FONT_SIZE.default,
-  sidebarOpen: true
+  sidebarOpen: true,
+  filesOpen: true
 })
 
 export function isTheme(value: unknown): value is Theme {
@@ -66,7 +69,8 @@ export function parseSettings(input: unknown): Settings {
       ? source.terminalFontSize
       : DEFAULT_SETTINGS.terminalFontSize,
     sidebarOpen:
-      typeof source.sidebarOpen === 'boolean' ? source.sidebarOpen : DEFAULT_SETTINGS.sidebarOpen
+      typeof source.sidebarOpen === 'boolean' ? source.sidebarOpen : DEFAULT_SETTINGS.sidebarOpen,
+    filesOpen: typeof source.filesOpen === 'boolean' ? source.filesOpen : DEFAULT_SETTINGS.filesOpen
   }
 }
 
@@ -90,6 +94,10 @@ export function parseSettingsPatch(input: unknown): SettingsPatch | null {
       case 'sidebarOpen':
         if (typeof value !== 'boolean') return null
         patch.sidebarOpen = value
+        break
+      case 'filesOpen':
+        if (typeof value !== 'boolean') return null
+        patch.filesOpen = value
         break
       default:
         return null

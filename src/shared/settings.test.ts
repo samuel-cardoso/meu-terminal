@@ -30,6 +30,10 @@ describe('parseSettings', () => {
     expect(parseSettings({ sidebarOpen: 'no' }).sidebarOpen).toBe(true)
     expect(parseSettingsPatch({ sidebarOpen: false })).toEqual({ sidebarOpen: false })
     expect(parseSettingsPatch({ sidebarOpen: 0 })).toBeNull()
+    expect(parseSettings({}).filesOpen).toBe(true)
+    expect(parseSettings({ filesOpen: false }).filesOpen).toBe(false)
+    expect(parseSettingsPatch({ filesOpen: false })).toEqual({ filesOpen: false })
+    expect(parseSettingsPatch({ filesOpen: 'yes' })).toBeNull()
   })
 
   it('falls back per field and drops unknown keys', () => {

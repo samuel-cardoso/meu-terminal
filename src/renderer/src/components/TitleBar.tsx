@@ -1,4 +1,5 @@
 import { useMessages } from '@renderer/i18n/use-messages'
+import { FilesToggle } from './FilesToggle'
 import { FontSizeControl } from './FontSizeControl'
 import { Logo } from './Logo'
 import { SidebarToggle } from './SidebarToggle'
@@ -10,7 +11,7 @@ import styles from './TitleBar.module.css'
  * On macOS the left side leaves room for the traffic lights; elsewhere the
  * right side leaves room for the native window buttons.
  */
-export function TitleBar({ title }: { title: string }) {
+export function TitleBar({ title, hasFiles }: { title: string; hasFiles: boolean }) {
   const t = useMessages()
   const platform = window.meuTerminal.platform
 
@@ -26,6 +27,7 @@ export function TitleBar({ title }: { title: string }) {
       <div className={styles.end}>
         <FontSizeControl />
         <ThemeToggle />
+        {hasFiles && <FilesToggle />}
       </div>
     </header>
   )

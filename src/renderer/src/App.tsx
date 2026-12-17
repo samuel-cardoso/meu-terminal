@@ -3,15 +3,20 @@ import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import type { PickedFolder } from '@shared/ipc'
 import { projectColors } from '@shared/theme/tokens'
+import { displayPath } from '@shared/projects'
 import { EmptyProject } from './components/EmptyProject'
+import { FilesPanel } from './components/FilesPanel'
 import { ProjectDialog, type ProjectDialogResult } from './components/ProjectDialog'
 import { QuickSwitcher } from './components/QuickSwitcher'
 import { ServerPane } from './components/ServerPane'
 import { Sidebar } from './components/Sidebar'
+import { StatusBar } from './components/StatusBar'
 import { TabBar } from './components/TabBar'
 import { TitleBar } from './components/TitleBar'
 import { ViewSwitch } from './components/ViewSwitch'
+import { useProjectFiles } from './files/use-project-files'
 import { useMessages } from './i18n/use-messages'
+import { createFilesStore } from './state/files'
 import { suggestColor, toSaved } from './state/projects'
 import { useProjectsStore } from './state/projects-context'
 import { createServersStore, isServerUp, restartServer, stopServer, viewOf } from './state/servers'
@@ -30,6 +35,7 @@ export function App() {
   const theme = useStore(settings, (state) => state.settings.theme)
   const fontSize = useStore(settings, (state) => state.settings.terminalFontSize)
   const sidebarOpen = useStore(settings, (state) => state.settings.sidebarOpen)
+  const filesOpen = useStore(settings, (state) => state.settings.filesOpen)
   const projectList = useStore(projects, (state) => state.projects)
   const groups = useStore(projects, (state) => state.groups)
   const activeId = useStore(projects, (state) => state.activeId)
@@ -54,11 +60,15 @@ export function App() {
       ),
     [serverMap]
   )
+  const [files] = useState(() => createFilesStore())
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const { setTitle, closeTab } = terminals.getState()
 
   const active = projectList.find((project) => project.id === activeId) ?? null
+  const activeFiles = useStore(files, (state) => (active ? state.snapshots[active.id] : undefined))
+  // Only the shown project's folder is watched.
+  useProjectFiles(files, active?.id ?? null)
   const projectById = (id: string | null) => projectList.find((project) => project.id === id)
 
   // Show the selected project's terminals; the others keep running hidden.
@@ -103,6 +113,7 @@ export function App() {
     settings,
     projects,
     servers,
+    files,
     startServer,
     addProject,
     openQuickSwitcher: () => {
@@ -146,7 +157,7 @@ export function App() {
 
   return (
     <div className={styles.app} style={style}>
-      <TitleBar title={active?.name ?? t.appName} />
+      <TitleBar title={active?.name ?? t.appName} hasFiles={active !== null} />
       <div className={styles.body}>
         {sidebarOpen && (
           <Sidebar
@@ -250,7 +261,15 @@ export function App() {
             </section>
           </div>
         </div>
+        {active && filesOpen && (
+          <FilesPanel projectId={active.id} store={files} fontSize={fontSize} />
+        )}
       </div>
+      <StatusBar
+        name={active?.name ?? t.homeFolder}
+        path={active ? displayPath(active.path, homeDir) : '~'}
+        files={activeFiles}
+      />
 
       {dialog?.mode === 'add' && (
         <ProjectDialog
@@ -277,6 +296,7 @@ export function App() {
           onRemove={() => {
             void stopServer(servers, window.meuTerminal.server, editing.id).catch(() => undefined)
             servers.getState().forget(editing.id)
+            files.getState().forget(editing.id)
             terminals.getState().closeProject(editing.id)
             projects.getState().removeProject(editing.id)
             setDialog(null)

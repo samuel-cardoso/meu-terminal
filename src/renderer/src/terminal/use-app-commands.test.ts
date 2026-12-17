@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_PROJECTS } from '@shared/projects'
 import { DEFAULT_SETTINGS, type Settings } from '@shared/settings'
+import { createFilesStore, viewOfFiles } from '@renderer/state/files'
 import { createProjectsStore } from '@renderer/state/projects'
 import { createServersStore, viewOf } from '@renderer/state/servers'
 import { createSettingsStore } from '@renderer/state/settings'
@@ -16,6 +17,7 @@ function context(settings: Partial<Settings> = {}): CommandContext {
     settings: createSettingsStore({ ...DEFAULT_SETTINGS, ...settings }),
     projects: createProjectsStore({ ...EMPTY_PROJECTS }, '/Users/ana'),
     servers: createServersStore(),
+    files: createFilesStore(),
     startServer: vi.fn(),
     addProject: vi.fn(),
     openQuickSwitcher: vi.fn()
@@ -90,6 +92,31 @@ describe('runAppCommand', () => {
     runAppCommand('view.split', ctx)
     expect(ctx.startServer).not.toHaveBeenCalled()
     expect(ctx.servers.getState().views).toEqual({})
+  })
+
+  it('shows and hides the file panel and its changed-only filter', async () => {
+    const ctx = context({ filesOpen: false })
+    runAppCommand('files.toggleChanged', ctx)
+    expect(ctx.files.getState().views).toEqual({})
+    const id = ctx.projects.getState().addProject({
+      path: '/code/aurora',
+      name: 'aurora',
+      color: 'teal',
+      groupId: null
+    })
+    if (!id) throw new Error('Project not added')
+    ctx.projects.getState().select(id)
+
+    // Closed panel: ⌘⇧E opens it straight on the changed files.
+    runAppCommand('files.toggleChanged', ctx)
+    await tick()
+    expect(ctx.settings.getState().settings.filesOpen).toBe(true)
+    expect(viewOfFiles(ctx.files.getState(), id).mode).toBe('changed')
+    runAppCommand('files.toggleChanged', ctx)
+    expect(viewOfFiles(ctx.files.getState(), id).mode).toBe('all')
+    runAppCommand('files.toggle', ctx)
+    await tick()
+    expect(ctx.settings.getState().settings.filesOpen).toBe(false)
   })
 
   it('switches views and starts, restarts and stops the server', async () => {

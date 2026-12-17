@@ -18,6 +18,7 @@ export interface SettingsState {
   resetTerminalFontSize: () => Promise<void>
   /** ⌘B: shows or hides the project list. */
   toggleSidebar: () => Promise<void>
+  toggleFiles: () => Promise<void>
 }
 
 /**
@@ -68,6 +69,9 @@ export const createSettingsStore = (initial: Settings) =>
 
       async toggleSidebar() {
         await save({ sidebarOpen: !get().settings.sidebarOpen })
+      },
+      async toggleFiles() {
+        await save({ filesOpen: !get().settings.filesOpen })
       }
     }
   })

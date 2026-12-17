@@ -30,7 +30,9 @@ export const APP_COMMANDS = [
   'server.open',
   'view.server',
   'view.terminal',
-  'view.split'
+  'view.split',
+  'files.toggle',
+  'files.toggleChanged'
 ] as const
 
 export type AppCommand = (typeof APP_COMMANDS)[number]

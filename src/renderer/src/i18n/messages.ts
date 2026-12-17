@@ -95,7 +95,34 @@ const en = {
   serverRunningDot: 'server running',
   serverExited: (code: number) => `[server stopped, code ${String(code)}]`,
   serverFailed: 'Meu Terminal could not start the server.',
-  editServerCommand: 'Edit command'
+  editServerCommand: 'Edit command',
+  filesTitle: 'Files',
+  filesLabel: 'Project files',
+  filesTree: 'File tree',
+  filesModeLabel: 'Show files',
+  filesAll: 'All',
+  filesChanged: 'Changed',
+  filesSearch: 'Search files',
+  filesSearchPlaceholder: 'Search files…',
+  filesSearchChangedPlaceholder: 'Search changed files…',
+  filesCollapseAll: 'Close all folders',
+  filesExpandAll: 'Open all folders',
+  filesNothingChanged: 'Nothing changed in this project. All in step with git.',
+  filesNoMatch: 'No file with that name.',
+  filesNotGit: 'This folder is not a git repository, so there are no changes to show.',
+  filesEmpty: 'This folder has no files yet.',
+  filesLoading: 'Reading files…',
+  filesFailed: 'Meu Terminal could not read this folder.',
+  filesTruncated: (n: number) => `Showing the first ${n.toLocaleString('en')} files.`,
+  filesChangeKind: { modified: 'modified', added: 'new', deleted: 'deleted' },
+  filesChangedCount: (n: number) => (n === 1 ? '1 changed file' : `${String(n)} changed files`),
+  filesLines: (added: number, removed: number) =>
+    `${String(added)} ${added === 1 ? 'line' : 'lines'} added, ${String(removed)} removed`,
+  showFiles: 'Show files',
+  hideFiles: 'Hide files',
+  statusLabel: 'Status',
+  branchLabel: (branch: string) => `Branch ${branch}`,
+  noBranch: 'No git'
 }
 
 export type Messages = typeof en
@@ -191,7 +218,35 @@ const ptBR: Messages = {
   serverRunningDot: 'servidor rodando',
   serverExited: (code: number) => `[servidor parado, código ${String(code)}]`,
   serverFailed: 'O Meu Terminal não conseguiu iniciar o servidor.',
-  editServerCommand: 'Editar comando'
+  editServerCommand: 'Editar comando',
+  filesTitle: 'Arquivos',
+  filesLabel: 'Arquivos do projeto',
+  filesTree: 'Árvore de arquivos',
+  filesModeLabel: 'Mostrar arquivos',
+  filesAll: 'Tudo',
+  filesChanged: 'Alterados',
+  filesSearch: 'Buscar arquivo',
+  filesSearchPlaceholder: 'Buscar arquivo…',
+  filesSearchChangedPlaceholder: 'Buscar nos alterados…',
+  filesCollapseAll: 'Recolher todas as pastas',
+  filesExpandAll: 'Abrir todas as pastas',
+  filesNothingChanged: 'Nada alterado neste projeto. Tudo em dia com o git.',
+  filesNoMatch: 'Nenhum arquivo com esse nome.',
+  filesNotGit: 'Esta pasta não é um repositório git, então não há alterações para mostrar.',
+  filesEmpty: 'Esta pasta ainda não tem arquivos.',
+  filesLoading: 'Lendo os arquivos…',
+  filesFailed: 'O Meu Terminal não conseguiu ler esta pasta.',
+  filesTruncated: (n: number) => `Mostrando os primeiros ${n.toLocaleString('pt-BR')} arquivos.`,
+  filesChangeKind: { modified: 'modificado', added: 'novo', deleted: 'apagado' },
+  filesChangedCount: (n: number) =>
+    n === 1 ? '1 arquivo alterado' : `${String(n)} arquivos alterados`,
+  filesLines: (added: number, removed: number) =>
+    `${String(added)} ${added === 1 ? 'linha adicionada' : 'linhas adicionadas'}, ${String(removed)} ${removed === 1 ? 'removida' : 'removidas'}`,
+  showFiles: 'Mostrar o painel de arquivos',
+  hideFiles: 'Fechar o painel de arquivos',
+  statusLabel: 'Situação',
+  branchLabel: (branch: string) => `Branch ${branch}`,
+  noBranch: 'Sem git'
 }
 
 export type Locale = 'en' | 'pt-BR'
