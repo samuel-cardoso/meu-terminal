@@ -1,11 +1,18 @@
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, nativeTheme } from 'electron'
+import { spawn } from 'node-pty'
+import type { AppCommand } from '@shared/commands'
+import { IpcChannel } from '@shared/ipc'
 import type { Settings } from '@shared/settings'
 import { colors } from '@shared/theme/tokens'
 import { registerIpcHandlers } from './ipc'
+import { installAppMenu } from './menu'
+import { PtyManager } from './pty-manager'
 import { hardenApp } from './security'
 import { SettingsStore } from './settings-store'
+import { buildShellEnv, resolveShell } from './shell-env'
 import { mainWindowOptions, titleBarOverlay } from './window-options'
 
 const devServerUrl = process.env.ELECTRON_RENDERER_URL
@@ -14,9 +21,43 @@ const appUrl = (): string => devServerUrl ?? pathToFileURL(rendererFile).href
 
 let mainWindow: BrowserWindow | null = null
 
+const ptys = new PtyManager({
+  spawn: ({ file, args, cols, rows, cwd, env }) =>
+    spawn(file, args, { name: 'xterm-256color', cols, rows, cwd, env }),
+  shell: resolveShell(process.env, process.platform),
+  env: () => buildShellEnv(process.env, { appVersion: app.getVersion() }),
+  defaultCwd: homedir,
+  onData: (ownerId, id, data) => {
+    sendTo(ownerId, IpcChannel.PtyData, { id, data })
+  },
+  onExit: (ownerId, id, exitCode) => {
+    sendTo(ownerId, IpcChannel.PtyExit, { id, exitCode })
+  }
+})
+
+function sendTo(webContentsId: number, channel: string, payload: unknown): void {
+  const window = BrowserWindow.getAllWindows().find(
+    (candidate) => candidate.webContents.id === webContentsId
+  )
+  if (window && !window.webContents.isDestroyed()) window.webContents.send(channel, payload)
+}
+
+function sendCommand(window: BrowserWindow, command: AppCommand): void {
+  window.webContents.send(IpcChannel.AppCommand, command)
+}
+
 function createMainWindow(settings: Settings): BrowserWindow {
   const preload = join(import.meta.dirname, '../preload/index.js')
   const window = new BrowserWindow(mainWindowOptions(settings.theme, process.platform, preload))
+  const ownerId = window.webContents.id
+
+  // A reload or a closed window leaves its shells without a screen: end them.
+  window.webContents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) ptys.killOwnedBy(ownerId)
+  })
+  window.webContents.once('destroyed', () => {
+    ptys.killOwnedBy(ownerId)
+  })
 
   window.once('ready-to-show', () => {
     window.show()
@@ -55,7 +96,13 @@ async function main(): Promise<void> {
   const settings = await store.load()
   nativeTheme.themeSource = settings.theme
 
-  registerIpcHandlers({ store, getAppUrl: appUrl, onSettingsChanged: applyTheme })
+  registerIpcHandlers({ store, ptys, getAppUrl: appUrl, onSettingsChanged: applyTheme })
+  installAppMenu(
+    // Electron's own static getters return real windows; the rule can't see that.
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
+    () => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null,
+    sendCommand
+  )
   mainWindow = createMainWindow(settings)
 
   app.on('second-instance', () => {
@@ -68,6 +115,10 @@ async function main(): Promise<void> {
     if (BrowserWindow.getAllWindows().length === 0) {
       mainWindow = createMainWindow(store.current)
     }
+  })
+
+  app.on('before-quit', () => {
+    ptys.killAll()
   })
 
   app.on('window-all-closed', () => {
