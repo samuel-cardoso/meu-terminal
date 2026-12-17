@@ -90,12 +90,93 @@ export const colors: Record<Theme, ColorTokens> = {
   }
 }
 
+/** The 16 ANSI colors plus the terminal's own background, text and cursor. */
+export interface TerminalColorTokens {
+  background: string
+  foreground: string
+  /** Thick block cursor. */
+  cursor: string
+  /** Character under the block cursor. */
+  cursorAccent: string
+  selectionBackground: string
+  selectionForeground: string
+  black: string
+  red: string
+  green: string
+  yellow: string
+  blue: string
+  magenta: string
+  cyan: string
+  white: string
+  brightBlack: string
+  brightRed: string
+  brightGreen: string
+  brightYellow: string
+  brightBlue: string
+  brightMagenta: string
+  brightCyan: string
+  brightWhite: string
+}
+
+export const terminalColors: Record<Theme, TerminalColorTokens> = {
+  dark: {
+    background: colors.dark.window,
+    foreground: colors.dark.text,
+    cursor: colors.dark.logoCursor,
+    cursorAccent: colors.dark.window,
+    selectionBackground: colors.dark.accent,
+    selectionForeground: colors.dark.onAccent,
+    black: '#2C3442',
+    red: '#FF7A90',
+    green: '#7BD88F',
+    yellow: '#F2C66D',
+    blue: '#8FB8FF',
+    magenta: '#D7A6FF',
+    cyan: '#7ED6E6',
+    white: '#D3D9E3',
+    brightBlack: '#8C95A8',
+    brightRed: '#FF9AAB',
+    brightGreen: '#9BE6AB',
+    brightYellow: '#FFD98A',
+    brightBlue: '#B0CCFF',
+    brightMagenta: '#E4C2FF',
+    brightCyan: '#A3E6F0',
+    brightWhite: '#ECEFF4'
+  },
+  light: {
+    background: colors.light.window,
+    foreground: colors.light.text,
+    cursor: '#B4530A',
+    cursorAccent: colors.light.window,
+    selectionBackground: colors.light.accent,
+    selectionForeground: colors.light.onAccent,
+    black: '#1A1A1F',
+    red: '#B3203F',
+    green: '#1B7A3F',
+    yellow: '#865700',
+    blue: '#1F5FCC',
+    magenta: '#8A3DAE',
+    cyan: '#0E6B7A',
+    white: '#5C5C66',
+    brightBlack: '#62626C',
+    brightRed: '#A51D3A',
+    brightGreen: '#1A713A',
+    brightYellow: '#7A5000',
+    brightBlue: '#1C56B8',
+    brightMagenta: '#7D379E',
+    brightCyan: '#0C6170',
+    brightWhite: '#2C2C34'
+  }
+}
+
 export const typography = {
   /** JetBrains Mono everywhere: 0/O and 1/l/I stay distinct. */
   fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace",
   /** Never thinner than medium. */
   fontWeight: { regular: 500, semibold: 600, bold: 700 },
   lineHeight: 1.6,
+  /** Roomy rows that still keep full-screen apps (vim, htop) compact enough. */
+  terminalLineHeight: 1.3,
   letterSpacing: '0.02em',
   fontSize: { xs: 12, sm: 13, md: 14, base: 16, lg: 18, xl: 22 },
   /** Range of the A−/A+ control for the terminal, tree and editor. */

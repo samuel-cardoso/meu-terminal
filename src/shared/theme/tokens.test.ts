@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { THEMES } from '../settings'
 import { contrastRatio } from './contrast'
-import { colors, type ColorTokens } from './tokens'
+import { colors, terminalColors, type ColorTokens, type TerminalColorTokens } from './tokens'
 
 const AA_TEXT = 4.5
 const AA_NON_TEXT = 3
@@ -56,4 +56,47 @@ describe.each(THEMES)('%s theme tokens', (theme) => {
 
 it('defines the same tokens in both themes', () => {
   expect(Object.keys(colors.light).sort()).toEqual(Object.keys(colors.dark).sort())
+})
+
+const ansiText: (keyof TerminalColorTokens)[] = [
+  'red',
+  'green',
+  'yellow',
+  'blue',
+  'magenta',
+  'cyan',
+  'brightBlack',
+  'brightRed',
+  'brightGreen',
+  'brightYellow',
+  'brightBlue',
+  'brightMagenta',
+  'brightCyan',
+  'brightWhite'
+]
+
+describe.each(THEMES)('%s terminal colors', (theme) => {
+  const palette = terminalColors[theme]
+
+  it('uses only opaque colors, never pure black or white', () => {
+    for (const value of Object.values(palette)) {
+      expect(value).toMatch(/^#[0-9A-F]{6}$/)
+      expect(['#000000', '#FFFFFF']).not.toContain(value)
+    }
+  })
+
+  it.each(['foreground', ...ansiText] as const)('%s is readable on the background', (fg) => {
+    expect(contrastRatio(palette[fg], palette.background)).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+
+  it('makes the cursor and the text under it easy to see', () => {
+    expect(contrastRatio(palette.cursor, palette.background)).toBeGreaterThanOrEqual(AA_NON_TEXT)
+    expect(contrastRatio(palette.cursorAccent, palette.cursor)).toBeGreaterThanOrEqual(AA_NON_TEXT)
+  })
+
+  it('keeps selected text readable', () => {
+    expect(
+      contrastRatio(palette.selectionForeground, palette.selectionBackground)
+    ).toBeGreaterThanOrEqual(AA_TEXT)
+  })
 })
