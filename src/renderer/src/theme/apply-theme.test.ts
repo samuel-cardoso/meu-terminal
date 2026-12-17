@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { colors } from '@shared/theme/tokens'
+import { colors, projectColors } from '@shared/theme/tokens'
 import { applyTheme, themeCssVariables } from './apply-theme'
 
 describe('themeCssVariables', () => {
   it('maps every color token to a kebab-case variable', () => {
     const vars = themeCssVariables('dark')
     expect(vars['--color-text-muted']).toBe(colors.dark.textMuted)
-    expect(Object.keys(vars)).toHaveLength(Object.keys(colors.dark).length)
+    const colorVars = Object.keys(vars).filter((name) => name.startsWith('--color-'))
+    expect(colorVars).toHaveLength(Object.keys(colors.dark).length)
+  })
+
+  it('gives each project color its variant for the theme', () => {
+    expect(themeCssVariables('dark')['--project-teal']).toBe(projectColors.teal.dark)
+    expect(themeCssVariables('light')['--project-teal']).toBe(projectColors.teal.light)
   })
 })
 

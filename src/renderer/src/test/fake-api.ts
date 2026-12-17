@@ -1,10 +1,15 @@
 import { vi } from 'vitest'
-import type { MeuTerminalApi } from '@shared/ipc'
+import type { MeuTerminalApi, PickedFolder } from '@shared/ipc'
+import { EMPTY_PROJECTS, type ProjectsState } from '@shared/projects'
 import { DEFAULT_SETTINGS, type Settings, type SettingsPatch } from '@shared/settings'
 
 /** Installs a fake `window.meuTerminal` for component tests. */
 export function installFakeApi(
-  overrides: { update?: (patch: SettingsPatch) => Promise<Settings> } = {}
+  overrides: {
+    update?: (patch: SettingsPatch) => Promise<Settings>
+    projects?: ProjectsState
+    pickFolder?: () => Promise<PickedFolder | null>
+  } = {}
 ): MeuTerminalApi {
   const api: MeuTerminalApi = {
     platform: 'darwin',
@@ -21,6 +26,13 @@ export function installFakeApi(
       kill: vi.fn(),
       onData: vi.fn(() => () => undefined),
       onExit: vi.fn(() => () => undefined)
+    },
+    projects: {
+      get: vi.fn(() =>
+        Promise.resolve({ state: overrides.projects ?? EMPTY_PROJECTS, homeDir: '/Users/ana' })
+      ),
+      save: vi.fn((state: ProjectsState) => Promise.resolve(state)),
+      pickFolder: overrides.pickFolder ?? vi.fn(() => Promise.resolve(null))
     },
     openExternal: vi.fn(() => Promise.resolve()),
     onCommand: vi.fn(() => () => undefined)

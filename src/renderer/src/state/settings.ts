@@ -16,6 +16,8 @@ export interface SettingsState {
   /** A+ / A−: one pixel at a time, within the allowed range. */
   stepTerminalFontSize: (delta: 1 | -1) => Promise<void>
   resetTerminalFontSize: () => Promise<void>
+  /** ⌘B: shows or hides the project list. */
+  toggleSidebar: () => Promise<void>
 }
 
 /**
@@ -62,6 +64,10 @@ export const createSettingsStore = (initial: Settings) =>
 
       async resetTerminalFontSize() {
         await get().setTerminalFontSize(TERMINAL_FONT_SIZE.default)
+      },
+
+      async toggleSidebar() {
+        await save({ sidebarOpen: !get().settings.sidebarOpen })
       }
     }
   })

@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
-import { createTerminalsStore } from './terminals'
+import { describe, expect, it } from 'vitest'
+import { activeKeyOf, createTerminalsStore, tabsOf } from './terminals'
+
+const active = (store: ReturnType<typeof createTerminalsStore>) => activeKeyOf(store.getState())
 
 describe('terminals store', () => {
   it('opens tabs and focuses the newest', () => {
@@ -7,7 +9,7 @@ describe('terminals store', () => {
     const first = store.getState().newTab()
     const second = store.getState().newTab()
     expect(store.getState().tabs.map((tab) => tab.key)).toEqual([first, second])
-    expect(store.getState().activeKey).toBe(second)
+    expect(active(store)).toBe(second)
   })
 
   it('focuses the neighbour when the active tab closes', () => {
@@ -17,18 +19,11 @@ describe('terminals store', () => {
     const c = store.getState().newTab()
     store.getState().select(b)
     store.getState().closeActive()
-    expect(store.getState().activeKey).toBe(c)
+    expect(active(store)).toBe(c)
     store.getState().closeTab(c)
-    expect(store.getState().activeKey).toBe(a)
-  })
-
-  it('reports when the last tab closes', () => {
-    const onLastTabClosed = vi.fn()
-    const store = createTerminalsStore({ onLastTabClosed })
-    const key = store.getState().newTab()
-    store.getState().closeTab(key)
-    expect(onLastTabClosed).toHaveBeenCalledOnce()
-    expect(store.getState().activeKey).toBeNull()
+    expect(active(store)).toBe(a)
+    store.getState().closeTab(a)
+    expect(active(store)).toBeNull()
   })
 
   it('cycles with next and previous', () => {
@@ -37,9 +32,9 @@ describe('terminals store', () => {
     store.getState().newTab()
     const c = store.getState().newTab()
     store.getState().next()
-    expect(store.getState().activeKey).toBe(a)
+    expect(active(store)).toBe(a)
     store.getState().previous()
-    expect(store.getState().activeKey).toBe(c)
+    expect(active(store)).toBe(c)
   })
 
   it('selects by position, with 9 meaning the last tab', () => {
@@ -48,11 +43,11 @@ describe('terminals store', () => {
     store.getState().newTab()
     const c = store.getState().newTab()
     store.getState().selectIndex(1)
-    expect(store.getState().activeKey).toBe(a)
+    expect(active(store)).toBe(a)
     store.getState().selectIndex(9)
-    expect(store.getState().activeKey).toBe(c)
+    expect(active(store)).toBe(c)
     store.getState().selectIndex(5)
-    expect(store.getState().activeKey).toBe(c)
+    expect(active(store)).toBe(c)
   })
 
   it('ignores empty titles', () => {
@@ -62,5 +57,61 @@ describe('terminals store', () => {
     expect(store.getState().tabs[0]?.title).toBe('zsh')
     store.getState().setTitle(key, ' ~/code ')
     expect(store.getState().tabs[0]?.title).toBe('~/code')
+  })
+
+  describe('with projects', () => {
+    it('opens a first tab the first time a project is shown', () => {
+      const store = createTerminalsStore()
+      store.getState().showProject('p1')
+      expect(tabsOf(store.getState(), 'p1')).toHaveLength(1)
+      expect(store.getState().tabs[0]?.projectId).toBe('p1')
+    })
+
+    it('keeps each project’s tabs and selection when switching', () => {
+      const store = createTerminalsStore()
+      store.getState().showProject(null)
+      const home = store.getState().newTab()
+      store.getState().showProject('p1')
+      const p1 = store.getState().newTab()
+      expect(tabsOf(store.getState(), null)).toHaveLength(2)
+      expect(tabsOf(store.getState(), 'p1')).toHaveLength(2)
+
+      store.getState().showProject(null)
+      expect(active(store)).toBe(home)
+      store.getState().showProject('p1')
+      expect(active(store)).toBe(p1)
+      expect(store.getState().tabs).toHaveLength(4)
+    })
+
+    it('moves only through the tabs of the project on screen', () => {
+      const store = createTerminalsStore()
+      store.getState().showProject(null)
+      store.getState().showProject('p1')
+      const [first] = tabsOf(store.getState(), 'p1')
+      store.getState().newTab()
+      store.getState().next()
+      expect(active(store)).toBe(first?.key)
+      store.getState().selectIndex(9)
+      expect(tabsOf(store.getState(), 'p1').at(-1)?.key).toBe(active(store))
+    })
+
+    it('closes every tab of a removed project', () => {
+      const store = createTerminalsStore()
+      store.getState().showProject('p1')
+      store.getState().newTab()
+      store.getState().showProject(null)
+      store.getState().closeProject('p1')
+      expect(tabsOf(store.getState(), 'p1')).toEqual([])
+      expect(store.getState().activeByProject.p1).toBeUndefined()
+      expect(tabsOf(store.getState(), null)).toHaveLength(1)
+    })
+
+    it('leaves a project empty when its last tab closes', () => {
+      const store = createTerminalsStore()
+      store.getState().showProject('p1')
+      store.getState().closeActive()
+      expect(tabsOf(store.getState(), 'p1')).toEqual([])
+      expect(active(store)).toBeNull()
+    })
   })
 })

@@ -16,6 +16,10 @@ export interface TerminalViewProps {
   active: boolean
   theme: Theme
   fontSize: number
+  /** Folder the shell starts in; the home folder when left out. */
+  cwd?: string | undefined
+  /** The project's color for the block cursor. */
+  cursorColor?: string | undefined
   onTitleChange: (tabKey: string, title: string) => void
   /** The shell ended on its own (e.g. the user typed `exit`). */
   onExit: (tabKey: string, exitCode: number) => void
@@ -53,6 +57,8 @@ export function TerminalView({
   active,
   theme,
   fontSize,
+  cwd,
+  cursorColor,
   onTitleChange,
   onExit
 }: TerminalViewProps) {
@@ -62,9 +68,9 @@ export function TerminalView({
   const fitRef = useRef<FitAddon | null>(null)
   const ptyIdRef = useRef<string | null>(null)
   // Values read inside the long-lived effect without restarting it.
-  const latest = useRef({ active, theme, fontSize, onTitleChange, onExit, t })
+  const latest = useRef({ active, theme, fontSize, cwd, cursorColor, onTitleChange, onExit, t })
   useLayoutEffect(() => {
-    latest.current = { active, theme, fontSize, onTitleChange, onExit, t }
+    latest.current = { active, theme, fontSize, cwd, cursorColor, onTitleChange, onExit, t }
   })
 
   useEffect(() => {
@@ -87,7 +93,7 @@ export function TerminalView({
       cursorStyle: 'block',
       cursorBlink: false,
       cursorInactiveStyle: 'outline',
-      theme: xtermTheme(latest.current.theme),
+      theme: xtermTheme(latest.current.theme, latest.current.cursorColor),
       minimumContrastRatio: 4.5,
       scrollback: 10_000,
       allowProposedApi: true,
@@ -172,7 +178,9 @@ export function TerminalView({
       )
 
       try {
-        const created = await api.terminal.create({ cols: term.cols, rows: term.rows })
+        const { cwd: folder } = latest.current
+        const size = { cols: term.cols, rows: term.rows }
+        const created = await api.terminal.create(folder ? { ...size, cwd: folder } : size)
         if (isDisposed()) {
           api.terminal.kill(created.id)
           return
@@ -205,8 +213,8 @@ export function TerminalView({
 
   useEffect(() => {
     const term = termRef.current
-    if (term) term.options.theme = xtermTheme(theme)
-  }, [theme])
+    if (term) term.options.theme = xtermTheme(theme, cursorColor)
+  }, [theme, cursorColor])
 
   useEffect(() => {
     const term = termRef.current

@@ -18,8 +18,13 @@ it('has every string in every language', () => {
   for (const catalog of Object.values(catalogs)) {
     expect(Object.keys(catalog).sort()).toEqual(keys)
     for (const value of Object.values(catalog)) {
-      const text = typeof value === 'function' ? value(1 as never) : value
-      expect(text.trim()).not.toBe('')
+      const texts =
+        typeof value === 'function'
+          ? [value(1 as never), value(0 as never), value(3 as never)]
+          : typeof value === 'string'
+            ? [value]
+            : Object.values(value)
+      for (const text of texts) expect(text.trim()).not.toBe('')
     }
   }
 })

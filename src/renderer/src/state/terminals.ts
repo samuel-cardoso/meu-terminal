@@ -1,17 +1,29 @@
 import { create } from 'zustand'
 
+/** The project a tab belongs to; null is the home folder. */
+export type ProjectRef = string | null
+
 export interface TerminalTab {
   /** Local key; the shell process gets its own id from the main process. */
   key: string
   title: string
+  projectId: ProjectRef
 }
 
 export interface TerminalsState {
+  /** Every open tab, in every project. Each keeps its shell while hidden. */
   tabs: TerminalTab[]
-  activeKey: string | null
+  /** The project on screen. */
+  projectId: ProjectRef
+  /** The selected tab of each project, by {@link projectKey}. */
+  activeByProject: Record<string, string>
+  /** Shows a project's tabs. Opens a first tab if it has none. */
+  showProject: (projectId: ProjectRef) => void
   newTab: () => string
   closeTab: (key: string) => void
   closeActive: () => void
+  /** Closes every tab of a project, e.g. when it leaves the list. */
+  closeProject: (projectId: ProjectRef) => void
   select: (key: string) => void
   /** ⌘1…⌘9. ⌘9 always goes to the last tab, like browsers do. */
   selectIndex: (position: number) => void
@@ -20,65 +32,101 @@ export interface TerminalsState {
   setTitle: (key: string, title: string) => void
 }
 
+const HOME_KEY = '~home'
+
+/** A string key for a project, usable in records. */
+export const projectKey = (projectId: ProjectRef): string => projectId ?? HOME_KEY
+
+/** The tabs of one project, in order. */
+export const tabsOf = (state: Pick<TerminalsState, 'tabs'>, projectId: ProjectRef): TerminalTab[] =>
+  state.tabs.filter((tab) => tab.projectId === projectId)
+
+/** The selected tab of the project on screen, if it has any. */
+export const activeKeyOf = (
+  state: Pick<TerminalsState, 'activeByProject' | 'projectId'>
+): string | null => state.activeByProject[projectKey(state.projectId)] ?? null
+
 let counter = 0
 const nextKey = (): string => `tab-${String(++counter)}`
 
 export interface TerminalsOptions {
-  /** Called when the last tab closes. */
-  onLastTabClosed?: () => void
   defaultTitle?: string
 }
 
-export const createTerminalsStore = ({
-  onLastTabClosed,
-  defaultTitle = 'shell'
-}: TerminalsOptions = {}) =>
+export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOptions = {}) =>
   create<TerminalsState>()((set, get) => {
+    const setActive = (projectId: ProjectRef, key: string | null): void => {
+      set(({ activeByProject }) => {
+        const id = projectKey(projectId)
+        const next = Object.fromEntries(
+          Object.entries(activeByProject).filter(([candidate]) => candidate !== id)
+        )
+        if (key) next[id] = key
+        return { activeByProject: next }
+      })
+    }
+
     const step = (delta: number): void => {
-      const { tabs, activeKey } = get()
+      const state = get()
+      const tabs = tabsOf(state, state.projectId)
       if (tabs.length === 0) return
-      const index = tabs.findIndex((tab) => tab.key === activeKey)
+      const index = tabs.findIndex((tab) => tab.key === activeKeyOf(state))
       const target = tabs[(index + delta + tabs.length) % tabs.length]
-      if (target) set({ activeKey: target.key })
+      if (target) setActive(state.projectId, target.key)
     }
 
     return {
       tabs: [],
-      activeKey: null,
+      projectId: null,
+      activeByProject: {},
+
+      showProject(projectId) {
+        set({ projectId })
+        if (tabsOf(get(), projectId).length === 0) get().newTab()
+      },
 
       newTab() {
         const key = nextKey()
-        set(({ tabs }) => ({ tabs: [...tabs, { key, title: defaultTitle }], activeKey: key }))
+        const { projectId } = get()
+        set(({ tabs }) => ({ tabs: [...tabs, { key, title: defaultTitle, projectId }] }))
+        setActive(projectId, key)
         return key
       },
 
       closeTab(key) {
-        const { tabs, activeKey } = get()
-        const index = tabs.findIndex((tab) => tab.key === key)
-        if (index === -1) return
-        const remaining = tabs.filter((tab) => tab.key !== key)
-        let nextActive = activeKey
-        if (activeKey === key) {
+        const state = get()
+        const tab = state.tabs.find((candidate) => candidate.key === key)
+        if (!tab) return
+        const siblings = tabsOf(state, tab.projectId)
+        const index = siblings.findIndex((candidate) => candidate.key === key)
+        set({ tabs: state.tabs.filter((candidate) => candidate.key !== key) })
+        if (state.activeByProject[projectKey(tab.projectId)] === key) {
+          const remaining = siblings.filter((candidate) => candidate.key !== key)
           // Focus the tab to the right, or the left one when closing the last.
-          nextActive = (remaining[index] ?? remaining[index - 1])?.key ?? null
+          setActive(tab.projectId, (remaining[index] ?? remaining[index - 1])?.key ?? null)
         }
-        set({ tabs: remaining, activeKey: nextActive })
-        if (remaining.length === 0) onLastTabClosed?.()
       },
 
       closeActive() {
-        const { activeKey } = get()
-        if (activeKey) get().closeTab(activeKey)
+        const key = activeKeyOf(get())
+        if (key) get().closeTab(key)
+      },
+
+      closeProject(projectId) {
+        set(({ tabs }) => ({ tabs: tabs.filter((tab) => tab.projectId !== projectId) }))
+        setActive(projectId, null)
       },
 
       select(key) {
-        if (get().tabs.some((tab) => tab.key === key)) set({ activeKey: key })
+        const tab = get().tabs.find((candidate) => candidate.key === key)
+        if (tab) setActive(tab.projectId, key)
       },
 
       selectIndex(position) {
-        const { tabs } = get()
+        const state = get()
+        const tabs = tabsOf(state, state.projectId)
         const target = position >= 9 ? tabs.at(-1) : tabs[position - 1]
-        if (target) set({ activeKey: target.key })
+        if (target) setActive(state.projectId, target.key)
       },
 
       next() {

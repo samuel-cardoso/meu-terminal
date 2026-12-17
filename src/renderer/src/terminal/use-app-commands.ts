@@ -1,16 +1,23 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { AppCommand } from '@shared/commands'
+import type { ProjectsStoreHook } from '@renderer/state/projects'
 import type { SettingsStoreHook } from '@renderer/state/settings'
 import type { TerminalsStoreHook } from '@renderer/state/terminals'
 
-/** Runs a menu command (or its shortcut) against the app's state. */
-export function runAppCommand(
-  command: AppCommand,
-  terminals: TerminalsStoreHook,
+export interface CommandContext {
+  terminals: TerminalsStoreHook
   settings: SettingsStoreHook
-): void {
-  const tabs = terminals.getState()
-  const prefs = settings.getState()
+  projects: ProjectsStoreHook
+  /** ⌘O: pick a folder and add it as a project. */
+  addProject: () => void
+  /** ⌘K: the project switcher. */
+  openQuickSwitcher: () => void
+}
+
+/** Runs a menu command (or its shortcut) against the app's state. */
+export function runAppCommand(command: AppCommand, context: CommandContext): void {
+  const tabs = context.terminals.getState()
+  const prefs = context.settings.getState()
   const ignore = (): undefined => undefined
 
   if (command.startsWith('tabs.select.')) {
@@ -42,17 +49,33 @@ export function runAppCommand(
     case 'theme.toggle':
       void prefs.toggleTheme().catch(ignore)
       break
+    case 'sidebar.toggle':
+      void prefs.toggleSidebar().catch(ignore)
+      break
+    case 'projects.add':
+      context.addProject()
+      break
+    case 'projects.quickOpen':
+      context.openQuickSwitcher()
+      break
+    case 'projects.previous':
+      context.projects.getState().back()
+      break
     default:
       break
   }
 }
 
-export function useAppCommands(terminals: TerminalsStoreHook, settings: SettingsStoreHook): void {
+export function useAppCommands(context: CommandContext): void {
+  const latest = useRef(context)
+  useEffect(() => {
+    latest.current = context
+  })
   useEffect(
     () =>
       window.meuTerminal.onCommand((command) => {
-        runAppCommand(command, terminals, settings)
+        runAppCommand(command, latest.current)
       }),
-    [terminals, settings]
+    []
   )
 }

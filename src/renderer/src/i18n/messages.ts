@@ -1,3 +1,5 @@
+import type { ProjectColor } from '@shared/theme/tokens'
+
 /**
  * UI strings. The app follows the system language: Portuguese (Brazil)
  * when the system is in Portuguese, English otherwise.
@@ -15,7 +17,56 @@ const en = {
   textSize: (size: number) => `Text size ${String(size)}`,
   processExited: (code: number) => `[process exited with code ${String(code)}]`,
   shellFailed: 'Meu Terminal could not start your shell.',
-  loadError: 'Meu Terminal could not load its settings.'
+  loadError: 'Meu Terminal could not load its settings.',
+  projectsLabel: 'Projects',
+  addProject: 'Add project',
+  filterProjects: 'Filter projects',
+  filterPlaceholder: 'Filter projects…',
+  noProjectMatch: 'No project with that name.',
+  homeFolder: 'Home folder',
+  terminalCount: (n: number) =>
+    n === 0 ? 'no terminals' : n === 1 ? '1 terminal' : `${String(n)} terminals`,
+  projectCount: (n: number) => (n === 1 ? '1 project' : `${String(n)} projects`),
+  backTo: (name: string) => `Back to ${name}`,
+  editProject: (name: string) => `Edit ${name}`,
+  showSidebar: 'Show projects',
+  hideSidebar: 'Hide projects',
+  newProjectTitle: 'New project',
+  editProjectTitle: 'Edit project',
+  folderLabel: 'Folder',
+  nameLabel: 'Name',
+  nameRequired: 'Give the project a name.',
+  colorLabel: 'Color',
+  groupLabel: 'Group',
+  noGroup: 'No group',
+  newGroupOption: 'New group…',
+  newGroupName: 'Name of the new group',
+  cancel: 'Cancel',
+  addAction: 'Add project',
+  saveAction: 'Save',
+  removeProject: 'Remove from list',
+  removeNote: (openTerminals: number) =>
+    openTerminals === 0
+      ? 'The folder stays on your Mac.'
+      : `The folder stays on your Mac. Its ${openTerminals === 1 ? 'open terminal' : `${String(openTerminals)} open terminals`} will close.`,
+  colorNames: {
+    blue: 'Blue',
+    cyan: 'Cyan',
+    teal: 'Teal',
+    green: 'Green',
+    lime: 'Lime',
+    yellow: 'Yellow',
+    orange: 'Orange',
+    red: 'Red',
+    pink: 'Pink',
+    purple: 'Purple'
+  } satisfies Record<ProjectColor, string>,
+  emptyProject: 'No terminal open in this project.',
+  newTerminal: 'New terminal',
+  quickOpenLabel: 'Go to project',
+  quickOpenPlaceholder: 'Search projects…',
+  quickOpenNone: 'Nothing found.',
+  closeDialog: 'Close'
 }
 
 export type Messages = typeof en
@@ -33,7 +84,56 @@ const ptBR: Messages = {
   textSize: (size: number) => `Tamanho do texto ${String(size)}`,
   processExited: (code: number) => `[processo encerrado com código ${String(code)}]`,
   shellFailed: 'O Meu Terminal não conseguiu abrir o seu shell.',
-  loadError: 'O Meu Terminal não conseguiu carregar os ajustes.'
+  loadError: 'O Meu Terminal não conseguiu carregar os ajustes.',
+  projectsLabel: 'Projetos',
+  addProject: 'Novo projeto',
+  filterProjects: 'Filtrar projetos',
+  filterPlaceholder: 'Filtrar projetos…',
+  noProjectMatch: 'Nenhum projeto com esse nome.',
+  homeFolder: 'Pasta pessoal',
+  terminalCount: (n: number) =>
+    n === 0 ? 'nenhum terminal' : n === 1 ? '1 terminal' : `${String(n)} terminais`,
+  projectCount: (n: number) => (n === 1 ? '1 projeto' : `${String(n)} projetos`),
+  backTo: (name: string) => `Voltar para ${name}`,
+  editProject: (name: string) => `Editar ${name}`,
+  showSidebar: 'Mostrar a barra de projetos',
+  hideSidebar: 'Fechar a barra de projetos',
+  newProjectTitle: 'Novo projeto',
+  editProjectTitle: 'Editar projeto',
+  folderLabel: 'Pasta',
+  nameLabel: 'Nome',
+  nameRequired: 'Dê um nome ao projeto.',
+  colorLabel: 'Cor',
+  groupLabel: 'Grupo',
+  noGroup: 'Sem grupo',
+  newGroupOption: 'Novo grupo…',
+  newGroupName: 'Nome do novo grupo',
+  cancel: 'Cancelar',
+  addAction: 'Adicionar projeto',
+  saveAction: 'Salvar',
+  removeProject: 'Tirar da lista',
+  removeNote: (openTerminals: number) =>
+    openTerminals === 0
+      ? 'A pasta continua no seu Mac.'
+      : `A pasta continua no seu Mac. ${openTerminals === 1 ? 'O terminal aberto dele vai fechar' : `Os ${String(openTerminals)} terminais abertos dele vão fechar`}.`,
+  colorNames: {
+    blue: 'Azul',
+    cyan: 'Ciano',
+    teal: 'Verde-azulado',
+    green: 'Verde',
+    lime: 'Verde-limão',
+    yellow: 'Amarelo',
+    orange: 'Laranja',
+    red: 'Vermelho',
+    pink: 'Rosa',
+    purple: 'Roxo'
+  },
+  emptyProject: 'Nenhum terminal aberto neste projeto.',
+  newTerminal: 'Novo terminal',
+  quickOpenLabel: 'Ir para projeto',
+  quickOpenPlaceholder: 'Buscar projeto…',
+  quickOpenNone: 'Nada encontrado.',
+  closeDialog: 'Fechar'
 }
 
 export type Locale = 'en' | 'pt-BR'

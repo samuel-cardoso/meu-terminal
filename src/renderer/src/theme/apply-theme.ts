@@ -1,5 +1,13 @@
 import type { Theme } from '@shared/settings'
-import { colors, layout, motion, radius, space, typography } from '@shared/theme/tokens'
+import {
+  colors,
+  layout,
+  motion,
+  projectColors,
+  radius,
+  space,
+  typography
+} from '@shared/theme/tokens'
 
 const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
 
@@ -28,6 +36,8 @@ export function themeCssVariables(theme: Theme): Record<string, string> {
   const vars: Record<string, string> = {}
   for (const [key, value] of Object.entries(colors[theme]) as [string, string][])
     vars[`--color-${kebab(key)}`] = value
+  for (const [name, variants] of Object.entries(projectColors))
+    vars[`--project-${name}`] = variants[theme]
   return vars
 }
 
