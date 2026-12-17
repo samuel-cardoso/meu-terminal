@@ -1,4 +1,5 @@
-import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { connect } from 'node:net'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
@@ -135,5 +136,126 @@ test('adds a project whose terminals start in its folder', async () => {
   await expect(
     page.getByRole('navigation', { name: 'Projects' }).getByRole('button', { name: /^aurora-api/ })
   ).toBeVisible()
+  await app.close()
+})
+
+/** A fake dev server: it listens, starts a child that listens too, and prints its address. */
+const DEV_SERVER = `
+const { createServer } = require('node:http')
+const { spawn } = require('node:child_process')
+const { writeFileSync } = require('node:fs')
+const child = spawn(process.execPath, ['-e', \`
+  const s = require('node:http').createServer((q, r) => r.end('child'))
+  s.listen(0, '127.0.0.1', () => process.stdout.write(String(s.address().port)))
+\`], { stdio: ['ignore', 'pipe', 'inherit'] })
+child.stdout.once('data', (childPort) => {
+  const server = createServer((q, r) => r.end('ok'))
+  server.listen(0, '127.0.0.1', () => {
+    const port = server.address().port
+    writeFileSync('state.json', JSON.stringify({ pid: process.pid, port, childPid: child.pid, childPort: Number(childPort) }))
+    console.log('  ready')
+    console.log('  Local:   http://localhost:' + port + '/')
+  })
+})
+`
+
+interface DevState {
+  pid: number
+  port: number
+  childPid: number
+  childPort: number
+}
+
+const isListening = (port: number) =>
+  new Promise<boolean>((resolve) => {
+    const socket = connect(port, '127.0.0.1')
+    socket.once('connect', () => {
+      socket.destroy()
+      resolve(true)
+    })
+    socket.once('error', () => {
+      resolve(false)
+    })
+  })
+
+const isAlive = (pid: number) => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+test("runs two projects' servers together and stops them without leftovers", async () => {
+  test.skip(process.platform === 'win32', 'Uses a POSIX shell')
+  const names = ['nebula-web', 'comet-mobile']
+  const folders = names.map((name) => join(home, 'code', name))
+  for (const [index, folder] of folders.entries()) {
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, 'server.js'), DEV_SERVER)
+    await writeFile(
+      join(folder, 'package.json'),
+      JSON.stringify({ name: names[index], scripts: { dev: 'node server.js' } })
+    )
+  }
+  await writeFile(
+    join(userData, 'projects.json'),
+    JSON.stringify({
+      version: 1,
+      projects: names.map((name, index) => ({
+        id: `p${String(index)}`,
+        name,
+        path: folders[index],
+        color: index === 0 ? 'purple' : 'pink',
+        groupId: null
+      })),
+      groups: [],
+      activeProjectId: 'p0'
+    })
+  )
+
+  const app = await launch()
+  const page = await app.firstWindow()
+  const sidebar = page.getByRole('navigation', { name: 'Projects' })
+  const states: DevState[] = []
+
+  for (const [index, name] of names.entries()) {
+    await sidebar.getByRole('button', { name: new RegExp(`^${name}`) }).click()
+    await page.getByRole('button', { name: 'Server', exact: true }).click()
+    // The command comes from package.json.
+    await expect(page.getByRole('textbox', { name: 'Server command' })).toHaveValue('npm run dev')
+    await page.getByRole('button', { name: 'Start', exact: true }).click()
+    await expect(page.getByRole('status').filter({ visible: true })).toHaveText('Running')
+    await expect(
+      page.getByRole('button', { name: /^Open http:\/\/localhost:\d+\/ in the browser$/ })
+    ).toBeVisible({ timeout: 20_000 })
+    const folder = folders[index] ?? ''
+    const state = JSON.parse(await readFile(join(folder, 'state.json'), 'utf8')) as DevState
+    expect(await isListening(state.port)).toBe(true)
+    expect(await isListening(state.childPort)).toBe(true)
+    states.push(state)
+  }
+
+  // Both run at once, and the list shows it.
+  await expect(sidebar.getByRole('button', { name: /server running/ })).toHaveCount(2)
+  for (const state of states) expect(await isListening(state.port)).toBe(true)
+
+  // Stop the one on screen with its button and the other with ⌘⇧R from its page.
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  await sidebar.getByRole('button', { name: new RegExp(`^${names[0] ?? ''}`) }).click()
+  await app.evaluate(({ Menu }) => {
+    Menu.getApplicationMenu()?.getMenuItemById('server.startStop')?.click()
+  })
+  await expect(sidebar.getByRole('button', { name: /server running/ })).toHaveCount(0, {
+    timeout: 15_000
+  })
+
+  for (const state of states) {
+    await expect.poll(() => isListening(state.port)).toBe(false)
+    await expect.poll(() => isListening(state.childPort)).toBe(false)
+    await expect.poll(() => isAlive(state.pid)).toBe(false)
+    await expect.poll(() => isAlive(state.childPid)).toBe(false)
+  }
   await app.close()
 })
