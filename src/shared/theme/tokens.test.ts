@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { THEMES } from '../settings'
 import { contrastRatio } from './contrast'
-import { colors, terminalColors, type ColorTokens, type TerminalColorTokens } from './tokens'
+import {
+  colors,
+  PROJECT_COLORS,
+  projectColors,
+  terminalColors,
+  type ColorTokens,
+  type TerminalColorTokens
+} from './tokens'
 
 const AA_TEXT = 4.5
 const AA_NON_TEXT = 3
@@ -12,6 +19,7 @@ const surfaces: (keyof ColorTokens)[] = [
   'window',
   'titleBar',
   'sidebar',
+  'selected',
   'surface',
   'control',
   'controlHover'
@@ -98,5 +106,14 @@ describe.each(THEMES)('%s terminal colors', (theme) => {
     expect(
       contrastRatio(palette.selectionForeground, palette.selectionBackground)
     ).toBeGreaterThanOrEqual(AA_TEXT)
+  })
+})
+
+describe.each(THEMES)('%s project colors', (theme) => {
+  it.each(PROJECT_COLORS)('%s stands out on the window and the sidebar', (name) => {
+    const color = projectColors[name][theme]
+    expect(color).toMatch(/^#[0-9A-F]{6}$/)
+    expect(contrastRatio(color, colors[theme].window)).toBeGreaterThanOrEqual(AA_NON_TEXT)
+    expect(contrastRatio(color, colors[theme].sidebar)).toBeGreaterThanOrEqual(AA_NON_TEXT)
   })
 })

@@ -24,6 +24,14 @@ describe('parseSettings', () => {
     expect(parseSettings({ terminalFontSize: 15.5 }).terminalFontSize).toBe(16)
   })
 
+  it('remembers whether the project list is open', () => {
+    expect(parseSettings({}).sidebarOpen).toBe(true)
+    expect(parseSettings({ sidebarOpen: false }).sidebarOpen).toBe(false)
+    expect(parseSettings({ sidebarOpen: 'no' }).sidebarOpen).toBe(true)
+    expect(parseSettingsPatch({ sidebarOpen: false })).toEqual({ sidebarOpen: false })
+    expect(parseSettingsPatch({ sidebarOpen: 0 })).toBeNull()
+  })
+
   it('falls back per field and drops unknown keys', () => {
     const parsed = parseSettings({ theme: 'sepia', extra: true })
     expect(parsed).toEqual(DEFAULT_SETTINGS)

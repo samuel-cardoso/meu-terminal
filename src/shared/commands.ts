@@ -20,7 +20,11 @@ export const APP_COMMANDS = [
   'font.increase',
   'font.decrease',
   'font.reset',
-  'theme.toggle'
+  'theme.toggle',
+  'projects.add',
+  'projects.previous',
+  'projects.quickOpen',
+  'sidebar.toggle'
 ] as const
 
 export type AppCommand = (typeof APP_COMMANDS)[number]

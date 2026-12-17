@@ -18,6 +18,8 @@ export interface Settings {
   theme: Theme
   /** Font size in px shared by the terminal, file tree and editor. */
   terminalFontSize: number
+  /** Whether the project list is showing (⌘B). */
+  sidebarOpen: boolean
 }
 
 /** Fields the renderer is allowed to change. */
@@ -26,7 +28,8 @@ export type SettingsPatch = Partial<Omit<Settings, 'version'>>
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   version: SETTINGS_VERSION,
   theme: 'dark',
-  terminalFontSize: TERMINAL_FONT_SIZE.default
+  terminalFontSize: TERMINAL_FONT_SIZE.default,
+  sidebarOpen: true
 })
 
 export function isTheme(value: unknown): value is Theme {
@@ -61,7 +64,9 @@ export function parseSettings(input: unknown): Settings {
     theme: isTheme(source.theme) ? source.theme : DEFAULT_SETTINGS.theme,
     terminalFontSize: isTerminalFontSize(source.terminalFontSize)
       ? source.terminalFontSize
-      : DEFAULT_SETTINGS.terminalFontSize
+      : DEFAULT_SETTINGS.terminalFontSize,
+    sidebarOpen:
+      typeof source.sidebarOpen === 'boolean' ? source.sidebarOpen : DEFAULT_SETTINGS.sidebarOpen
   }
 }
 
@@ -81,6 +86,10 @@ export function parseSettingsPatch(input: unknown): SettingsPatch | null {
       case 'terminalFontSize':
         if (!isTerminalFontSize(value)) return null
         patch.terminalFontSize = value
+        break
+      case 'sidebarOpen':
+        if (typeof value !== 'boolean') return null
+        patch.sidebarOpen = value
         break
       default:
         return null

@@ -21,6 +21,8 @@ export interface ColorTokens {
   control: string
   /** Buttons on hover. */
   controlHover: string
+  /** The selected row in a list, like the current project. */
+  selected: string
   controlBorder: string
   /** Hairlines between areas. */
   divider: string
@@ -49,6 +51,7 @@ export const colors: Record<Theme, ColorTokens> = {
     surface: '#1E232C',
     control: '#202631',
     controlHover: '#29303D',
+    selected: '#262D39',
     controlBorder: '#323B4B',
     divider: '#272E3A',
     windowBorder: '#2C3442',
@@ -72,6 +75,7 @@ export const colors: Record<Theme, ColorTokens> = {
     surface: '#FBF8F2',
     control: '#FBF8F2',
     controlHover: '#E9E2D5',
+    selected: '#E8E0D1',
     controlBorder: '#CFC5B3',
     divider: '#E0D8C8',
     windowBorder: '#CFC5B3',
@@ -167,6 +171,39 @@ export const terminalColors: Record<Theme, TerminalColorTokens> = {
     brightCyan: '#0C6170',
     brightWhite: '#2C2C34'
   }
+}
+
+/**
+ * Colors a project can wear: the bar in the project list, its border when
+ * selected and the terminal cursor. Each has a variant per theme that
+ * stands out (3:1 or more) against the window background.
+ */
+export const PROJECT_COLORS = [
+  'blue',
+  'cyan',
+  'teal',
+  'green',
+  'lime',
+  'yellow',
+  'orange',
+  'red',
+  'pink',
+  'purple'
+] as const
+
+export type ProjectColor = (typeof PROJECT_COLORS)[number]
+
+export const projectColors: Record<ProjectColor, Record<Theme, string>> = {
+  blue: { dark: '#6EA8FE', light: '#2F6BD8' },
+  cyan: { dark: '#5FD4E6', light: '#0A7A8F' },
+  teal: { dark: '#4FD1B0', light: '#0B7A63' },
+  green: { dark: '#7BD88F', light: '#1B7A3F' },
+  lime: { dark: '#C6E06B', light: '#5F7A0E' },
+  yellow: { dark: '#F2C25B', light: '#9A6B00' },
+  orange: { dark: '#FF9B5E', light: '#C25A14' },
+  red: { dark: '#FF7A90', light: '#C2264A' },
+  pink: { dark: '#F28FD0', light: '#B83A8E' },
+  purple: { dark: '#B69CFF', light: '#6E4BD8' }
 }
 
 export const typography = {
