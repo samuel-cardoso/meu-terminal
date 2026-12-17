@@ -12,6 +12,7 @@ src/
 │   ├── index.html
 │   └── src/
 │       ├── components/   UI pieces, each with a CSS module
+│       ├── files/        File tree building and the hook that keeps it current
 │       ├── i18n/         UI strings in English and Portuguese
 │       ├── state/        Zustand stores
 │       ├── styles/       Global CSS (reset, focus, reduced motion)
@@ -19,6 +20,7 @@ src/
 │       └── theme/        Turns design tokens into CSS variables
 └── shared/     Pure TypeScript used by more than one process
     ├── commands.ts   Commands the app menu sends to the page
+    ├── files.ts      File panel snapshot shape and name helpers
     ├── ipc.ts        IPC channel names and the bridge's type
     ├── projects.ts   Project list shape and validation
     ├── pty.ts        Terminal message shapes and validation
@@ -122,6 +124,39 @@ project (`serverCommand`), run in the project's folder.
 - The view per project is Terminal (default), Server or Split. Both areas
   stay mounted and are hidden with CSS, so switching never restarts a
   terminal or loses output.
+
+## Files and git
+
+The file panel shows the selected project's files and how they differ from
+the last commit.
+
+- `files:open` takes a project id; the folder comes from the saved list, as
+  with servers. The main process answers with a snapshot (`FilesSnapshot` in
+  `src/shared/files.ts`): the files, the changes with line counts, and the
+  branch.
+- `readProjectFiles` in `src/main/git.ts` runs a few read-only git commands
+  side by side: `ls-files --cached --others --exclude-standard` (so
+  `.gitignore` is respected), `status --porcelain=v1 -z`, `diff --numstat -z`
+  against `HEAD` (or the empty tree before the first commit) and the branch.
+  Git runs with `GIT_OPTIONAL_LOCKS=0`, so it never takes the index lock away
+  from your own git commands. Paths are made relative to the project folder,
+  so a project inside a bigger repository works too. Folders that aren't git
+  repositories are listed directly, skipping `node_modules` and build
+  folders. Lists stop at 50,000 files.
+- `FilesWatcher` (`src/main/files-watcher.ts`) keeps the open project current
+  with the system's own file watching, no extra dependency: one recursive
+  watcher on macOS and Windows, and one per folder that holds files on Linux,
+  so `node_modules` is never watched there. Changes inside `node_modules` and
+  git's internals (except `index` and `HEAD`) are ignored, bursts are folded
+  into one read 250 ms after the last change, and the page only hears about a
+  snapshot that differs from the last one. Watching stops when the project
+  is no longer shown or the window closes.
+- In the page, `buildTree` and `visibleRows` (`src/renderer/src/files/tree.ts`)
+  turn the flat list into rows: folders first, natural order, change counts
+  per folder. With a search or the changed-only filter, the folders around
+  matches open by themselves. The tree draws only the rows on screen, so a
+  repository with 30,000 files stays smooth, and it follows the WAI-ARIA tree
+  pattern with one tab stop and arrow keys.
 
 ## Settings
 

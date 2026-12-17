@@ -54,6 +54,13 @@ editor and a view of the AI coding agents working in it.
   so the port is free again. The address it prints shows up with an **Open**
   button, a green dot marks running servers in the list, and **Server,
   Terminal or Split** shows either one or both.
+- 🌳 **Files and git.** The project's files on the right, as git sees them
+  (ignored files stay out), with guide lines and an icon per file type. Changed
+  files get git's letter (**M**, **A**, **D**) and their **+added −removed**
+  lines, folders count the changes inside, and the list updates on its own as
+  files change, whoever changes them. Show only the changed files with
+  <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd>, search by name, and hide the panel
+  with <kbd>⌘</kbd> <kbd>E</kbd>. The branch shows in the status bar.
 - 🗂️ **Tabs** that keep their output when hidden and close when you type
   `exit`. Full keyboard support, following the WAI-ARIA tabs pattern.
 - 🔠 **Text size A−/A+** from 13 to 22 px, remembered between launches.
@@ -66,7 +73,7 @@ editor and a view of the AI coding agents working in it.
 <img src="docs/assets/screenshot-server.png" width="880" alt="Split view: a fictional project's dev server running on top, with its address and Stop, Restart and Open buttons, and its terminal below" />
 </div>
 
-**Next** — a file tree with git status, code tabs,
+**Next** — code tabs with diffs,
 an agents view, a ⌘K palette and a signed `.dmg`. See the [roadmap](#roadmap).
 
 ## Keyboard shortcuts
@@ -81,6 +88,8 @@ an agents view, a ⌘K palette and a signed `.dmg`. See the [roadmap](#roadmap).
 | <kbd>⌘</kbd> <kbd>K</kbd>                                                       | Go to a project               |
 | <kbd>⌃</kbd> <kbd>Tab</kbd>                                                     | Back to the previous project  |
 | <kbd>⌘</kbd> <kbd>B</kbd>                                                       | Show / hide the project list  |
+| <kbd>⌘</kbd> <kbd>E</kbd>                                                       | Show / hide the file panel    |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd>                                          | Show only changed files       |
 | <kbd>⌘</kbd> <kbd>=</kbd> / <kbd>⌘</kbd> <kbd>−</kbd>                           | Bigger / smaller text         |
 | <kbd>⌘</kbd> <kbd>0</kbd>                                                       | Default text size             |
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>L</kbd>                                          | Switch light/dark theme       |
@@ -152,7 +161,7 @@ organized and how the processes talk to each other.
 | 1     | A real terminal: xterm.js + node-pty, tabs, font size A−/A+          |   ✅   |
 | 2     | Projects: add folders, groups, a project list with its own terminals |   ✅   |
 | 3     | Dev server tab: start, stop, restart, port detection                 |   ✅   |
-| 4     | File tree with git status                                            |        |
+| 4     | File tree with git status                                            |   ✅   |
 | 5     | Code tabs with autosave and diffs                                    |        |
 | 6     | Agents view: see and answer the AI agents working in each project    |        |
 | 7     | Command palette (⌘K) and saved sessions                              |        |

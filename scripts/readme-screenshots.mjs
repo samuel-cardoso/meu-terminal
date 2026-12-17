@@ -4,6 +4,7 @@
  * `xvfb-run -a`. The session and the projects shown are fictional
  * (scripts/demo-session.sh and the list below).
  */
+import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -36,12 +37,54 @@ function demoProjects(home) {
   }
 }
 
+/** A small made-up repository with a few uncommitted changes, for the file panel. */
+function demoRepo(folder) {
+  const write = (path, text) => {
+    mkdirSync(join(folder, path, '..'), { recursive: true })
+    writeFileSync(join(folder, path), text)
+  }
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: folder, env: { ...process.env, LC_ALL: 'C' } })
+  const lines = (n) => Array.from({ length: n }, (_, i) => `// line ${String(i)}`).join('\n') + '\n'
+  write('package.json', '{ "name": "aurora-api", "scripts": { "dev": "vite" } }\n')
+  write('README.md', '# aurora-api\n')
+  write('tsconfig.json', '{}\n')
+  write('.env.example', 'PORT=5173\n')
+  write('docs/api.md', lines(30))
+  write('src/index.ts', lines(12))
+  write('src/routes/orbits.ts', lines(40))
+  write('src/routes/health.ts', lines(8))
+  write('src/lib/telemetry.ts', lines(20))
+  write('src/lib/telemetry.test.ts', lines(14))
+  write('src/lib/stars.ts', lines(18))
+  write('src/lib/stars.test.ts', lines(10))
+  git('init', '-q', '-b', 'main')
+  git('add', '.')
+  git(
+    '-c',
+    'user.email=dev@example.com',
+    '-c',
+    'user.name=Example Dev',
+    '-c',
+    'commit.gpgsign=false',
+    'commit',
+    '-q',
+    '-m',
+    'init'
+  )
+  // The same changes the demo session's `git status` shows.
+  write('src/routes/orbits.ts', lines(52))
+  write('src/routes/orbits.test.ts', lines(24))
+  write('docs/launch-notes.md', lines(9))
+}
+
 async function shoot(theme) {
   const userData = mkdtempSync(join(tmpdir(), 'meu-terminal-shot-'))
   const home = mkdtempSync(join(tmpdir(), 'meu-terminal-home-'))
   copyFileSync(join(root, 'scripts/demo-session.sh'), join(home, 'demo.sh'))
   copyFileSync(join(root, 'scripts/demo-server.sh'), join(home, 'demo-server.sh'))
   writeFileSync(join(userData, 'projects.json'), JSON.stringify(demoProjects(home)))
+  demoRepo(join(home, 'code', 'aurora-api'))
   const args = [root, `--user-data-dir=${userData}`]
   if (process.platform === 'linux') args.push('--no-sandbox')
   const app = await electron.launch({
@@ -51,7 +94,7 @@ async function shoot(theme) {
   try {
     const page = await app.firstWindow()
     await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0]?.setContentSize(1280, 760)
+      BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 820)
     })
     if (theme === 'light') await page.getByRole('button', { name: /light theme/i }).click()
     await page.waitForTimeout(800)
@@ -66,6 +109,11 @@ async function shoot(theme) {
       await page.waitForTimeout(500)
       await run(`printf '\\033]0;${title}\\007'; clear`)
     }
+    // Open the changed folders in the file panel.
+    const tree = page.getByRole('tree', { name: 'File tree' })
+    await tree.getByRole('treeitem', { name: /^src,/ }).click()
+    await tree.getByRole('treeitem', { name: /^routes,/ }).click()
+    await tree.getByRole('treeitem', { name: /^orbits\.ts,/ }).click()
     await page.getByRole('tab').first().click()
     await page.waitForTimeout(300)
     await page.locator('.xterm-helper-textarea').first().focus()
