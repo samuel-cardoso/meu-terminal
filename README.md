@@ -1,73 +1,147 @@
+<div align="center">
+
+<img src="docs/assets/logo.svg" width="88" height="88" alt="" />
+
 # Meu Terminal
 
-**A terminal for macOS built around your projects.** Each project gets its own
-terminals, its dev server, a file tree with git status, an editor for quick
-fixes, and a view of the AI coding agents working in it, all in one window.
+**A calm, readable terminal for macOS, built around your projects.**
 
-> **Status: early development.** The app opens a themed window; the real
-> terminal arrives in the next phase. See the [roadmap](#roadmap).
+[![CI](https://github.com/samuel-cardoso/meu-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/samuel-cardoso/meu-terminal/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-8FB8FF)](LICENSE)
+![Platform: macOS](https://img.shields.io/badge/platform-macOS-ECEFF4?logo=apple&logoColor=ECEFF4&labelColor=161A21)
+![Status: early development](https://img.shields.io/badge/status-early%20development-FFB15C?labelColor=161A21)
+<br />
+![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![xterm.js](https://img.shields.io/badge/xterm.js-6-1B2028)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-7BD88F)](CONTRIBUTING.md)
 
-The interface follows your system language (Portuguese or English).
+<br />
 
-## Design principles
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshot-light.png" />
+  <img src="docs/assets/screenshot-dark.png" width="880" alt="Meu Terminal on macOS: three tabs, git status and passing tests in a fictional project" />
+</picture>
 
-- **Readable first.** JetBrains Mono at medium weight, generous line height and
-  letter spacing, and strong contrast without pure black or pure white. Every
-  color pair is checked against WCAG AA in the test suite.
-- **Calm.** No transparency, no blur, a steady block cursor, and only short,
-  subtle motion, which turns off when macOS _Reduce motion_ is on.
-- **Secure by default.** The window's web page is sandboxed and talks to the
-  rest of the app only through a small, typed bridge.
+<sub>The screenshot follows your GitHub theme. The project in it is made up.</sub>
+
+</div>
+
+## Why
+
+Most terminals are tuned for density. Meu Terminal is tuned for **reading
+comfortably for hours**: a medium-weight font, roomy lines, strong contrast
+that never goes to pure black or white, no transparency or blur, and a thick
+cursor you can always find. Over the next phases it grows into a home for your
+projects: each one with its own terminals, dev server, file tree, quick-fix
+editor and a view of the AI coding agents working in it.
+
+## Features
+
+**Today**
+
+- 🖥️ **A real terminal.** Your own shell (zsh by default on macOS) as a login
+  shell, with true color, Unicode and clickable links (⌘-click).
+- 🗂️ **Tabs** that keep their output when hidden and close when you type
+  `exit`. Full keyboard support, following the WAI-ARIA tabs pattern.
+- 🔠 **Text size A−/A+** from 13 to 22 px, remembered between launches.
+- 🌗 **Dark and light themes**, switched in one click and remembered.
+- 🌍 **Portuguese or English**, following your system language.
+- 🔒 **Secure by default.** A sandboxed page that reaches the rest of the app
+  only through a small, typed, validated bridge.
+
+**Next** — projects, a dev server tab, a file tree with git status, code tabs,
+an agents view, a ⌘K palette and a signed `.dmg`. See the [roadmap](#roadmap).
+
+## Keyboard shortcuts
+
+| Shortcut                                                               | Action                        |
+| ---------------------------------------------------------------------- | ----------------------------- |
+| <kbd>⌘</kbd> <kbd>T</kbd>                                              | New tab                       |
+| <kbd>⌘</kbd> <kbd>W</kbd>                                              | Close tab                     |
+| <kbd>⌘</kbd> <kbd>1</kbd> … <kbd>9</kbd>                               | Go to tab 1 to 8, or the last |
+| <kbd>⌃</kbd> <kbd>Tab</kbd> / <kbd>⌃</kbd> <kbd>⇧</kbd> <kbd>Tab</kbd> | Next / previous tab           |
+| <kbd>⌘</kbd> <kbd>=</kbd> / <kbd>⌘</kbd> <kbd>−</kbd>                  | Bigger / smaller text         |
+| <kbd>⌘</kbd> <kbd>0</kbd>                                              | Default text size             |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>L</kbd>                                 | Switch light/dark theme       |
+
+On Linux and Windows, use <kbd>Ctrl</kbd> in place of <kbd>⌘</kbd>.
 
 ## Getting started
 
-You need Node.js 24 (see `.nvmrc`) and macOS. Linux and Windows run the app
-too, but they are not a target yet.
+You need **Node.js 24** (see `.nvmrc`) and macOS. Linux and Windows run the
+app too, but they are not a target yet.
 
 ```sh
+git clone https://github.com/samuel-cardoso/meu-terminal.git
+cd meu-terminal
 npm install
 npm run dev
 ```
 
 ## Scripts
 
-| Script             | What it does                                         |
-| ------------------ | ---------------------------------------------------- |
-| `npm run dev`      | Starts the app with hot reload                       |
-| `npm run build`    | Builds the app into `out/`                           |
-| `npm run preview`  | Runs the built app                                   |
-| `npm test`         | Unit and component tests (Vitest)                    |
-| `npm run test:e2e` | Launches the built app and tests it (Playwright)     |
-| `npm run lint`     | ESLint                                               |
-| `npm run format`   | Prettier                                             |
-| `npm run check`    | Format check, lint, typecheck and unit tests, in one |
+| Script                | What it does                                         |
+| --------------------- | ---------------------------------------------------- |
+| `npm run dev`         | Starts the app with hot reload                       |
+| `npm run build`       | Builds the app into `out/`                           |
+| `npm run preview`     | Runs the built app                                   |
+| `npm test`            | Unit and component tests (Vitest)                    |
+| `npm run test:e2e`    | Launches the built app and tests it (Playwright)     |
+| `npm run lint`        | ESLint                                               |
+| `npm run format`      | Prettier                                             |
+| `npm run check`       | Format check, lint, typecheck and unit tests, in one |
+| `npm run screenshots` | Retakes the README screenshots                       |
 
-## Tech stack
+## How it's built
 
-Electron, electron-vite, React, TypeScript and Zustand. The terminal will use
-xterm.js with node-pty, the same pieces VS Code uses, and the editor will use
-Monaco. Read [docs/architecture.md](docs/architecture.md) for how the code is
-organized.
+| Piece         | Choice                                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| App shell     | [Electron](https://www.electronjs.org/) + [electron-vite](https://electron-vite.org/)                       |
+| Terminal      | [xterm.js](https://xtermjs.org/) (WebGL) + [node-pty](https://github.com/microsoft/node-pty), as in VS Code |
+| UI            | [React](https://react.dev/) + [Zustand](https://zustand.docs.pmnd.rs/)                                      |
+| Language      | TypeScript, strict                                                                                          |
+| Editor (soon) | [Monaco](https://microsoft.github.io/monaco-editor/)                                                        |
+| Quality       | Vitest, Testing Library, Playwright, ESLint, Prettier, commitlint                                           |
+
+Read [docs/architecture.md](docs/architecture.md) for how the code is
+organized and how the processes talk to each other.
+
+## Design principles
+
+- **Readable first.** JetBrains Mono at medium weight, generous line height and
+  letter spacing. Every color pair, including the 16 terminal colors, is
+  checked against WCAG AA in the test suite.
+- **Calm.** No transparency, no blur, a steady block cursor, and only short,
+  subtle motion, which turns off when macOS _Reduce motion_ is on.
+- **Secure by default.** Context isolation, a sandboxed renderer, a strict
+  Content Security Policy and validated IPC.
 
 ## Roadmap
 
-| Phase | What lands                                                           |
-| ----- | -------------------------------------------------------------------- |
-| 0     | Project base, design tokens, themed window ✅                        |
-| 1     | A real terminal: xterm.js + node-pty, tabs, font size A−/A+          |
-| 2     | Projects: add folders, groups, a project list with its own terminals |
-| 3     | Dev server tab: start, stop, restart, port detection                 |
-| 4     | File tree with git status                                            |
-| 5     | Code tabs with autosave and diffs                                    |
-| 6     | Agents view: see and answer the AI agents working in each project    |
-| 7     | Command palette (⌘K) and saved sessions                              |
-| 8     | Model usage in the status bar                                        |
-| 9     | Polish, accessibility review and a signed `.dmg`                     |
+| Phase | What lands                                                           | Status |
+| ----- | -------------------------------------------------------------------- | :----: |
+| 0     | Project base, design tokens, themed window                           |   ✅   |
+| 1     | A real terminal: xterm.js + node-pty, tabs, font size A−/A+          |   ✅   |
+| 2     | Projects: add folders, groups, a project list with its own terminals |        |
+| 3     | Dev server tab: start, stop, restart, port detection                 |        |
+| 4     | File tree with git status                                            |        |
+| 5     | Code tabs with autosave and diffs                                    |        |
+| 6     | Agents view: see and answer the AI agents working in each project    |        |
+| 7     | Command palette (⌘K) and saved sessions                              |        |
+| 8     | Model usage in the status bar                                        |        |
+| 9     | Polish, accessibility review and a signed `.dmg`                     |        |
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and
-please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Contributions are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and
+please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Commits follow
+[Conventional Commits](https://www.conventionalcommits.org/) in English.
+
+Found a security issue? Please report it privately, as described in
+[SECURITY.md](SECURITY.md).
 
 ## License
 
