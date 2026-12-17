@@ -1,4 +1,5 @@
 import type { AppCommand } from './commands'
+import type { FilesSnapshot } from './files'
 import type { ProjectsState } from './projects'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent, PtySize } from './pty'
 import type { Settings, SettingsPatch } from './settings'
@@ -19,6 +20,9 @@ export const IpcChannel = {
   ServerSuggest: 'server:suggest',
   ServerStart: 'server:start',
   ServerStop: 'server:stop',
+  FilesOpen: 'files:open',
+  FilesClose: 'files:close',
+  FilesChanged: 'files:changed',
   OpenExternal: 'shell:open-external',
   AppCommand: 'app:command'
 } as const
@@ -71,6 +75,15 @@ export interface MeuTerminalApi {
     start(projectId: string, size: PtySize): Promise<PtyCreated>
     /** Stops the server and everything it started; resolves once they're gone. */
     stop(id: string): Promise<void>
+  }
+  /**
+   * A saved project's files and git changes. While a project is open its
+   * folder is watched, and onChanged hears about every change.
+   */
+  readonly files: {
+    open(projectId: string): Promise<FilesSnapshot>
+    close(projectId: string): void
+    onChanged(listener: (snapshot: FilesSnapshot) => void): Unsubscribe
   }
   /** Opens an http(s) link in the default browser. */
   openExternal(url: string): Promise<void>

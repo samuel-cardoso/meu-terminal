@@ -7,6 +7,8 @@ import type { AppCommand } from '@shared/commands'
 import { IpcChannel } from '@shared/ipc'
 import type { Settings } from '@shared/settings'
 import { colors } from '@shared/theme/tokens'
+import { FilesWatcher, nativeWatch } from './files-watcher'
+import { readProjectFiles } from './git'
 import { registerIpcHandlers } from './ipc'
 import { installAppMenu } from './menu'
 import { ProjectsStore } from './projects-store'
@@ -36,6 +38,14 @@ const ptys = new PtyManager({
   }
 })
 
+const files = new FilesWatcher({
+  read: (projectId, root) => readProjectFiles(projectId, root),
+  watch: nativeWatch(process.platform),
+  send: (ownerId, snapshot) => {
+    sendTo(ownerId, IpcChannel.FilesChanged, snapshot)
+  }
+})
+
 function sendTo(webContentsId: number, channel: string, payload: unknown): void {
   const window = BrowserWindow.getAllWindows().find(
     (candidate) => candidate.webContents.id === webContentsId
@@ -54,10 +64,14 @@ function createMainWindow(settings: Settings): BrowserWindow {
 
   // A reload or a closed window leaves its shells without a screen: end them.
   window.webContents.on('did-start-navigation', (details) => {
-    if (details.isMainFrame && !details.isSameDocument) ptys.killOwnedBy(ownerId)
+    if (details.isMainFrame && !details.isSameDocument) {
+      ptys.killOwnedBy(ownerId)
+      files.closeOwnedBy(ownerId)
+    }
   })
   window.webContents.once('destroyed', () => {
     ptys.killOwnedBy(ownerId)
+    files.closeOwnedBy(ownerId)
   })
 
   window.once('ready-to-show', () => {
@@ -104,6 +118,7 @@ async function main(): Promise<void> {
     store,
     projects,
     ptys,
+    files,
     homeDir: homedir(),
     getAppUrl: appUrl,
     onSettingsChanged: applyTheme
@@ -132,6 +147,7 @@ async function main(): Promise<void> {
   let writesDone = false
   app.on('before-quit', (event) => {
     ptys.killAll()
+    files.closeAll()
     if (writesDone) return
     event.preventDefault()
     void Promise.all([store.whenIdle(), projects.whenIdle()]).finally(() => {

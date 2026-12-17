@@ -14,6 +14,7 @@ import { isPtyId, isPtyWrite, parsePtyCreateOptions, parsePtySize } from '@share
 import { suggestServerCommand } from '@shared/server'
 import { parseSettingsPatch, type Settings } from '@shared/settings'
 import { isAppUrl, isExternalWebUrl } from './navigation'
+import type { FilesWatcher } from './files-watcher'
 import type { ProjectsStore } from './projects-store'
 import type { PtyManager } from './pty-manager'
 import type { SettingsStore } from './settings-store'
@@ -22,6 +23,7 @@ interface IpcDeps {
   store: SettingsStore
   projects: ProjectsStore
   ptys: PtyManager
+  files: FilesWatcher
   homeDir: string
   getAppUrl: () => string
   onSettingsChanged: (settings: Settings) => void
@@ -54,6 +56,7 @@ export function registerIpcHandlers({
   store,
   projects,
   ptys,
+  files,
   homeDir,
   getAppUrl,
   onSettingsChanged
@@ -157,6 +160,20 @@ export function registerIpcHandlers({
     assertTrustedSender(event)
     if (!isPtyId(id)) throw new Error('Invalid terminal id')
     await ptys.stop(event.sender.id, id)
+  })
+
+  // As with servers, the folder comes from the saved project, not the message.
+  ipcMain.handle(IpcChannel.FilesOpen, async (event, projectId: unknown) => {
+    assertTrustedSender(event)
+    const project = isProjectId(projectId) ? projects.find(projectId) : undefined
+    if (!project) throw new Error('Unknown project')
+    if (!(await isExistingFolder(project.path))) throw new Error('The project folder is missing')
+    return files.open(event.sender.id, project.id, project.path)
+  })
+
+  ipcMain.on(IpcChannel.FilesClose, (event, projectId: unknown) => {
+    if (!isTrusted(event) || !isProjectId(projectId)) return
+    files.close(event.sender.id, projectId)
   })
 
   ipcMain.handle(IpcChannel.OpenExternal, async (event, url: unknown) => {

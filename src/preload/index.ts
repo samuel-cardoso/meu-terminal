@@ -8,6 +8,7 @@ import {
   type ProjectsSnapshot,
   type Unsubscribe
 } from '@shared/ipc'
+import type { FilesSnapshot } from '@shared/files'
 import type { ProjectsState } from '@shared/projects'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent } from '@shared/pty'
 import type { Settings, SettingsPatch } from '@shared/settings'
@@ -72,6 +73,17 @@ const api: MeuTerminalApi = {
     start: (projectId, size) =>
       ipcRenderer.invoke(IpcChannel.ServerStart, projectId, size) as Promise<PtyCreated>,
     stop: (id) => ipcRenderer.invoke(IpcChannel.ServerStop, id) as Promise<void>
+  },
+  files: {
+    open: (projectId) =>
+      ipcRenderer.invoke(IpcChannel.FilesOpen, projectId) as Promise<FilesSnapshot>,
+    close: (projectId) => {
+      ipcRenderer.send(IpcChannel.FilesClose, projectId)
+    },
+    onChanged: (listener) =>
+      subscribe(IpcChannel.FilesChanged, (payload) => {
+        listener(payload as FilesSnapshot)
+      })
   },
   openExternal: (url) => ipcRenderer.invoke(IpcChannel.OpenExternal, url) as Promise<void>,
   onCommand: (listener) =>

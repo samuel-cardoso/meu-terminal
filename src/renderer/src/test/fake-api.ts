@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import type { FilesSnapshot } from '@shared/files'
 import type { MeuTerminalApi, PickedFolder } from '@shared/ipc'
 import { EMPTY_PROJECTS, type ProjectsState } from '@shared/projects'
 import { DEFAULT_SETTINGS, type Settings, type SettingsPatch } from '@shared/settings'
@@ -10,6 +11,7 @@ export function installFakeApi(
     projects?: ProjectsState
     pickFolder?: () => Promise<PickedFolder | null>
     suggest?: string | null
+    files?: FilesSnapshot
   } = {}
 ): MeuTerminalApi {
   const api: MeuTerminalApi = {
@@ -39,6 +41,15 @@ export function installFakeApi(
       suggest: vi.fn(() => Promise.resolve(overrides.suggest ?? null)),
       start: vi.fn(() => Promise.resolve({ id: 'server-1', shell: '/bin/zsh' })),
       stop: vi.fn(() => Promise.resolve())
+    },
+    files: {
+      open: vi.fn((projectId: string) =>
+        overrides.files
+          ? Promise.resolve({ ...overrides.files, projectId })
+          : Promise.reject(new Error('No files in this test'))
+      ),
+      close: vi.fn(),
+      onChanged: vi.fn(() => () => undefined)
     },
     openExternal: vi.fn(() => Promise.resolve()),
     onCommand: vi.fn(() => () => undefined)
