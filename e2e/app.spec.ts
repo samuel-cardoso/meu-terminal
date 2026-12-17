@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
@@ -8,27 +8,34 @@ import { _electron as electron, expect, test, type ElectronApplication } from '@
  * a fresh user data folder so saved settings never leak between runs.
  */
 let userData: string
+let home: string
 
 async function launch(): Promise<ElectronApplication> {
   const args = ['.', `--user-data-dir=${userData}`]
   // Containers and CI runners often can't use Chromium's sandbox.
   if (process.env.ELECTRON_DISABLE_SANDBOX === '1') args.push('--no-sandbox')
-  return electron.launch({ args, env: { ...process.env, LANG: 'en_US.UTF-8' } })
+  return electron.launch({
+    args,
+    // A plain shell in an empty home folder, so the user's own dotfiles never run.
+    env: { ...process.env, LANG: 'en_US.UTF-8', HOME: home, SHELL: '/bin/sh' }
+  })
 }
 
 test.beforeEach(async () => {
   userData = await mkdtemp(join(tmpdir(), 'meu-terminal-e2e-'))
+  home = await mkdtemp(join(tmpdir(), 'meu-terminal-home-'))
 })
 
 test.afterEach(async () => {
   await rm(userData, { recursive: true, force: true })
+  await rm(home, { recursive: true, force: true })
 })
 
 test('opens the window and keeps the chosen theme after a restart', async () => {
   let app = await launch()
   let page = await app.firstWindow()
 
-  await expect(page.getByRole('heading', { name: 'Meu Terminal' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /sh/ })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
   await page.getByRole('button', { name: /light theme/i }).click()
@@ -51,5 +58,32 @@ test('blocks navigation away from the app', async () => {
   })
   await page.waitForTimeout(500)
   expect(page.url()).toBe(before)
+  await app.close()
+})
+
+test('runs commands in a real shell, in tabs', async () => {
+  test.skip(process.platform === 'win32', 'Uses a POSIX shell')
+  const app = await launch()
+  const page = await app.firstWindow()
+  await expect(page.getByRole('tab', { name: /sh/ })).toHaveAttribute('aria-selected', 'true')
+
+  // Typing goes to the focused terminal and the shell starts in the home folder.
+  await page.locator('.xterm-helper-textarea').first().focus()
+  await page.keyboard.type('printf "$TERM_PROGRAM" > first.txt')
+  await page.keyboard.press('Enter')
+  await expect
+    .poll(() => readFile(join(home, 'first.txt'), 'utf8').catch(() => ''))
+    .toBe('MeuTerminal')
+
+  await page.getByRole('button', { name: 'New tab' }).click()
+  await expect(page.getByRole('tab')).toHaveCount(2)
+  await page.keyboard.type('printf second > second.txt')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => readFile(join(home, 'second.txt'), 'utf8').catch(() => '')).toBe('second')
+
+  // `exit` closes the tab it ran in.
+  await page.keyboard.type('exit')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('tab')).toHaveCount(1)
   await app.close()
 })
