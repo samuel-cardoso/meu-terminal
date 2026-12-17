@@ -6,7 +6,7 @@ it runs in.
 
 ```text
 src/
-├── main/       Electron main process: windows, settings, (later) shells and files
+├── main/       Electron main process: windows, menu, settings, shells
 ├── preload/    The bridge: exposes window.meuTerminal to the page
 ├── renderer/   The React app shown in the window
 │   ├── index.html
@@ -15,9 +15,12 @@ src/
 │       ├── i18n/         UI strings in English and Portuguese
 │       ├── state/        Zustand stores
 │       ├── styles/       Global CSS (reset, focus, reduced motion)
+│       ├── terminal/     xterm.js view and menu command handling
 │       └── theme/        Turns design tokens into CSS variables
 └── shared/     Pure TypeScript used by more than one process
+    ├── commands.ts   Commands the app menu sends to the page
     ├── ipc.ts        IPC channel names and the bridge's type
+    ├── pty.ts        Terminal message shapes and validation
     ├── settings.ts   Settings shape, defaults and validation
     └── theme/        Design tokens and contrast helpers
 e2e/            Playwright tests that launch the built app
@@ -43,6 +46,29 @@ its input in `src/shared` with tests.
 denied (web links open in the browser), navigation away from the app is
 blocked, `<webview>` is refused, and permission requests are denied.
 
+## Terminals
+
+Each tab is an [xterm.js](https://xtermjs.org/) screen in the page tied to a
+shell process in the main process, started with
+[node-pty](https://github.com/microsoft/node-pty).
+
+- `PtyManager` (`src/main/pty-manager.ts`) owns every shell. Each one belongs
+  to the window that created it; calls from another window are ignored. Shells
+  end when their window reloads or closes, and when the app quits.
+- Output is gathered for a few milliseconds and sent as one message, which
+  keeps IPC light when a command prints a lot. Keystrokes and resizes are
+  one-way messages, so typing never waits for a round trip.
+- The shell is the user's `$SHELL` started as a login shell, so `PATH` matches
+  Terminal.app even when the app is opened from the Finder. Its environment
+  drops Electron's own variables and sets `TERM=xterm-256color`,
+  `COLORTERM=truecolor` and `TERM_PROGRAM=MeuTerminal` (`src/main/shell-env.ts`).
+- In the page, `TerminalView` keeps every tab mounted so switching never loses
+  output. It uses the WebGL renderer when available and xterm's DOM renderer
+  otherwise.
+
+The app menu (`src/main/menu.ts`) owns the keyboard shortcuts and sends
+commands from `src/shared/commands.ts` to the focused window.
+
 ## Settings
 
 Settings live in `settings.json` in Electron's `userData` folder. The main
@@ -65,4 +91,7 @@ black or white, and WCAG AA contrast for every text color on every surface.
 - **Unit tests** (Vitest) live next to the code as `*.test.ts(x)`. Main and
   shared code run in Node; renderer code runs in jsdom with Testing Library.
 - **End-to-end tests** (Playwright) launch the built app with a temporary
-  user data folder.
+  user data folder and a plain `sh` in a temporary home folder, then type real
+  commands into it.
+- `npm run screenshots` retakes the README images from the built app, using
+  the made-up session in `scripts/demo-session.sh`.
