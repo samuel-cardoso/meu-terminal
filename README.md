@@ -50,7 +50,8 @@ editor and a view of the AI coding agents working in it.
   Settings. If you already use zsh-autosuggestions, yours stays in charge.
 - ✏️ **Edit a long command like text.** Click in the line to put the cursor
   there, select part of it with the mouse and press <kbd>⌫</kbd> or type over
-  it. It works at the shell prompt and in Claude Code's prompt. In zsh,
+  it. It works at the shell prompt and in Claude Code's prompt, also in the
+  middle of a long text pasted there that runs over several lines. In zsh,
   <kbd>⇧</kbd> with the arrows selects too, and on a Mac <kbd>⌘</kbd>
   <kbd>←</kbd> / <kbd>→</kbd>, <kbd>⌥</kbd> <kbd>←</kbd> / <kbd>→</kbd>,
   <kbd>⌘</kbd> <kbd>⌫</kbd> and <kbd>⌥</kbd> <kbd>⌫</kbd> do what they do in

@@ -115,6 +115,18 @@ stops at the end of the command (before the gap of a right-side prompt). It
 waits for the shell to echo what was just typed before counting, and holds
 back typing until the arrows have gone.
 
+Claude Code's prompt wraps long text itself, inside a box drawn between two
+lines of ─, so its rows aren't marked as wrapped. When the cursor is in that
+box (found by those lines and the "❯ " on its first row), a click on another
+row of the box first sends ↑ or ↓, which Claude Code moves between its rows
+with, waits for it to redraw, and then counts along the row from where its
+cursor really landed. Deleting a selection across rows counts one character
+where a row ended at a space or a line break and none where a word too long
+for a row was cut in two, and a tag like "[Image #1]" or "[Pasted text #1]"
+counts as one character, as Claude Code's arrows skip it whole. ↑ and ↓ are
+never sent past the first or last row (they would bring back an earlier
+prompt) or after a "/" (they would pick a command).
+
 It only acts when a line editor is reading: the normal screen, no program
 asking for the mouse, and bracketed paste on, which zsh, recent bash and Claude Code
 turn on while they read a line. Full-screen programs keep every click. On a
