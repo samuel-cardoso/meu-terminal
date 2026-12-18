@@ -99,6 +99,8 @@ editor and a view of the AI coding agents working in it.
 <img src="docs/assets/screenshot-code.png" width="880" alt="A code tab showing a fictional file's changes side by side with the last commit, with Code and Changes switches in its header" />
 <br /><br />
 <img src="docs/assets/screenshot-agents.png" width="880" alt="The Agents view of a fictional project: Claude Code waits for a yes to run a lint fix, with Yes and Not now buttons, and Codex runs tests" />
+<br /><br />
+<img src="docs/assets/screenshot-palette.png" width="880" alt="The ⌘K palette over a fictional project: projects with their folder or group, then commands with their shortcuts, and the saved-session box under the project list" />
 </div>
 
 **Next** — model usage in the status bar and a `.dmg` installer. See the [roadmap](#roadmap).

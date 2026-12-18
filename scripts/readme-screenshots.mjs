@@ -88,6 +88,26 @@ function demoRepo(folder) {
   write('docs/launch-notes.md', lines(9))
 }
 
+/** Writes the shortcuts on screen as macOS does, to match the macOS window. */
+const macKeys = () => {
+  for (const kbd of document.querySelectorAll('kbd')) {
+    const text = kbd.textContent ?? ''
+    if (!text.startsWith('Ctrl+')) continue
+    if (text === 'Ctrl+Tab') {
+      kbd.textContent = '⌃ Tab'
+      continue
+    }
+    const keys = text.split('+')
+    const key = (keys.at(-1) ?? '').replace('-', '−')
+    // Off the Mac, letter shortcuts gain Shift (and Shift ones gain Alt).
+    const letter = /^[A-Z]$/.test(key)
+    const has = (name) => keys.slice(0, -1).includes(name)
+    const shift = letter ? has('Alt') && has('Shift') : has('Shift')
+    const alt = letter ? has('Alt') && !has('Shift') : has('Alt')
+    kbd.textContent = `${alt ? '⌥' : ''}${shift ? '⇧' : ''}⌘${key}`
+  }
+}
+
 async function shoot(theme) {
   const userData = mkdtempSync(join(tmpdir(), 'meu-terminal-shot-'))
   const home = mkdtempSync(join(tmpdir(), 'meu-terminal-home-'))
@@ -135,6 +155,9 @@ async function shoot(theme) {
     await page.locator('.xterm-helper-textarea').first().focus()
     await run(`printf '\\033]0;aurora-api\\007'; clear; sh ~/demo.sh`)
     await page.waitForTimeout(1200)
+    // Save the session, so its box under the project list shows the time.
+    await page.getByRole('button', { name: /^Save session/ }).click()
+    await page.getByText(/Saved at/).waitFor()
 
     // Show the macOS layout (traffic lights on the left) whatever the host OS.
     await page.evaluate(() => {
@@ -149,6 +172,7 @@ async function shoot(theme) {
       }
       document.body.append(lights)
     })
+    await page.evaluate(macKeys)
     await page.waitForTimeout(200)
     await page.screenshot({ path: join(root, `docs/assets/screenshot-${theme}.png`) })
 
@@ -188,6 +212,18 @@ async function shoot(theme) {
         .waitFor()
       await page.waitForTimeout(1200)
       await page.screenshot({ path: join(root, 'docs/assets/screenshot-agents.png') })
+
+      // ⌘K over the terminal: projects, then every command with its shortcut.
+      await page.getByRole('button', { name: 'Terminal', exact: true }).click()
+      await page.getByRole('tab').first().click()
+      await app.evaluate(({ Menu }) => {
+        Menu.getApplicationMenu()?.getMenuItemById('palette.open')?.click()
+      })
+      await page.getByRole('dialog', { name: 'Commands and projects' }).waitFor()
+      await page.keyboard.press('ArrowDown')
+      await page.evaluate(macKeys)
+      await page.waitForTimeout(400)
+      await page.screenshot({ path: join(root, 'docs/assets/screenshot-palette.png') })
     }
   } finally {
     await app.close()
