@@ -965,10 +965,10 @@ test('shows the files of the folder a home-folder terminal goes into', async () 
   await page.locator('.xterm-helper-textarea').first().focus()
   await page.keyboard.type('cd code/aurora-api/src')
   await page.keyboard.press('Enter')
-  // The whole repository shows, from its top folder, under its name.
-  await expect(panel.getByText('aurora-api', { exact: true })).toBeVisible()
+  // The whole repository shows, from its top folder, with only the search above it.
   const tree = panel.getByRole('tree', { name: 'File tree' })
   await expect(tree.getByRole('treeitem', { name: /^README\.md/ })).toBeVisible()
+  await expect(panel.getByText('aurora-api', { exact: true })).toHaveCount(0)
   await tree.getByRole('treeitem', { name: /^src/ }).click()
   await tree.getByRole('treeitem', { name: /^index\.ts/ }).click()
   await expect(page.getByRole('tab', { name: 'index.ts' })).toHaveAttribute('aria-selected', 'true')
