@@ -75,22 +75,6 @@ describe('runAppCommand', () => {
     expect(ctx.openSettings).toHaveBeenCalledOnce()
   })
 
-  it('goes back to the previous project with ⌃Tab', () => {
-    const ctx = context()
-    const id = ctx.projects.getState().addProject({
-      path: '/code/aurora',
-      name: 'aurora',
-      color: 'teal',
-      groupId: null
-    })
-    if (!id) throw new Error('Project not added')
-    ctx.projects.getState().select(id)
-    runAppCommand('projects.previous', ctx)
-    expect(ctx.projects.getState().activeId).toBeNull()
-    runAppCommand('projects.previous', ctx)
-    expect(ctx.projects.getState().activeId).toBe(id)
-  })
-
   it('ignores server and view commands in the home folder', () => {
     const ctx = context()
     runAppCommand('server.startStop', ctx)

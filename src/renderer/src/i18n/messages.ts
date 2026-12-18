@@ -50,7 +50,6 @@ const en = {
   terminalCount: (n: number) =>
     n === 0 ? 'no terminals' : n === 1 ? '1 terminal' : `${String(n)} terminals`,
   projectCount: (n: number) => (n === 1 ? '1 project' : `${String(n)} projects`),
-  backTo: (name: string) => `Back to ${name}`,
   editProject: (name: string) => `Edit ${name}`,
   showSidebar: 'Show projects',
   hideSidebar: 'Hide projects',
@@ -113,7 +112,6 @@ const en = {
     'font.reset': 'Default text size',
     'theme.toggle': 'Switch light/dark theme',
     'projects.add': 'Add project…',
-    'projects.previous': 'Back to the previous project',
     'sidebar.toggle': 'Show/hide projects',
     'server.startStop': 'Start/stop server',
     'server.restart': 'Restart server',
@@ -351,7 +349,6 @@ const ptBR: Messages = {
   terminalCount: (n: number) =>
     n === 0 ? 'nenhum terminal' : n === 1 ? '1 terminal' : `${String(n)} terminais`,
   projectCount: (n: number) => (n === 1 ? '1 projeto' : `${String(n)} projetos`),
-  backTo: (name: string) => `Voltar para ${name}`,
   editProject: (name: string) => `Editar ${name}`,
   showSidebar: 'Mostrar a barra de projetos',
   hideSidebar: 'Fechar a barra de projetos',
@@ -414,7 +411,6 @@ const ptBR: Messages = {
     'font.reset': 'Tamanho padrão do texto',
     'theme.toggle': 'Alternar tema claro/escuro',
     'projects.add': 'Adicionar projeto…',
-    'projects.previous': 'Voltar ao projeto anterior',
     'sidebar.toggle': 'Mostrar/ocultar projetos',
     'server.startStop': 'Iniciar/parar servidor',
     'server.restart': 'Reiniciar servidor',

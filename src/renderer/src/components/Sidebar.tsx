@@ -79,11 +79,10 @@ export function Sidebar({
   const list = useStore(projects, (state) => state.projects)
   const groups = useStore(projects, (state) => state.groups)
   const activeId = useStore(projects, (state) => state.activeId)
-  const previousId = useStore(projects, (state) => state.previousId)
   const homeDir = useStore(projects, (state) => state.homeDir)
   const homeHidden = useStore(projects, (state) => state.homeHidden)
   const tabs = useStore(terminals, (state) => state.tabs)
-  const { select, back, toggleGroup } = projects.getState()
+  const { select, toggleGroup } = projects.getState()
 
   const counts = useMemo(() => {
     const byProject = new Map<string | null, number>()
@@ -108,16 +107,6 @@ export function Sidebar({
     }))
     .filter((section) => section.items.length > 0)
   const nothing = !showHome && visible.length === 0
-
-  const previous =
-    previousId === undefined
-      ? undefined
-      : previousId === null
-        ? { name: t.homeFolder, project: null }
-        : (() => {
-            const project = list.find((candidate) => candidate.id === previousId)
-            return project ? { name: project.name, project } : undefined
-          })()
 
   const row = (project: Project | null) => {
     const id = project?.id ?? null
@@ -280,20 +269,6 @@ export function Sidebar({
         {sections.map(section)}
         {nothing && <p className={styles.empty}>{t.noProjectMatch}</p>}
       </div>
-      {previous && (
-        <button
-          type="button"
-          className={styles.back}
-          style={colorVar(previous.project)}
-          onClick={back}
-        >
-          <span aria-hidden="true" className={styles.backArrow}>
-            ↩
-          </span>
-          <span className={styles.backName}>{t.backTo(previous.name)}</span>
-          <kbd className={styles.kbd}>⌃Tab</kbd>
-        </button>
-      )}
     </nav>
   )
 }

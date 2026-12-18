@@ -99,9 +99,6 @@ export function runAppCommand(command: AppCommand, context: CommandContext): voi
     case 'settings.open':
       context.openSettings()
       break
-    case 'projects.previous':
-      context.projects.getState().back()
-      break
     case 'server.startStop':
     case 'server.restart':
     case 'server.open':

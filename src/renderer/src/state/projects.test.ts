@@ -43,26 +43,12 @@ describe('projects store', () => {
     expect(store.getState().projects.find((p) => p.id === id)?.groupId).toBeNull()
   })
 
-  it('remembers the previous project for ⌃Tab', () => {
-    const store = make()
-    const a = add(store, 'a')
-    const b = add(store, 'b')
-    expect(store.getState().previousId).toBeUndefined()
-    store.getState().select(a)
-    store.getState().select(b)
-    store.getState().back()
-    expect(store.getState().activeId).toBe(a)
-    store.getState().back()
-    expect(store.getState().activeId).toBe(b)
-  })
-
   it('falls back to the home folder when the current project is removed', () => {
     const store = make()
     const a = add(store, 'a')
     store.getState().select(a)
     store.getState().removeProject(a)
     expect(store.getState().activeId).toBeNull()
-    expect(store.getState().previousId).toBeUndefined()
   })
 
   it('takes the home folder off the list while a project can take its place', () => {
@@ -78,7 +64,6 @@ describe('projects store', () => {
     expect(store.getState().homeHidden).toBe(true)
     // The home folder was on screen: the first project takes its place.
     expect(store.getState().activeId).toBe(a)
-    expect(store.getState().previousId).toBeUndefined()
     expect(toSaved(store.getState()).homeHidden).toBe(true)
   })
 
@@ -173,11 +158,11 @@ describe('autoSaveProjects', () => {
     expect(save).toHaveBeenCalledOnce()
   })
 
-  it('ignores changes that are not saved, like the way back', async () => {
+  it('ignores changes that are not saved', async () => {
     const store = make()
     const save = vi.fn(() => Promise.resolve())
     autoSaveProjects(store, save)
-    store.setState({ previousId: null })
+    store.setState({ homeDir: '/Users/someone-else' })
     await Promise.resolve()
     expect(save).not.toHaveBeenCalled()
   })

@@ -30,8 +30,6 @@ export interface ProjectsStoreState {
   groups: ProjectGroup[]
   /** The project on screen; null is the home folder. */
   activeId: string | null
-  /** Where ⌃Tab goes back to; undefined until the user switches once. */
-  previousId: string | null | undefined
   /** The home folder is off the list; picking it again (⌘K) brings it back. */
   homeHidden: boolean
   addProject: (input: NewProject) => string | null
@@ -51,8 +49,6 @@ export interface ProjectsStoreState {
   addGroup: (name: string) => string | null
   toggleGroup: (id: string) => void
   select: (id: string | null) => void
-  /** ⌃Tab: back to the project shown before this one. */
-  back: () => void
 }
 
 /** The part of the state that is saved to disk. */
@@ -102,7 +98,6 @@ export const createProjectsStore = (initial: ProjectsState, homeDir: string) =>
     projects: initial.projects,
     groups: initial.groups,
     activeId: initial.activeProjectId,
-    previousId: undefined,
     homeHidden: initial.homeHidden === true && initial.projects.length > 0,
 
     addProject({ path, name, color, groupId }) {
@@ -144,7 +139,7 @@ export const createProjectsStore = (initial: ProjectsState, homeDir: string) =>
     },
 
     removeProject(id) {
-      const { activeId, previousId } = get()
+      const { activeId } = get()
       set(({ projects, groups, homeHidden }) => {
         const next = projects.filter((project) => project.id !== id)
         return {
@@ -155,20 +150,17 @@ export const createProjectsStore = (initial: ProjectsState, homeDir: string) =>
       })
       if (activeId === id) {
         const { homeHidden, projects } = get()
-        set({ activeId: homeHidden ? (projects[0]?.id ?? null) : null, previousId: undefined })
-      } else if (previousId === id) {
-        set({ previousId: undefined })
+        set({ activeId: homeHidden ? (projects[0]?.id ?? null) : null })
       }
     },
 
     hideHome() {
-      const { projects, activeId, previousId } = get()
+      const { projects, activeId } = get()
       const first = projects[0]
       if (!first) return
       set({
         homeHidden: true,
-        activeId: activeId ?? first.id,
-        previousId: activeId === null || previousId === null ? undefined : previousId
+        activeId: activeId ?? first.id
       })
     },
 
@@ -196,12 +188,7 @@ export const createProjectsStore = (initial: ProjectsState, homeDir: string) =>
       if (id === null) set({ homeHidden: false })
       if (id === activeId) return
       if (id !== null && !projects.some((project) => project.id === id)) return
-      set({ activeId: id, previousId: activeId })
-    },
-
-    back() {
-      const { previousId } = get()
-      if (previousId !== undefined) get().select(previousId)
+      set({ activeId: id })
     }
   }))
 

@@ -91,12 +91,11 @@ describe('Sidebar', () => {
     expect(within(nav).getByText('1 terminal')).toBeVisible()
   })
 
-  it('switches project on click and offers the way back', async () => {
+  it('switches project on click', async () => {
     const { projects, aurora } = setup()
     await userEvent.click(screen.getByRole('button', { name: /^aurora-api/ }))
     expect(projects.getState().activeId).toBe(aurora)
-    await userEvent.click(screen.getByRole('button', { name: /Back to Home folder/ }))
-    expect(projects.getState().activeId).toBeNull()
+    expect(screen.queryByRole('button', { name: /Back to/ })).not.toBeInTheDocument()
   })
 
   it('collapses a group', async () => {
