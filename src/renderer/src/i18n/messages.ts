@@ -26,6 +26,10 @@ const en = {
   cursorStyleLabel: 'Shape',
   cursorStyleNames: { bar: 'Bar', block: 'Block', underline: 'Underline' },
   cursorBlinkLabel: 'Blink',
+  shellSection: 'Shell',
+  shellSuggestionsLabel: 'Suggest commands from history',
+  shellSuggestionsHint:
+    'In zsh, the rest of a command you ran before shows in grey; → takes it. Applies to new terminals.',
   codeSection: 'Code',
   diffLayoutLabel: 'Show changes',
   diffLayoutNames: { unified: 'In one column', split: 'Side by side' },
@@ -326,6 +330,10 @@ const ptBR: Messages = {
   cursorStyleLabel: 'Formato',
   cursorStyleNames: { bar: 'Barra', block: 'Bloco', underline: 'Sublinhado' },
   cursorBlinkLabel: 'Piscar',
+  shellSection: 'Shell',
+  shellSuggestionsLabel: 'Sugerir comandos do histórico',
+  shellSuggestionsHint:
+    'No zsh, o resto de um comando que você já usou aparece em cinza; → completa. Vale para terminais novos.',
   codeSection: 'Código',
   diffLayoutLabel: 'Mostrar mudanças',
   diffLayoutNames: { unified: 'Em uma coluna', split: 'Lado a lado' },

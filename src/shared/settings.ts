@@ -46,6 +46,8 @@ export interface Settings {
   lineSpacing: LineSpacing
   cursorStyle: CursorStyle
   cursorBlink: boolean
+  /** zsh shows the rest of a command from history in grey while you type. */
+  shellSuggestions: boolean
 }
 
 /** Fields the renderer is allowed to change. */
@@ -63,7 +65,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   lineSpacing: 'normal',
   // A thin bar, like a text editor's, so it never hides a letter.
   cursorStyle: 'bar',
-  cursorBlink: false
+  cursorBlink: false,
+  shellSuggestions: true
 })
 
 const oneOf =
@@ -105,7 +108,8 @@ const FIELDS: { readonly [K in Field]: (value: unknown) => value is Settings[K] 
   fontFamily: isFontFamily,
   lineSpacing: isLineSpacing,
   cursorStyle: isCursorStyle,
-  cursorBlink: isBoolean
+  cursorBlink: isBoolean,
+  shellSuggestions: isBoolean
 }
 
 const isField = (key: string): key is Field => Object.hasOwn(FIELDS, key)

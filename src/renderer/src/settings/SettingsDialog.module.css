@@ -55,6 +55,14 @@
   gap: var(--space-3);
 }
 
+.hint {
+  margin: 0;
+  max-width: 46ch;
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
 .rowLabel {
   padding: 0;
   float: left;

@@ -79,6 +79,8 @@ export function SettingsDialog({ fonts, systemTheme, onClose }: SettingsDialogPr
   const fontId = useId()
   const sizeId = useId()
   const blinkId = useId()
+  const suggestId = useId()
+  const suggestHintId = useId()
   const previewId = useId()
 
   useEffect(() => {
@@ -236,6 +238,29 @@ export function SettingsDialog({ fonts, systemTheme, onClose }: SettingsDialogPr
             </div>
           </div>
         </div>
+
+        <section className={styles.section} aria-label={t.shellSection}>
+          <h3 className={styles.heading}>{t.shellSection}</h3>
+          <div className={styles.row}>
+            <label htmlFor={suggestId} className={styles.rowLabel}>
+              {t.shellSuggestionsLabel}
+            </label>
+            <input
+              id={suggestId}
+              type="checkbox"
+              role="switch"
+              className={styles.switch}
+              aria-describedby={suggestHintId}
+              checked={settings.shellSuggestions}
+              onChange={(event) => {
+                change({ shellSuggestions: event.target.checked })
+              }}
+            />
+          </div>
+          <p id={suggestHintId} className={styles.hint}>
+            {t.shellSuggestionsHint}
+          </p>
+        </section>
 
         <section className={styles.section} aria-label={t.codeSection}>
           <h3 className={styles.heading}>{t.codeSection}</h3>
