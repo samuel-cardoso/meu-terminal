@@ -3,6 +3,7 @@ import type { AgentsSnapshot } from '@shared/agents'
 import type { FileContent, FilesSnapshot, FileWriteResult } from '@shared/files'
 import type { MeuTerminalApi, PickedFolder } from '@shared/ipc'
 import { EMPTY_PROJECTS, type ProjectsState } from '@shared/projects'
+import { EMPTY_SAVED_SESSION, type Session } from '@shared/session'
 import { DEFAULT_SETTINGS, type Settings, type SettingsPatch } from '@shared/settings'
 
 /** Installs a fake `window.meuTerminal` for component tests. */
@@ -35,6 +36,7 @@ export function installFakeApi(
       write: vi.fn(),
       resize: vi.fn(),
       kill: vi.fn(),
+      cwd: vi.fn(() => Promise.resolve(null)),
       onData: vi.fn(() => () => undefined),
       onExit: vi.fn(() => () => undefined)
     },
@@ -78,6 +80,13 @@ export function installFakeApi(
         }
       }),
       answer: vi.fn(() => Promise.resolve(true))
+    },
+    session: {
+      get: vi.fn(() => Promise.resolve({ ...EMPTY_SAVED_SESSION })),
+      save: vi.fn((session: Session) =>
+        Promise.resolve({ restore: true, savedAt: 1_700_000_000_000, session })
+      ),
+      setRestore: vi.fn((restore: boolean) => Promise.resolve({ ...EMPTY_SAVED_SESSION, restore }))
     },
     openExternal: vi.fn(() => Promise.resolve()),
     onCommand: vi.fn(() => () => undefined),

@@ -3,6 +3,7 @@ import type { FileContent, FilesSnapshot, FilesTouched, FileWriteResult } from '
 import type { ProjectsState } from './projects'
 import type { AgentAnswer, AgentsSnapshot } from './agents'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent, PtySize } from './pty'
+import type { SavedSession, Session } from './session'
 import type { Settings, SettingsPatch } from './settings'
 
 /** Every IPC channel name lives here so main and preload can't drift apart. */
@@ -15,6 +16,7 @@ export const IpcChannel = {
   PtyKill: 'pty:kill',
   PtyData: 'pty:data',
   PtyExit: 'pty:exit',
+  PtyCwd: 'pty:cwd',
   ProjectsGet: 'projects:get',
   ProjectsSave: 'projects:save',
   PickFolder: 'dialog:pick-folder',
@@ -30,6 +32,9 @@ export const IpcChannel = {
   FilesOriginal: 'files:original',
   AgentsChanged: 'agents:changed',
   AgentsAnswer: 'agents:answer',
+  SessionGet: 'session:get',
+  SessionSave: 'session:save',
+  SessionSetRestore: 'session:set-restore',
   AppFlush: 'app:flush',
   AppFlushed: 'app:flushed',
   OpenExternal: 'shell:open-external',
@@ -64,6 +69,8 @@ export interface MeuTerminalApi {
     write(id: string, data: string): void
     resize(id: string, cols: number, rows: number): void
     kill(id: string): void
+    /** The folder the shell is in right now, or null when it can't be read. */
+    cwd(id: string): Promise<string | null>
     onData(listener: (event: PtyDataEvent) => void): Unsubscribe
     onExit(listener: (event: PtyExitEvent) => void): Unsubscribe
   }
@@ -115,6 +122,15 @@ export interface MeuTerminalApi {
     onChanged(listener: (snapshot: AgentsSnapshot) => void): Unsubscribe
     /** Answers the question an agent is asking; false when it isn't asking one. */
     answer(ptyId: string, answer: AgentAnswer): Promise<boolean>
+  }
+  /**
+   * The saved session (each project's tabs, views and open folders) and
+   * whether the app opens with it.
+   */
+  readonly session: {
+    get(): Promise<SavedSession>
+    save(session: Session): Promise<SavedSession>
+    setRestore(restore: boolean): Promise<SavedSession>
   }
   /** Opens an http(s) link in the default browser. */
   openExternal(url: string): Promise<void>

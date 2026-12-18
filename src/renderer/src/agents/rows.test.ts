@@ -18,7 +18,8 @@ const tab = (key: string, ptyId: string | null, projectId: string | null = 'p1')
   projectId,
   kind: 'terminal',
   path: null,
-  ptyId
+  ptyId,
+  cwd: null
 })
 
 const agent = (ptyId: string, change: Partial<AgentInfo> = {}): AgentInfo => ({

@@ -17,7 +17,15 @@ export interface TerminalTab {
   path: string | null
   /** For terminal tabs, the shell process once it started; otherwise null. */
   ptyId: string | null
+  /**
+   * For terminal tabs brought back from a saved session, the folder the
+   * shell was in; null starts it in the project folder.
+   */
+  cwd: string | null
 }
+
+/** A tab to bring back from a saved session. */
+export type RestoredTab = { kind: 'terminal'; cwd: string | null } | { kind: 'file'; path: string }
 
 export interface TerminalsState {
   /** Every open tab, in every project. Each keeps its shell while hidden. */
@@ -26,7 +34,12 @@ export interface TerminalsState {
   projectId: ProjectRef
   /** The selected tab of each project, by {@link projectKey}. */
   activeByProject: Record<string, string>
-  /** Shows a project's tabs. Opens a first tab if it has none. */
+  /** Projects shown or restored at least once, by {@link projectKey}. */
+  opened: Record<string, true>
+  /**
+   * Shows a project's tabs. The first time, it opens a tab if it has none;
+   * after you close them all, it stays empty with its New terminal button.
+   */
   showProject: (projectId: ProjectRef) => void
   newTab: () => string
   /**
@@ -46,6 +59,11 @@ export interface TerminalsState {
   setTitle: (key: string, title: string) => void
   /** Notes the shell process a terminal tab runs, once it started. */
   setPty: (key: string, ptyId: string) => void
+  /**
+   * Opens a project's tabs from a saved session, after any it already has,
+   * and selects one. Returns the new tabs' keys, in order.
+   */
+  restore: (projectId: ProjectRef, tabs: readonly RestoredTab[], active: number) => string[]
 }
 
 const HOME_KEY = '~home'
@@ -101,10 +119,12 @@ export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOption
       tabs: [],
       projectId: null,
       activeByProject: {},
+      opened: {},
 
       showProject(projectId) {
-        set({ projectId })
-        if (tabsOf(get(), projectId).length === 0) get().newTab()
+        const first = !get().opened[projectKey(projectId)]
+        set(({ opened }) => ({ projectId, opened: { ...opened, [projectKey(projectId)]: true } }))
+        if (first && tabsOf(get(), projectId).length === 0) get().newTab()
       },
 
       newTab() {
@@ -113,7 +133,15 @@ export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOption
         set(({ tabs }) => ({
           tabs: [
             ...tabs,
-            { key, title: defaultTitle, projectId, kind: 'terminal', path: null, ptyId: null }
+            {
+              key,
+              title: defaultTitle,
+              projectId,
+              kind: 'terminal',
+              path: null,
+              ptyId: null,
+              cwd: null
+            }
           ]
         }))
         setActive(projectId, key)
@@ -133,7 +161,7 @@ export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOption
         set({
           tabs: [
             ...tabs,
-            { key, title: baseName(path), projectId, kind: 'file', path, ptyId: null }
+            { key, title: baseName(path), projectId, kind: 'file', path, ptyId: null, cwd: null }
           ]
         })
         setActive(projectId, key)
@@ -192,6 +220,38 @@ export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOption
             tab.key === key && tab.kind === 'terminal' ? { ...tab, title: clean } : tab
           )
         }))
+      },
+
+      restore(projectId, restored, active) {
+        const added: TerminalTab[] = restored.map((tab) => {
+          const key = nextKey()
+          return tab.kind === 'file'
+            ? {
+                key,
+                title: baseName(tab.path),
+                projectId,
+                kind: 'file',
+                path: tab.path,
+                ptyId: null,
+                cwd: null
+              }
+            : {
+                key,
+                title: defaultTitle,
+                projectId,
+                kind: 'terminal',
+                path: null,
+                ptyId: null,
+                cwd: tab.cwd
+              }
+        })
+        set(({ tabs, opened }) => ({
+          tabs: [...tabs, ...added],
+          opened: { ...opened, [projectKey(projectId)]: true }
+        }))
+        const selected = added[active] ?? added[0]
+        if (selected) setActive(projectId, selected.key)
+        return added.map((tab) => tab.key)
       },
 
       setPty(key, ptyId) {

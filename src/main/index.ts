@@ -17,6 +17,7 @@ import { installAppMenu } from './menu'
 import { ProjectsStore } from './projects-store'
 import { PtyManager } from './pty-manager'
 import { hardenApp } from './security'
+import { SessionStore } from './session-store'
 import { SettingsStore } from './settings-store'
 import { buildShellEnv, resolveShell } from './shell-env'
 import { mainWindowOptions, titleBarOverlay } from './window-options'
@@ -151,11 +152,14 @@ async function main(): Promise<void> {
 
   const projects = new ProjectsStore(join(app.getPath('userData'), 'projects.json'))
   await projects.load()
+  const session = new SessionStore(join(app.getPath('userData'), 'session.json'))
+  await session.load()
 
   registerIpcHandlers({
     agents,
     store,
     projects,
+    session,
     ptys,
     files,
     homeDir: homedir(),
@@ -194,7 +198,7 @@ async function main(): Promise<void> {
     files.closeAll()
     if (writesDone) return
     event.preventDefault()
-    void Promise.all([store.whenIdle(), projects.whenIdle()]).finally(() => {
+    void Promise.all([store.whenIdle(), projects.whenIdle(), session.whenIdle()]).finally(() => {
       writesDone = true
       app.quit()
     })

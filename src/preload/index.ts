@@ -12,6 +12,7 @@ import type { AgentsSnapshot } from '@shared/agents'
 import type { FileContent, FilesSnapshot, FilesTouched, FileWriteResult } from '@shared/files'
 import type { ProjectsState } from '@shared/projects'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent } from '@shared/pty'
+import type { SavedSession, Session } from '@shared/session'
 import type { Settings, SettingsPatch } from '@shared/settings'
 
 const platform: Platform =
@@ -53,6 +54,7 @@ const api: MeuTerminalApi = {
     kill: (id) => {
       ipcRenderer.send(IpcChannel.PtyKill, id)
     },
+    cwd: (id) => ipcRenderer.invoke(IpcChannel.PtyCwd, id) as Promise<string | null>,
     onData: (listener) =>
       subscribe(IpcChannel.PtyData, (payload) => {
         listener(payload as PtyDataEvent)
@@ -109,6 +111,13 @@ const api: MeuTerminalApi = {
       }),
     answer: (ptyId, answer) =>
       ipcRenderer.invoke(IpcChannel.AgentsAnswer, ptyId, answer) as Promise<boolean>
+  },
+  session: {
+    get: () => ipcRenderer.invoke(IpcChannel.SessionGet) as Promise<SavedSession>,
+    save: (session: Session) =>
+      ipcRenderer.invoke(IpcChannel.SessionSave, session) as Promise<SavedSession>,
+    setRestore: (restore: boolean) =>
+      ipcRenderer.invoke(IpcChannel.SessionSetRestore, restore) as Promise<SavedSession>
   },
   openExternal: (url) => ipcRenderer.invoke(IpcChannel.OpenExternal, url) as Promise<void>,
   onCommand: (listener) =>

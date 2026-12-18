@@ -219,6 +219,11 @@ export class PtyManager {
     }
   }
 
+  /** The shell process behind one of this window's terminals, if it's still there. */
+  pidOf(ownerId: number, id: string): number | null {
+    return this.#owned(ownerId, id)?.pty.pid ?? null
+  }
+
   killAll(): void {
     for (const [id, session] of this.#sessions) this.#terminate(id, session)
   }

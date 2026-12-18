@@ -21,12 +21,15 @@ import type { AgentMonitor } from './agents/monitor'
 import type { FilesWatcher } from './files-watcher'
 import type { ProjectsStore } from './projects-store'
 import type { PtyManager } from './pty-manager'
+import type { SessionStore } from './session-store'
 import type { SettingsStore } from './settings-store'
+import { processCwd } from './shell-cwd'
 
 interface IpcDeps {
   agents: AgentMonitor
   store: SettingsStore
   projects: ProjectsStore
+  session: SessionStore
   ptys: PtyManager
   files: FilesWatcher
   homeDir: string
@@ -61,6 +64,7 @@ export function registerIpcHandlers({
   agents,
   store,
   projects,
+  session,
   ptys,
   files,
   homeDir,
@@ -139,6 +143,29 @@ export function registerIpcHandlers({
   ipcMain.on(IpcChannel.PtyKill, (event, id: unknown) => {
     if (!isTrusted(event) || !isPtyId(id)) return
     ptys.kill(event.sender.id, id)
+  })
+
+  ipcMain.handle(IpcChannel.PtyCwd, async (event, id: unknown) => {
+    assertTrustedSender(event)
+    if (!isPtyId(id)) throw new Error('Invalid terminal id')
+    const pid = ptys.pidOf(event.sender.id, id)
+    return pid === null ? null : processCwd(pid)
+  })
+
+  ipcMain.handle(IpcChannel.SessionGet, (event) => {
+    assertTrustedSender(event)
+    return session.current
+  })
+
+  ipcMain.handle(IpcChannel.SessionSave, async (event, input: unknown) => {
+    assertTrustedSender(event)
+    return session.save(input)
+  })
+
+  ipcMain.handle(IpcChannel.SessionSetRestore, async (event, restore: unknown) => {
+    assertTrustedSender(event)
+    if (typeof restore !== 'boolean') throw new Error('Invalid choice')
+    return session.setRestore(restore)
   })
 
   // The page names a saved project; the folder and command come from the saved
