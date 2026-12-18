@@ -27,22 +27,38 @@ _meu_clear_suggestion() {
   POSTDISPLAY=''
 }
 
+# The rest of the newest history entry that starts with the line, if any.
+_meu_find_suggestion() {
+  emulate -L zsh
+  REPLY=''
+  (( _meu_suggest && CURSOR == $#BUFFER && ! REGION_ACTIVE && $#BUFFER > 0 )) || return 1
+  [[ $BUFFER == *$'\n'* ]] && return 1
+  local match=${history[(r)${(b)BUFFER}*]}
+  [[ -n $match && $match != $BUFFER && $match != *$'\n'* ]] || return 1
+  REPLY=${match#$BUFFER}
+}
+
 _meu_show_suggestion() {
   emulate -L zsh
   _meu_clear_suggestion
-  (( _meu_suggest )) || return 0
-  # Only while typing at the end of a one-line command, with nothing selected.
-  (( CURSOR == $#BUFFER && ! REGION_ACTIVE && $#BUFFER > 0 )) || return 0
-  [[ $BUFFER == *$'\n'* || $PENDING -gt 0 || -n $KEYS_QUEUED_COUNT && $KEYS_QUEUED_COUNT -gt 0 ]] && return 0
-  local match=${history[(r)${(b)BUFFER}*]}
-  [[ -n $match && $match != $BUFFER && $match != *$'\n'* ]] || return 0
-  POSTDISPLAY=${match#$BUFFER}
+  # Not while more keys wait, as when pasting: they'd change it anyway.
+  [[ $PENDING -gt 0 || -n $KEYS_QUEUED_COUNT && $KEYS_QUEUED_COUNT -gt 0 ]] && return 0
+  _meu_find_suggestion || return 0
+  POSTDISPLAY=$REPLY
   _meu_shown="$#BUFFER $(( $#BUFFER + $#POSTDISPLAY )) fg=8"
   region_highlight+=( "$_meu_shown" )
 }
 
+# Takes the suggestion. A key pressed before the grey text had time to show
+# (it waits while keys are queued) still takes the same one.
 _meu_accept_suggestion() {
-  BUFFER+=$POSTDISPLAY
+  local REPLY
+  if [[ -n $POSTDISPLAY ]]; then
+    REPLY=$POSTDISPLAY
+  else
+    _meu_find_suggestion || return 1
+  fi
+  BUFFER+=$REPLY
   CURSOR=$#BUFFER
   _meu_clear_suggestion
 }
@@ -50,21 +66,19 @@ _meu_accept_suggestion() {
 # → and ⌃F: take the suggestion at the end of the line, else move right.
 meu-forward-char() {
   REGION_ACTIVE=0
-  if [[ -n $POSTDISPLAY ]] && (( CURSOR == $#BUFFER )); then
-    _meu_accept_suggestion
-  else
-    zle .forward-char
+  if (( CURSOR == $#BUFFER )) && _meu_accept_suggestion; then
+    return 0
   fi
+  zle .forward-char
 }
 
 # End and ⌘→: take the suggestion, else go to the end of the line.
 meu-end-of-line() {
   REGION_ACTIVE=0
-  if [[ -n $POSTDISPLAY ]]; then
-    _meu_accept_suggestion
-  else
-    zle .end-of-line
+  if (( CURSOR == $#BUFFER )) && _meu_accept_suggestion; then
+    return 0
   fi
+  zle .end-of-line
 }
 
 # Never leave grey text behind in the scrollback.
