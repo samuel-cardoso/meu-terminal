@@ -46,8 +46,8 @@ editor and a view of the AI coding agents working in it.
   shell, with true color, Unicode and clickable links (⌘-click).
 - 📁 **Projects.** Add a folder, give it a name and a color, and file it in a
   group. Each project keeps its own tabs, and its terminals start in its
-  folder. Filter the list, jump with <kbd>⌘</kbd> <kbd>K</kbd>, and hop back to
-  the last one with <kbd>⌃</kbd> <kbd>Tab</kbd>.
+  folder. Filter the list and hop back to the last one with <kbd>⌃</kbd>
+  <kbd>Tab</kbd>.
 - ▶️ **A dev server per project.** The command comes from `package.json`
   (npm, pnpm, yarn or bun, by lockfile). Start, stop and restart it with a
   click or <kbd>⌘</kbd> <kbd>R</kbd>; stopping ends every process it started,
@@ -76,6 +76,15 @@ editor and a view of the AI coding agents working in it.
   you answer it right there (<kbd>s</kbd> yes, <kbd>n</kbd> no). Its files open
   with their diff and a **by Claude Code** label, and **← Agents** takes you
   back. Click a group's **Team** to see every agent across its projects.
+- 🔎 **One palette for everything.** <kbd>⌘</kbd> <kbd>K</kbd> finds a
+  project, a file of the project on screen or any command, each with its
+  shortcut beside it. Start with `>` to see only commands.
+- 💾 **Saved sessions.** <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>S</kbd> keeps each
+  project's tabs, view and open folders, the panels and the project on screen.
+  With **Open like this** on, the app opens just as you left it, each shell in
+  the folder it was in. The box at the bottom of the project list says when you
+  saved, and turns orange when something changed since. Dev servers wait for
+  you to start them.
 - 🗂️ **Tabs** that keep their output when hidden and close when you type
   `exit`. Full keyboard support, following the WAI-ARIA tabs pattern.
 - 🔠 **Text size A−/A+** from 13 to 22 px, remembered between launches.
@@ -92,8 +101,7 @@ editor and a view of the AI coding agents working in it.
 <img src="docs/assets/screenshot-agents.png" width="880" alt="The Agents view of a fictional project: Claude Code waits for a yes to run a lint fix, with Yes and Not now buttons, and Codex runs tests" />
 </div>
 
-**Next** — a ⌘K palette with saved sessions, model usage and a
-`.dmg` installer. See the [roadmap](#roadmap).
+**Next** — model usage in the status bar and a `.dmg` installer. See the [roadmap](#roadmap).
 
 ## Keyboard shortcuts
 
@@ -104,7 +112,8 @@ editor and a view of the AI coding agents working in it.
 | <kbd>⌘</kbd> <kbd>1</kbd> … <kbd>9</kbd>                                        | Go to tab 1 to 8, or the last |
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>]</kbd> / <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>[</kbd> | Next / previous tab           |
 | <kbd>⌘</kbd> <kbd>O</kbd>                                                       | Add a project                 |
-| <kbd>⌘</kbd> <kbd>K</kbd>                                                       | Go to a project               |
+| <kbd>⌘</kbd> <kbd>K</kbd>                                                       | Projects, files and commands  |
+| <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>S</kbd>                                          | Save the session              |
 | <kbd>⌃</kbd> <kbd>Tab</kbd>                                                     | Back to the previous project  |
 | <kbd>⌘</kbd> <kbd>B</kbd>                                                       | Show / hide the project list  |
 | <kbd>⌘</kbd> <kbd>E</kbd>                                                       | Show / hide the file panel    |
@@ -190,7 +199,7 @@ organized and how the processes talk to each other.
 | 4     | File tree with git status                                            |   ✅   |
 | 5     | Code tabs with autosave and diffs                                    |   ✅   |
 | 6     | Agents view: see and answer the AI agents working in each project    |   ✅   |
-| 7     | Command palette (⌘K) and saved sessions                              |        |
+| 7     | Command palette (⌘K) and saved sessions                              |   ✅   |
 | 8     | Model usage in the status bar                                        |        |
 | 9     | Polish, accessibility review and a signed `.dmg`                     |        |
 

@@ -22,11 +22,12 @@ src/
 │       └── theme/        Turns design tokens into CSS variables
 └── shared/     Pure TypeScript used by more than one process
     ├── agents.ts     Agent shape, names and answer validation
-    ├── commands.ts   Commands the app menu sends to the page
+    ├── commands.ts   Commands, their shortcuts and how they're written
     ├── files.ts      File panel snapshot shape and name helpers
     ├── ipc.ts        IPC channel names and the bridge's type
     ├── projects.ts   Project list shape and validation
     ├── pty.ts        Terminal message shapes and validation
+    ├── session.ts    Saved session shape and validation
     ├── settings.ts   Settings shape, defaults and validation
     └── theme/        Design tokens and contrast helpers
 e2e/            Playwright tests that launch the built app
@@ -223,6 +224,37 @@ terminal tabs. It changes nothing outside the app: no hooks are added to
 In the page, `agentRows` joins agents to tabs by pty id and numbers twins
 ("Claude Code 2"). A file opened from the view gets an `origin` on its code
 tab, which shows **by …** and **← Agents**.
+
+## Command palette
+
+Every command lives in `APP_COMMANDS` and its shortcut in `COMMAND_KEYS`
+(`src/shared/commands.ts`). The main process builds the menu from that table,
+and ⌘K (`CommandPalette`, with its list built by `palette-items.ts`) shows the
+same shortcuts with `shortcutLabel`, so the two can't disagree. Picking a
+command runs it through `runAppCommand`, the same path as the menu. The palette
+lists projects, then the files of the project on screen (from the file panel's
+snapshot, names before folders, 20 at most), then the commands that make sense
+there: server and view commands need a project, and Code/Changes needs a code
+tab.
+
+## Sessions
+
+A session is what's on screen, project by project: tabs (shells with the folder
+they're in, code tabs with Code or Changes), the selected tab, the view, the
+file panel's filter and open folders, plus the panels and the project shown.
+
+- **Saving** (⌥⌘S or the box under the project list). `captureSession`
+  (`src/renderer/src/state/session.ts`) reads the stores, `withShellFolders`
+  asks the main process where each shell is (`pty:cwd`: `/proc/<pid>/cwd` on
+  Linux, `lsof` on macOS), and `SessionStore` (`src/main/session-store.ts`)
+  writes `session.json` in `userData` after validating it again.
+- **Opening.** With **Open like this** on, `main.tsx` reads the session before
+  the first paint, sets the panels and project, and `applySession` fills the
+  stores. Projects removed since are skipped, and dev servers aren't started:
+  their view waits for Start. A shell whose folder is gone starts at home.
+- **Changed since.** `useSession` compares a fingerprint of what's on screen
+  (`sessionShape`) with the saved one on every store change. The shells'
+  folders are left out, since every `cd` would count.
 
 ## Settings
 
