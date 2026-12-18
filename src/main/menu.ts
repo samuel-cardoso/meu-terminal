@@ -28,7 +28,8 @@ const LABELS = {
     showTerminal: 'Show Terminal',
     showSplit: 'Show Server and Terminal',
     toggleFiles: 'Show/Hide Files',
-    toggleChanged: 'Show Only Changed Files'
+    toggleChanged: 'Show Only Changed Files',
+    toggleChanges: 'Show Code/Changes'
   },
   'pt-BR': {
     shell: 'Shell',
@@ -55,7 +56,8 @@ const LABELS = {
     showTerminal: 'Mostrar terminal',
     showSplit: 'Mostrar servidor e terminal',
     toggleFiles: 'Mostrar/ocultar arquivos',
-    toggleChanged: 'Mostrar só arquivos alterados'
+    toggleChanged: 'Mostrar só arquivos alterados',
+    toggleChanges: 'Alternar código/mudanças'
   }
 } as const
 
@@ -134,6 +136,7 @@ export function buildMenuTemplate(
         item(t.toggleSidebar, 'sidebar.toggle', 'CmdOrCtrl+B'),
         item(t.toggleFiles, 'files.toggle', 'CmdOrCtrl+E'),
         item(t.toggleChanged, 'files.toggleChanged', 'CmdOrCtrl+Shift+E'),
+        item(t.toggleChanges, 'code.toggleChanges', 'CmdOrCtrl+Shift+D'),
         { type: 'separator' },
         item(t.showServer, 'view.server', 'CmdOrCtrl+Alt+1'),
         item(t.showTerminal, 'view.terminal', 'CmdOrCtrl+Alt+2'),

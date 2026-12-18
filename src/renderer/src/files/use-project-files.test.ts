@@ -25,7 +25,7 @@ describe('useProjectFiles', () => {
   it('reads the files, takes updates for its project and closes on change', async () => {
     let push: (value: FilesSnapshot) => void = () => undefined
     const close = vi.fn()
-    const api: Pick<MeuTerminalApi, 'files'> = {
+    const api: { files: Pick<MeuTerminalApi['files'], 'open' | 'close' | 'onChanged'> } = {
       files: {
         open: vi.fn((id: string) => Promise.resolve(snapshot(id, ['a.ts']))),
         close,

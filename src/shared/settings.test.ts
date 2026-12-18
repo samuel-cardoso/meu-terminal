@@ -36,6 +36,14 @@ describe('parseSettings', () => {
     expect(parseSettingsPatch({ filesOpen: 'yes' })).toBeNull()
   })
 
+  it('keeps how changes are shown', () => {
+    expect(parseSettings({}).diffLayout).toBe('unified')
+    expect(parseSettings({ diffLayout: 'split' }).diffLayout).toBe('split')
+    expect(parseSettings({ diffLayout: 'sideways' }).diffLayout).toBe('unified')
+    expect(parseSettingsPatch({ diffLayout: 'split' })).toEqual({ diffLayout: 'split' })
+    expect(parseSettingsPatch({ diffLayout: 1 })).toBeNull()
+  })
+
   it('falls back per field and drops unknown keys', () => {
     const parsed = parseSettings({ theme: 'sepia', extra: true })
     expect(parsed).toEqual(DEFAULT_SETTINGS)

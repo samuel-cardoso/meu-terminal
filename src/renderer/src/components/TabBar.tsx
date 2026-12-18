@@ -39,6 +39,24 @@ const CloseIcon = () => (
  * The strip of terminal tabs. Follows the WAI-ARIA tabs pattern: one tab
  * stop for the whole list, arrow keys move between tabs, Delete closes.
  */
+/** Marks a tab that holds a file instead of a terminal. */
+const FileIcon = () => (
+  <svg
+    aria-hidden="true"
+    className={styles.fileIcon}
+    width="13"
+    height="13"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
+  </svg>
+)
+
 export function TabBar({ store }: { store: TerminalsStoreHook }) {
   const t = useMessages()
   // Only the tabs of the project on screen.
@@ -87,7 +105,7 @@ export function TabBar({ store }: { store: TerminalsStoreHook }) {
                 aria-controls={`panel-${tab.key}`}
                 tabIndex={selected ? 0 : -1}
                 className={styles.tabButton}
-                title={tab.title}
+                title={tab.path ?? tab.title}
                 onClick={(event) => {
                   select(tab.key)
                   // A mouse click hands the keyboard to the terminal; keys keep it here.
@@ -100,6 +118,7 @@ export function TabBar({ store }: { store: TerminalsStoreHook }) {
                 <span className={styles.number} aria-hidden="true">
                   {index < 9 ? index + 1 : ''}
                 </span>
+                {tab.kind === 'file' && <FileIcon />}
                 <span className={styles.title}>{tab.title}</span>
               </button>
               <button

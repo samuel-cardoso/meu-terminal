@@ -9,6 +9,10 @@ import { typography } from './theme/tokens'
 export const THEMES = ['dark', 'light'] as const
 export type Theme = (typeof THEMES)[number]
 
+/** How the editor shows a file's changes: one column, or old and new side by side. */
+export const DIFF_LAYOUTS = ['unified', 'split'] as const
+export type DiffLayout = (typeof DIFF_LAYOUTS)[number]
+
 export const SETTINGS_VERSION = 1
 
 export const TERMINAL_FONT_SIZE = typography.terminalFontSize
@@ -22,6 +26,8 @@ export interface Settings {
   sidebarOpen: boolean
   /** Whether the file panel is showing (⌘E). */
   filesOpen: boolean
+  /** How a code tab shows changes. */
+  diffLayout: DiffLayout
 }
 
 /** Fields the renderer is allowed to change. */
@@ -32,11 +38,16 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   theme: 'dark',
   terminalFontSize: TERMINAL_FONT_SIZE.default,
   sidebarOpen: true,
-  filesOpen: true
+  filesOpen: true,
+  diffLayout: 'unified'
 })
 
 export function isTheme(value: unknown): value is Theme {
   return typeof value === 'string' && (THEMES as readonly string[]).includes(value)
+}
+
+export function isDiffLayout(value: unknown): value is DiffLayout {
+  return typeof value === 'string' && (DIFF_LAYOUTS as readonly string[]).includes(value)
 }
 
 export function isTerminalFontSize(value: unknown): value is number {
@@ -70,7 +81,9 @@ export function parseSettings(input: unknown): Settings {
       : DEFAULT_SETTINGS.terminalFontSize,
     sidebarOpen:
       typeof source.sidebarOpen === 'boolean' ? source.sidebarOpen : DEFAULT_SETTINGS.sidebarOpen,
-    filesOpen: typeof source.filesOpen === 'boolean' ? source.filesOpen : DEFAULT_SETTINGS.filesOpen
+    filesOpen:
+      typeof source.filesOpen === 'boolean' ? source.filesOpen : DEFAULT_SETTINGS.filesOpen,
+    diffLayout: isDiffLayout(source.diffLayout) ? source.diffLayout : DEFAULT_SETTINGS.diffLayout
   }
 }
 
@@ -98,6 +111,10 @@ export function parseSettingsPatch(input: unknown): SettingsPatch | null {
       case 'filesOpen':
         if (typeof value !== 'boolean') return null
         patch.filesOpen = value
+        break
+      case 'diffLayout':
+        if (!isDiffLayout(value)) return null
+        patch.diffLayout = value
         break
       default:
         return null

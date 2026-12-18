@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { AppCommand } from '@shared/commands'
+import type { CodeStoreHook } from '@renderer/state/code'
 import type { FilesStoreHook } from '@renderer/state/files'
 import type { ProjectsStoreHook } from '@renderer/state/projects'
 import {
@@ -10,7 +11,7 @@ import {
   type ServersStoreHook
 } from '@renderer/state/servers'
 import type { SettingsStoreHook } from '@renderer/state/settings'
-import type { TerminalsStoreHook } from '@renderer/state/terminals'
+import { activeKeyOf, type TerminalsStoreHook } from '@renderer/state/terminals'
 
 export interface CommandContext {
   terminals: TerminalsStoreHook
@@ -18,6 +19,7 @@ export interface CommandContext {
   projects: ProjectsStoreHook
   servers: ServersStoreHook
   files: FilesStoreHook
+  code: CodeStoreHook
   /** Saves the command if needed and starts the project's server. */
   startServer: (projectId: string, command: string) => void
   /** ⌘O: pick a folder and add it as a project. */
@@ -77,6 +79,13 @@ export function runAppCommand(command: AppCommand, context: CommandContext): voi
         context.files.getState().setMode(projectId, 'changed')
         void prefs.toggleFiles().catch(ignore)
       }
+      break
+    }
+    case 'code.toggleChanges': {
+      // Code tabs only; the header hides the switch when there's nothing to compare.
+      const key = activeKeyOf(tabs)
+      const tab = tabs.tabs.find((candidate) => candidate.key === key)
+      if (tab?.kind === 'file') context.code.getState().toggleMode(tab.key)
       break
     }
     case 'projects.add':

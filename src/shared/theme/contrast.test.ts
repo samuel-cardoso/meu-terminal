@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contrastRatio, parseHex } from './contrast'
+import { contrastRatio, mixHex, parseHex } from './contrast'
 
 describe('contrastRatio', () => {
   it('matches the WCAG reference values', () => {
@@ -16,5 +16,13 @@ describe('parseHex', () => {
   it('rejects anything that is not #RRGGBB', () => {
     expect(() => parseHex('#FFF')).toThrow()
     expect(() => parseHex('rgba(0,0,0,0.5)')).toThrow()
+  })
+})
+
+describe('mixHex', () => {
+  it('blends two colors into an opaque one', () => {
+    expect(mixHex('#FFFFFF', '#000000', 0.5)).toBe('#808080')
+    expect(mixHex('#7BD88F', '#161A21', 0)).toBe('#161A21')
+    expect(mixHex('#7BD88F', '#161A21', 1)).toBe('#7BD88F')
   })
 })

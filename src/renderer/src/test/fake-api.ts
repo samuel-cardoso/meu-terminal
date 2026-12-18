@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { FilesSnapshot } from '@shared/files'
+import type { FileContent, FilesSnapshot, FileWriteResult } from '@shared/files'
 import type { MeuTerminalApi, PickedFolder } from '@shared/ipc'
 import { EMPTY_PROJECTS, type ProjectsState } from '@shared/projects'
 import { DEFAULT_SETTINGS, type Settings, type SettingsPatch } from '@shared/settings'
@@ -12,6 +12,10 @@ export function installFakeApi(
     pickFolder?: () => Promise<PickedFolder | null>
     suggest?: string | null
     files?: FilesSnapshot
+    /** What every file reads as in the editor. */
+    fileText?: string
+    /** Every file's last committed text. */
+    original?: string
   } = {}
 ): MeuTerminalApi {
   const api: MeuTerminalApi = {
@@ -49,10 +53,21 @@ export function installFakeApi(
           : Promise.reject(new Error('No files in this test'))
       ),
       close: vi.fn(),
-      onChanged: vi.fn(() => () => undefined)
+      onChanged: vi.fn(() => () => undefined),
+      onTouched: vi.fn(() => () => undefined),
+      read: vi.fn(() =>
+        Promise.resolve<FileContent>(
+          overrides.fileText === undefined
+            ? { kind: 'missing' }
+            : { kind: 'text', content: overrides.fileText, mtimeMs: 1 }
+        )
+      ),
+      write: vi.fn(() => Promise.resolve<FileWriteResult>({ ok: true, mtimeMs: 2 })),
+      original: vi.fn(() => Promise.resolve(overrides.original ?? null))
     },
     openExternal: vi.fn(() => Promise.resolve()),
-    onCommand: vi.fn(() => () => undefined)
+    onCommand: vi.fn(() => () => undefined),
+    onFlush: vi.fn(() => () => undefined)
   }
   Object.defineProperty(window, 'meuTerminal', { value: api, configurable: true })
   return api

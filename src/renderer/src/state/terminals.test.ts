@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeKeyOf, createTerminalsStore, tabsOf } from './terminals'
+import { activeKeyOf, createTerminalsStore, tabsOf, terminalsOf } from './terminals'
 
 const active = (store: ReturnType<typeof createTerminalsStore>) => activeKeyOf(store.getState())
 
@@ -112,6 +112,41 @@ describe('terminals store', () => {
       store.getState().closeActive()
       expect(tabsOf(store.getState(), 'p1')).toEqual([])
       expect(active(store)).toBeNull()
+    })
+  })
+
+  describe('file tabs', () => {
+    it('opens a file once per project and shows it again when asked', () => {
+      const store = createTerminalsStore()
+      store.getState().showProject('p1')
+      const shell = active(store)
+      const file = store.getState().openFile('src/routes/orbits.ts')
+      expect(active(store)).toBe(file)
+      store.getState().select(shell ?? '')
+      expect(store.getState().openFile('src/routes/orbits.ts')).toBe(file)
+      expect(active(store)).toBe(file)
+      expect(tabsOf(store.getState(), 'p1').map((tab) => [tab.kind, tab.title, tab.path])).toEqual([
+        ['terminal', 'shell', null],
+        ['file', 'orbits.ts', 'src/routes/orbits.ts']
+      ])
+      expect(terminalsOf(store.getState(), 'p1')).toHaveLength(1)
+    })
+
+    it('keeps the same path in another project apart', () => {
+      const store = createTerminalsStore()
+      store.getState().showProject('p1')
+      const first = store.getState().openFile('README.md')
+      store.getState().showProject('p2')
+      const second = store.getState().openFile('README.md')
+      expect(second).not.toBe(first)
+    })
+
+    it('keeps the file name as the title when the shell reports one', () => {
+      const store = createTerminalsStore()
+      store.getState().showProject('p1')
+      const file = store.getState().openFile('docs/launch-notes.md')
+      store.getState().setTitle(file, 'vim')
+      expect(store.getState().tabs.find((tab) => tab.key === file)?.title).toBe('launch-notes.md')
     })
   })
 })

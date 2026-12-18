@@ -47,3 +47,9 @@
   color: var(--color-warning);
   font-weight: var(--font-weight-semibold);
 }
+
+.item[data-save='failed'],
+.item[data-save='gone'] {
+  color: var(--color-danger);
+  font-weight: var(--font-weight-semibold);
+}

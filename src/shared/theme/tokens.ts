@@ -174,6 +174,49 @@ export const terminalColors: Record<Theme, TerminalColorTokens> = {
 }
 
 /**
+ * Syntax colors in the code editor, from the prototype. The light ones are a
+ * touch darker so they stay readable on changed lines, too.
+ */
+// A type, not an interface, so Object.values knows every value is a string.
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+export type SyntaxColorTokens = {
+  keyword: string
+  string: string
+  number: string
+  comment: string
+  function: string
+  type: string
+  punctuation: string
+  text: string
+  tag: string
+}
+
+export const syntaxColors: Record<Theme, SyntaxColorTokens> = {
+  dark: {
+    keyword: '#C9A0FF',
+    string: '#9FE0A8',
+    number: '#FFB27A',
+    comment: '#8A93A6',
+    function: '#8FB8FF',
+    type: '#F2D27B',
+    punctuation: '#B2B9C7',
+    text: '#E3E8F0',
+    tag: '#FF8FA3'
+  },
+  light: {
+    keyword: '#7A3FC8',
+    string: '#166A36',
+    number: '#9C4608',
+    comment: '#5E5E68',
+    function: '#1C55B8',
+    type: '#785400',
+    punctuation: '#46464F',
+    text: '#1A1A1F',
+    tag: '#AE1F41'
+  }
+}
+
+/**
  * Colors a project can wear: the bar in the project list, its border when
  * selected and the terminal cursor. Each has a variant per theme that
  * stands out (3:1 or more) against the window background.

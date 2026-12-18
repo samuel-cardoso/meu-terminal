@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_PROJECTS } from '@shared/projects'
 import { DEFAULT_SETTINGS, type Settings } from '@shared/settings'
+import { createCodeStore, viewOfCode } from '@renderer/state/code'
 import { createFilesStore, viewOfFiles } from '@renderer/state/files'
 import { createProjectsStore } from '@renderer/state/projects'
 import { createServersStore, viewOf } from '@renderer/state/servers'
@@ -18,6 +19,7 @@ function context(settings: Partial<Settings> = {}): CommandContext {
     projects: createProjectsStore({ ...EMPTY_PROJECTS }, '/Users/ana'),
     servers: createServersStore(),
     files: createFilesStore(),
+    code: createCodeStore(),
     startServer: vi.fn(),
     addProject: vi.fn(),
     openQuickSwitcher: vi.fn()
@@ -157,5 +159,19 @@ describe('runAppCommand', () => {
     runAppCommand('server.startStop', ctx)
     await tick()
     expect(stop).toHaveBeenLastCalledWith('pty-8')
+  })
+
+  it('switches the active code tab between code and changes, and leaves terminals alone', () => {
+    const ctx = context()
+    runAppCommand('code.toggleChanges', ctx)
+    const terminal = activeKeyOf(ctx.terminals.getState())
+    expect(viewOfCode(ctx.code.getState(), terminal ?? '').mode).toBe('code')
+
+    ctx.terminals.getState().openFile('src/orbits.ts')
+    const file = activeKeyOf(ctx.terminals.getState()) ?? ''
+    runAppCommand('code.toggleChanges', ctx)
+    expect(viewOfCode(ctx.code.getState(), file).mode).toBe('changes')
+    runAppCommand('code.toggleChanges', ctx)
+    expect(viewOfCode(ctx.code.getState(), file).mode).toBe('code')
   })
 })

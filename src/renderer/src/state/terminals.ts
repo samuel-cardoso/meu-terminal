@@ -1,13 +1,20 @@
 import { create } from 'zustand'
+import { baseName } from '@shared/files'
 
 /** The project a tab belongs to; null is the home folder. */
 export type ProjectRef = string | null
+
+/** A tab holds a shell or a file of the project. */
+export type TabKind = 'terminal' | 'file'
 
 export interface TerminalTab {
   /** Local key; the shell process gets its own id from the main process. */
   key: string
   title: string
   projectId: ProjectRef
+  kind: TabKind
+  /** For file tabs, the file's path relative to the project folder; otherwise null. */
+  path: string | null
 }
 
 export interface TerminalsState {
@@ -20,6 +27,11 @@ export interface TerminalsState {
   /** Shows a project's tabs. Opens a first tab if it has none. */
   showProject: (projectId: ProjectRef) => void
   newTab: () => string
+  /**
+   * Shows a file of the project on screen in a tab: the one it already has,
+   * or a new one at the end.
+   */
+  openFile: (path: string) => string
   closeTab: (key: string) => void
   closeActive: () => void
   /** Closes every tab of a project, e.g. when it leaves the list. */
@@ -40,6 +52,12 @@ export const projectKey = (projectId: ProjectRef): string => projectId ?? HOME_K
 /** The tabs of one project, in order. */
 export const tabsOf = (state: Pick<TerminalsState, 'tabs'>, projectId: ProjectRef): TerminalTab[] =>
   state.tabs.filter((tab) => tab.projectId === projectId)
+
+/** The shells of one project, without its file tabs. */
+export const terminalsOf = (
+  state: Pick<TerminalsState, 'tabs'>,
+  projectId: ProjectRef
+): TerminalTab[] => tabsOf(state, projectId).filter((tab) => tab.kind === 'terminal')
 
 /** The selected tab of the project on screen, if it has any. */
 export const activeKeyOf = (
@@ -88,7 +106,24 @@ export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOption
       newTab() {
         const key = nextKey()
         const { projectId } = get()
-        set(({ tabs }) => ({ tabs: [...tabs, { key, title: defaultTitle, projectId }] }))
+        set(({ tabs }) => ({
+          tabs: [...tabs, { key, title: defaultTitle, projectId, kind: 'terminal', path: null }]
+        }))
+        setActive(projectId, key)
+        return key
+      },
+
+      openFile(path) {
+        const { projectId, tabs } = get()
+        const open = tabs.find(
+          (tab) => tab.kind === 'file' && tab.projectId === projectId && tab.path === path
+        )
+        if (open) {
+          setActive(projectId, open.key)
+          return open.key
+        }
+        const key = nextKey()
+        set({ tabs: [...tabs, { key, title: baseName(path), projectId, kind: 'file', path }] })
         setActive(projectId, key)
         return key
       },
@@ -141,7 +176,9 @@ export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOption
         const clean = title.trim()
         if (!clean) return
         set(({ tabs }) => ({
-          tabs: tabs.map((tab) => (tab.key === key ? { ...tab, title: clean } : tab))
+          tabs: tabs.map((tab) =>
+            tab.key === key && tab.kind === 'terminal' ? { ...tab, title: clean } : tab
+          )
         }))
       }
     }

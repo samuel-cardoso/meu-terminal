@@ -22,3 +22,19 @@ export function contrastRatio(a: string, b: string): number {
   ]
   return (light + 0.05) / (dark + 0.05)
 }
+
+/**
+ * Paints `color` over `base` at the given strength (0–1) and returns the
+ * opaque result, so tinted backgrounds need no transparency.
+ */
+export function mixHex(color: string, base: string, amount: number): string {
+  const top = parseHex(color)
+  const bottom = parseHex(base)
+  const channels = top.map((value, index) =>
+    Math.round(value * amount + (bottom[index] ?? 0) * (1 - amount))
+  )
+  return `#${channels
+    .map((value) => value.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`
+}

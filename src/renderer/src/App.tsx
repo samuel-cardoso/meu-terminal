@@ -4,6 +4,8 @@ import { useShallow } from 'zustand/react/shallow'
 import type { PickedFolder } from '@shared/ipc'
 import { projectColors } from '@shared/theme/tokens'
 import { displayPath } from '@shared/projects'
+import { flushAll } from './code/file-session'
+import { CodeTab } from './components/CodeTab'
 import { EmptyProject } from './components/EmptyProject'
 import { FilesPanel } from './components/FilesPanel'
 import { ProjectDialog, type ProjectDialogResult } from './components/ProjectDialog'
@@ -16,12 +18,13 @@ import { TitleBar } from './components/TitleBar'
 import { ViewSwitch } from './components/ViewSwitch'
 import { useProjectFiles } from './files/use-project-files'
 import { useMessages } from './i18n/use-messages'
-import { createFilesStore } from './state/files'
+import { createCodeStore, viewOfCode } from './state/code'
+import { createFilesStore, viewOfFiles } from './state/files'
 import { suggestColor, toSaved } from './state/projects'
 import { useProjectsStore } from './state/projects-context'
 import { createServersStore, isServerUp, restartServer, stopServer, viewOf } from './state/servers'
 import { useSettingsStore } from './state/settings-context'
-import { activeKeyOf, createTerminalsStore, tabsOf } from './state/terminals'
+import { activeKeyOf, createTerminalsStore, tabsOf, terminalsOf } from './state/terminals'
 import { TerminalView } from './terminal/TerminalView'
 import { useAppCommands } from './terminal/use-app-commands'
 import styles from './App.module.css'
@@ -61,6 +64,12 @@ export function App() {
     [serverMap]
   )
   const [files] = useState(() => createFilesStore())
+  const [code] = useState(() => createCodeStore())
+  const diffLayout = useStore(settings, (state) => state.settings.diffLayout)
+  const activeTab = shownTabs.find((tab) => tab.key === activeKey)
+  const activeCode = useStore(code, (state) =>
+    activeTab?.kind === 'file' ? viewOfCode(state, activeTab.key) : null
+  )
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const { setTitle, closeTab } = terminals.getState()
@@ -75,6 +84,9 @@ export function App() {
   useEffect(() => {
     terminals.getState().showProject(activeId)
   }, [terminals, activeId])
+
+  // Before the window closes, unsaved editor text goes to disk.
+  useEffect(() => window.meuTerminal.onFlush(flushAll), [])
 
   useEffect(() => {
     document.title = active ? `${active.name} · ${t.appName}` : t.appName
@@ -114,6 +126,7 @@ export function App() {
     projects,
     servers,
     files,
+    code,
     startServer,
     addProject,
     openQuickSwitcher: () => {
@@ -234,13 +247,40 @@ export function App() {
               <main className={styles.main}>
                 {tabs.map((tab) => {
                   const project = projectById(tab.projectId)
+                  const shown =
+                    tab.projectId === shownProject && tab.key === activeKey && view !== 'server'
+                  if (tab.kind === 'file') {
+                    if (!project || tab.path === null) return null
+                    const path = tab.path
+                    return (
+                      <CodeTab
+                        key={tab.key}
+                        tabKey={tab.key}
+                        projectId={project.id}
+                        path={path}
+                        active={shown}
+                        theme={theme}
+                        fontSize={fontSize}
+                        cursorColor={projectColors[project.color][theme]}
+                        change={files
+                          .getState()
+                          .snapshots[project.id]?.changes.find((entry) => entry.path === path)}
+                        layout={diffLayout}
+                        onLayoutChange={(layout) => {
+                          void settings
+                            .getState()
+                            .setDiffLayout(layout)
+                            .catch(() => undefined)
+                        }}
+                        code={code}
+                      />
+                    )
+                  }
                   return (
                     <TerminalView
                       key={tab.key}
                       tabKey={tab.key}
-                      active={
-                        tab.projectId === shownProject && tab.key === activeKey && view !== 'server'
-                      }
+                      active={shown}
                       theme={theme}
                       fontSize={fontSize}
                       cwd={project?.path}
@@ -262,13 +302,26 @@ export function App() {
           </div>
         </div>
         {active && filesOpen && (
-          <FilesPanel projectId={active.id} store={files} fontSize={fontSize} />
+          <FilesPanel
+            projectId={active.id}
+            store={files}
+            fontSize={fontSize}
+            onOpenFile={(path) => {
+              const key = terminals.getState().openFile(path)
+              // From the changed files, show what changed.
+              if (viewOfFiles(files.getState(), active.id).mode === 'changed') {
+                code.getState().setMode(key, 'changes')
+              }
+              if (view === 'server') servers.getState().setView(active.id, 'terminal')
+            }}
+          />
         )}
       </div>
       <StatusBar
         name={active?.name ?? t.homeFolder}
         path={active ? displayPath(active.path, homeDir) : '~'}
         files={activeFiles}
+        editor={activeCode}
       />
 
       {dialog?.mode === 'add' && (
@@ -291,7 +344,7 @@ export function App() {
           homeDir={homeDir}
           initial={editing}
           groups={groups}
-          openTerminals={tabsOf(terminals.getState(), editing.id).length}
+          openTerminals={terminalsOf(terminals.getState(), editing.id).length}
           onSubmit={submitDialog}
           onRemove={() => {
             void stopServer(servers, window.meuTerminal.server, editing.id).catch(() => undefined)

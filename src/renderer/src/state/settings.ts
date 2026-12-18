@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import {
   clampTerminalFontSize,
+  type DiffLayout,
   TERMINAL_FONT_SIZE,
   type Settings,
   type SettingsPatch,
@@ -19,6 +20,7 @@ export interface SettingsState {
   /** ⌘B: shows or hides the project list. */
   toggleSidebar: () => Promise<void>
   toggleFiles: () => Promise<void>
+  setDiffLayout: (layout: DiffLayout) => Promise<void>
 }
 
 /**
@@ -72,6 +74,10 @@ export const createSettingsStore = (initial: Settings) =>
       },
       async toggleFiles() {
         await save({ filesOpen: !get().settings.filesOpen })
+      },
+
+      async setDiffLayout(diffLayout) {
+        if (get().settings.diffLayout !== diffLayout) await save({ diffLayout })
       }
     }
   })

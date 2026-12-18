@@ -122,7 +122,37 @@ const en = {
   hideFiles: 'Hide files',
   statusLabel: 'Status',
   branchLabel: (branch: string) => `Branch ${branch}`,
-  noBranch: 'No git'
+  noBranch: 'No git',
+  codeRegion: (name: string) => `Code of ${name}`,
+  codeEditorLabel: (name: string) => `Editor of ${name}`,
+  codeDiffLabel: (name: string) => `Changes in ${name}`,
+  codePathLabel: 'File path',
+  codeModeLabel: 'Code or changes',
+  codeModeCode: 'Code',
+  codeModeChanges: 'Changes',
+  codeLayoutLabel: 'How to show the changes',
+  codeLayoutUnified: 'Unified',
+  codeLayoutSplit: 'Side by side',
+  codeChangeKind: { modified: 'Modified', added: 'New', deleted: 'Deleted' },
+  codeOpening: 'Opening…',
+  codeBinary: "This file isn't text, so it doesn't open in the editor.",
+  codeTooLarge: (megabytes: string) =>
+    `This file has ${megabytes} MB, more than the 5 MB the editor opens.`,
+  codeMissing: 'This file is no longer on disk.',
+  codeDeleted: 'This file was deleted. This is how it was in the last commit.',
+  codeConflict: (name: string) => `${name} changed outside Meu Terminal while you were editing.`,
+  codeUseDisk: 'Use the version on disk',
+  codeKeepMine: 'Keep mine',
+  codeGone: (name: string) =>
+    `${name} was deleted from disk. Your text is still here, but there's nowhere to save it.`,
+  codeCursor: (line: number, column: number) => `Ln ${String(line)}, Col ${String(column)}`,
+  codeSave: {
+    saved: 'Saved automatically',
+    pending: 'Saving…',
+    saving: 'Saving…',
+    failed: 'Could not save',
+    gone: 'Not saved'
+  }
 }
 
 export type Messages = typeof en
@@ -246,7 +276,37 @@ const ptBR: Messages = {
   hideFiles: 'Fechar o painel de arquivos',
   statusLabel: 'Situação',
   branchLabel: (branch: string) => `Branch ${branch}`,
-  noBranch: 'Sem git'
+  noBranch: 'Sem git',
+  codeRegion: (name: string) => `Código de ${name}`,
+  codeEditorLabel: (name: string) => `Editor de ${name}`,
+  codeDiffLabel: (name: string) => `Mudanças em ${name}`,
+  codePathLabel: 'Caminho do arquivo',
+  codeModeLabel: 'Código ou mudanças',
+  codeModeCode: 'Código',
+  codeModeChanges: 'Mudanças',
+  codeLayoutLabel: 'Como mostrar as mudanças',
+  codeLayoutUnified: 'Unificado',
+  codeLayoutSplit: 'Lado a lado',
+  codeChangeKind: { modified: 'Modificado', added: 'Novo', deleted: 'Apagado' },
+  codeOpening: 'Abrindo…',
+  codeBinary: 'Este arquivo não é texto, então não abre no editor.',
+  codeTooLarge: (megabytes: string) =>
+    `Este arquivo tem ${megabytes} MB, acima do limite de 5 MB do editor.`,
+  codeMissing: 'Este arquivo não está mais no disco.',
+  codeDeleted: 'Este arquivo foi apagado. Assim ele estava no último commit.',
+  codeConflict: (name: string) => `${name} mudou fora do Meu Terminal enquanto você editava.`,
+  codeUseDisk: 'Usar a versão do disco',
+  codeKeepMine: 'Manter a minha',
+  codeGone: (name: string) =>
+    `${name} foi apagado do disco. Seu texto continua aqui, mas não tem onde ser salvo.`,
+  codeCursor: (line: number, column: number) => `Ln ${String(line)}, Col ${String(column)}`,
+  codeSave: {
+    saved: 'Salvo automaticamente',
+    pending: 'Salvando…',
+    saving: 'Salvando…',
+    failed: 'Não foi possível salvar',
+    gone: 'Não salvo'
+  }
 }
 
 export type Locale = 'en' | 'pt-BR'

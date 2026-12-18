@@ -1,5 +1,6 @@
 import type { FilesSnapshot } from '@shared/files'
 import { useMessages } from '@renderer/i18n/use-messages'
+import type { CodeTabView } from '@renderer/state/code'
 import styles from './StatusBar.module.css'
 
 interface StatusBarProps {
@@ -7,6 +8,8 @@ interface StatusBarProps {
   /** The folder as shown to people, with ~ for home. */
   path: string
   files: FilesSnapshot | undefined
+  /** The code tab on screen, if any: where the cursor is and whether it's saved. */
+  editor?: CodeTabView | null
 }
 
 const BranchIcon = () => (
@@ -29,7 +32,7 @@ const BranchIcon = () => (
 )
 
 /** The line at the bottom: where you are and which branch you're on. */
-export function StatusBar({ name, path, files }: StatusBarProps) {
+export function StatusBar({ name, path, files, editor }: StatusBarProps) {
   const t = useMessages()
   const changed = files?.changes.length ?? 0
   return (
@@ -42,6 +45,20 @@ export function StatusBar({ name, path, files }: StatusBarProps) {
         {path}
       </span>
       <span className={styles.spacer} />
+      {editor && (
+        <>
+          <span className={styles.item}>{t.codeCursor(editor.line, editor.column)}</span>
+          {editor.save && (
+            <span
+              className={styles.item}
+              data-save={editor.save}
+              role={editor.save === 'failed' || editor.save === 'gone' ? 'alert' : undefined}
+            >
+              {t.codeSave[editor.save]}
+            </span>
+          )}
+        </>
+      )}
       {files?.branch && (
         <span className={styles.item} aria-label={t.branchLabel(files.branch)}>
           <BranchIcon />

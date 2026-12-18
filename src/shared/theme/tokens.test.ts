@@ -5,6 +5,7 @@ import {
   colors,
   PROJECT_COLORS,
   projectColors,
+  syntaxColors,
   terminalColors,
   type ColorTokens,
   type TerminalColorTokens
@@ -115,5 +116,14 @@ describe.each(THEMES)('%s project colors', (theme) => {
     expect(color).toMatch(/^#[0-9A-F]{6}$/)
     expect(contrastRatio(color, colors[theme].window)).toBeGreaterThanOrEqual(AA_NON_TEXT)
     expect(contrastRatio(color, colors[theme].sidebar)).toBeGreaterThanOrEqual(AA_NON_TEXT)
+  })
+})
+
+describe.each(THEMES)('%s syntax colors', (theme) => {
+  it('keeps every color readable on the editor background', () => {
+    for (const value of Object.values(syntaxColors[theme])) {
+      expect(value).toMatch(/^#[0-9A-F]{6}$/)
+      expect(contrastRatio(value, colors[theme].window)).toBeGreaterThanOrEqual(AA_TEXT)
+    }
   })
 })

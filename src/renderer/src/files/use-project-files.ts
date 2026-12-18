@@ -12,7 +12,7 @@ const RETRY_DELAYS_MS = [300, 1000, 3000]
 export function useProjectFiles(
   store: FilesStoreHook,
   projectId: string | null,
-  api: Pick<MeuTerminalApi, 'files'> = window.meuTerminal
+  api: { files: Pick<MeuTerminalApi['files'], 'open' | 'close' | 'onChanged'> } = window.meuTerminal
 ): void {
   useEffect(() => {
     if (projectId === null) return

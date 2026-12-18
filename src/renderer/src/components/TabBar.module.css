@@ -107,3 +107,8 @@
   background: var(--color-control-hover);
   color: var(--color-text);
 }
+
+.fileIcon {
+  flex: none;
+  color: var(--color-text-muted);
+}
