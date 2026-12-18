@@ -90,6 +90,8 @@ editor and a view of the AI coding agents working in it.
   or red as you get close. Click it to see when each limit resets. Codex works
   on its own; Claude Code needs a one-time setup in that panel, which you can
   undo there.
+- 🍎 **At home on the Mac.** The **m\_** icon in the Dock, and File, Edit,
+  View and Window menus in your system language.
 - 🗂️ **Tabs** that keep their output when hidden and close when you type
   `exit`. Full keyboard support, following the WAI-ARIA tabs pattern.
 - 🔠 **Text size A−/A+** from 13 to 22 px, remembered between launches.
@@ -110,7 +112,9 @@ editor and a view of the AI coding agents working in it.
 <img src="docs/assets/screenshot-limits.png" width="880" alt="The plan limits panel over a fictional project: Claude Code and Codex, each with its 5-hour session and week, how much is used and when each resets" />
 </div>
 
-**Next** — a `.dmg` installer and a final polish. See the [roadmap](#roadmap).
+**Install it** — grab the `.dmg` for your Mac from the
+[latest CI run](https://github.com/samuel-cardoso/meu-terminal/actions/workflows/ci.yml)
+or build it yourself, as [docs/packaging.md](docs/packaging.md) explains.
 
 ## Keyboard shortcuts
 
@@ -159,6 +163,12 @@ npm install
 npm run dev
 ```
 
+To install it as an app instead, run `npm run dist:mac` and drag
+**Meu Terminal** from the `.dmg` in `dist/` to **Applications**. The build is
+not signed, so the first launch needs **Open Anyway** in System Settings ›
+Privacy & Security. [docs/packaging.md](docs/packaging.md) has the details,
+including how to sign it.
+
 ## Scripts
 
 | Script                | What it does                                         |
@@ -172,6 +182,9 @@ npm run dev
 | `npm run format`      | Prettier                                             |
 | `npm run check`       | Format check, lint, typecheck and unit tests, in one |
 | `npm run screenshots` | Retakes the README screenshots                       |
+| `npm run dist:mac`    | Builds the `.dmg` installers into `dist/`            |
+| `npm run measure`     | Startup time and memory with 10 projects open        |
+| `npm run icon`        | Redraws `build/icon.png` from `build/icon.svg`       |
 
 ## How it's built
 
@@ -191,7 +204,8 @@ organized and how the processes talk to each other.
 
 - **Readable first.** JetBrains Mono at medium weight, generous line height and
   letter spacing. Every color pair, including the 16 terminal colors, is
-  checked against WCAG AA in the test suite.
+  checked against WCAG AA in the test suite, and every main screen passes
+  axe-core's WCAG 2.1 AA rules in both themes at the smallest and largest text.
 - **Calm.** No transparency, no blur, a steady block cursor, and only short,
   subtle motion, which turns off when macOS _Reduce motion_ is on.
 - **Secure by default.** Context isolation, a sandboxed renderer, a strict
@@ -210,7 +224,7 @@ organized and how the processes talk to each other.
 | 6     | Agents view: see and answer the AI agents working in each project    |   ✅   |
 | 7     | Command palette (⌘K) and saved sessions                              |   ✅   |
 | 8     | Model usage in the status bar                                        |   ✅   |
-| 9     | Polish, accessibility review and a signed `.dmg`                     |        |
+| 9     | Mac menus and icon, accessibility review and a `.dmg` installer      |   ✅   |
 
 ## Contributing
 

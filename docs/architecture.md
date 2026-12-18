@@ -32,6 +32,8 @@ src/
     ├── usage.ts      Plan limit shapes, levels and validation
     └── theme/        Design tokens and contrast helpers
 e2e/            Playwright tests that launch the built app
+build/          App icon and macOS entitlements, read by electron-builder
+scripts/        Screenshots, icon drawing, measuring and the node-pty fix-up
 ```
 
 ## Processes and the bridge
@@ -281,6 +283,24 @@ Code and Codex, read without running `/usage`. Everything lives in
   (`UsageChip`) prefers the agent of the tab on screen, and turns orange at
   70% and red at 90%.
 
+## Menus
+
+`src/main/menu.ts` builds the menu bar from the command list in
+`src/shared/commands.ts`, so a shortcut is written once. On the Mac it has the
+app menu, then **File**, **Edit**, **View** and **Window**, named in the
+system language (English or Portuguese); every item that uses one of
+Electron's roles gets its own label, so nothing falls back to English. The
+Dock shows the **m\_** icon even in development.
+
+## Packaging
+
+[electron-builder](https://www.electron.build/) turns `out/` into an Apple
+silicon and an Intel `.dmg` (`electron-builder.yml`). node-pty is a native
+module, so it stays outside the `asar` archive, and its `spawn-helper` must
+keep its run permission. The **Package (macOS)** CI job checks that, then
+opens the packaged app and measures it. The build is unsigned unless signing
+variables are set; see [packaging.md](packaging.md).
+
 ## Settings
 
 Settings live in `settings.json` in Electron's `userData` folder. The main
@@ -306,5 +326,10 @@ black or white, and WCAG AA contrast for every text color on every surface.
 - **End-to-end tests** (Playwright) launch the built app with a temporary
   user data folder and a plain `sh` in a temporary home folder, then type real
   commands into it.
+- **Accessibility tests** (`e2e/a11y.spec.ts`) open every main screen in
+  both themes at 13 and 22 px and run axe-core's WCAG 2.1 A and AA rules on
+  them, look for text cut off sideways and check that nothing moves when
+  reduced motion is on. The terminal and the editor are left out, since their
+  text is drawn by xterm.js and Monaco, whose colors the token tests cover.
 - `npm run screenshots` retakes the README images from the built app, using
   the made-up session in `scripts/demo-session.sh`.

@@ -75,3 +75,12 @@ packaged app for every pull request.
 Memory is the sum of each process's resident memory, so pages shared between
 processes count more than once: it's an upper bound, a little higher than
 Activity Monitor's figure.
+
+On the CI's Apple silicon Mac (a shared virtual machine, so slower than a
+laptop), the packaged app measured, as a median of three launches:
+
+| What                             | Result  |
+| -------------------------------- | ------- |
+| Startup to a working shell       | ~2.1 s  |
+| Memory with 10 projects open     | ~506 MB |
+| The 10 shells themselves, on top | ~23 MB  |

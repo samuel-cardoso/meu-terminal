@@ -14,6 +14,8 @@ pull request needs.
 - `npm run check` passes (format, lint, typecheck, unit tests).
 - If you changed what the app does, `npm run build && npm run test:e2e` passes.
 - New UI works in both themes, at every font size, and with _Reduce motion_ on.
+  A new screen or dialog gets a step in `e2e/a11y.spec.ts`, which checks it
+  with axe-core.
 - New colors go in `src/shared/theme/tokens.ts`; the token tests check
   contrast, so don't silence them, pick a color that passes.
 
