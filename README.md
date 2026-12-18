@@ -69,6 +69,13 @@ editor and a view of the AI coding agents working in it.
   program (git, an agent) changes the file, the tab follows; if you were
   typing, it asks which version to keep. Unsaved text is written before the
   app quits.
+- 🤖 **Agents view.** See the AI coding agents (Claude Code and Codex) running
+  in your tabs: what each is doing, which files it changed and when it last
+  moved, as a table or a 10-minute timeline. An agent that asks for a yes turns
+  orange, with a count on the **Agents** switch and in the project list, and
+  you answer it right there (<kbd>s</kbd> yes, <kbd>n</kbd> no). Its files open
+  with their diff and a **by Claude Code** label, and **← Agents** takes you
+  back. Click a group's **Team** to see every agent across its projects.
 - 🗂️ **Tabs** that keep their output when hidden and close when you type
   `exit`. Full keyboard support, following the WAI-ARIA tabs pattern.
 - 🔠 **Text size A−/A+** from 13 to 22 px, remembered between launches.
@@ -81,9 +88,11 @@ editor and a view of the AI coding agents working in it.
 <img src="docs/assets/screenshot-server.png" width="880" alt="Split view: a fictional project's dev server running on top, with its address and Stop, Restart and Open buttons, and its terminal below" />
 <br /><br />
 <img src="docs/assets/screenshot-code.png" width="880" alt="A code tab showing a fictional file's changes side by side with the last commit, with Code and Changes switches in its header" />
+<br /><br />
+<img src="docs/assets/screenshot-agents.png" width="880" alt="The Agents view of a fictional project: Claude Code waits for a yes to run a lint fix, with Yes and Not now buttons, and Codex runs tests" />
 </div>
 
-**Next** — an agents view, a ⌘K palette with saved sessions, model usage and a
+**Next** — a ⌘K palette with saved sessions, model usage and a
 `.dmg` installer. See the [roadmap](#roadmap).
 
 ## Keyboard shortcuts
@@ -110,10 +119,15 @@ editor and a view of the AI coding agents working in it.
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>O</kbd>                                          | Open the server's address     |
 | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>1</kbd> / <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>2</kbd> | Show the server / terminal    |
 | <kbd>⌘</kbd> <kbd>D</kbd>                                                       | Split server and terminal     |
+| <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>3</kbd>                                          | Show the agents               |
 
 On Linux and Windows, use <kbd>Ctrl</kbd> in place of <kbd>⌘</kbd>. Shortcuts
 with a letter add <kbd>Shift</kbd> there (<kbd>Ctrl</kbd> <kbd>⇧</kbd> <kbd>T</kbd>),
 so <kbd>Ctrl</kbd> <kbd>R</kbd>, <kbd>Ctrl</kbd> <kbd>D</kbd> and friends stay with the shell.
+
+In the agents view, <kbd>↑</kbd> <kbd>↓</kbd> choose an agent, <kbd>s</kbd> and
+<kbd>n</kbd> answer its question, <kbd>r</kbd> jumps to the next one waiting,
+<kbd>t</kbd> switches to the timeline and <kbd>Space</kbd> pauses the view.
 
 ## Getting started
 
@@ -175,7 +189,7 @@ organized and how the processes talk to each other.
 | 3     | Dev server tab: start, stop, restart, port detection                 |   ✅   |
 | 4     | File tree with git status                                            |   ✅   |
 | 5     | Code tabs with autosave and diffs                                    |   ✅   |
-| 6     | Agents view: see and answer the AI agents working in each project    |        |
+| 6     | Agents view: see and answer the AI agents working in each project    |   ✅   |
 | 7     | Command palette (⌘K) and saved sessions                              |        |
 | 8     | Model usage in the status bar                                        |        |
 | 9     | Polish, accessibility review and a signed `.dmg`                     |        |

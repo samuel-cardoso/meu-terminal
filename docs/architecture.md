@@ -7,10 +7,12 @@ it runs in.
 ```text
 src/
 ├── main/       Electron main process: windows, menu, settings, projects, shells
+│   └── agents/ Finding coding agents in the shells and reading their transcripts
 ├── preload/    The bridge: exposes window.meuTerminal to the page
 ├── renderer/   The React app shown in the window
 │   ├── index.html
 │   └── src/
+│       ├── agents/       The agents view and how its rows are built
 │       ├── components/   UI pieces, each with a CSS module
 │       ├── files/        File tree building and the hook that keeps it current
 │       ├── i18n/         UI strings in English and Portuguese
@@ -19,6 +21,7 @@ src/
 │       ├── terminal/     xterm.js view and menu command handling
 │       └── theme/        Turns design tokens into CSS variables
 └── shared/     Pure TypeScript used by more than one process
+    ├── agents.ts     Agent shape, names and answer validation
     ├── commands.ts   Commands the app menu sends to the page
     ├── files.ts      File panel snapshot shape and name helpers
     ├── ipc.ts        IPC channel names and the bridge's type
@@ -187,6 +190,39 @@ path.
   (no TypeScript worker), so the app stays light. The editor's theme is built
   from the same tokens as the rest of the app, and its contrast, including on
   diff backgrounds, is checked in the tests.
+
+## Agents
+
+The agents view shows Claude Code and Codex sessions running in the app's own
+terminal tabs. It changes nothing outside the app: no hooks are added to
+`~/.claude` or `~/.codex`, so it works with whatever setup you already have.
+
+- **Finding them.** Every 1.5 s, `AgentMonitor` (`src/main/agents/monitor.ts`)
+  runs `ps` once and walks each shell's descendants. A process counts as an
+  agent when its program is `claude` or `codex`, or Node, Bun or Deno running
+  their packages (`detect.ts`). Arguments don't count, so `grep claude` is no
+  agent.
+- **What it's doing.** The agent's transcript gives the task and the files.
+  Claude Code writes `~/.claude/projects/<folder>/*.jsonl`, where the folder
+  is the working directory with every other character turned into `-`; Codex
+  writes `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, matched by the
+  working directory in its first line. `transcripts.ts` follows the newest
+  one, reading only what was added since the last look, and keeps the first
+  user message, the files touched by edit and write tools, and the last steps.
+- **Status.** _Waiting_ when the terminal printed an approval question ("Do
+  you want to…?", "Allow…?") and no key was typed since; _working_ when it
+  printed something in the last 4 s; _idle_ otherwise. Mouse and focus reports
+  the terminal sends on its own don't count as a typed key.
+- **Answering.** `agents:answer` takes a tab's pty id and yes or no, and writes
+  the key that agent expects into its terminal: Enter or Esc for Claude Code,
+  `y` or Esc for Codex. It only writes when a question is showing. These keys
+  follow each tool's current prompts and may need updating when they change.
+- **Pausing** (Space) freezes what the view shows so you can read it; the
+  agents keep running.
+
+In the page, `agentRows` joins agents to tabs by pty id and numbers twins
+("Claude Code 2"). A file opened from the view gets an `origin` on its code
+tab, which shows **by …** and **← Agents**.
 
 ## Settings
 
