@@ -11,6 +11,7 @@ import { typography } from '@shared/theme/tokens'
 import { useMessages } from '@renderer/i18n/use-messages'
 import { useTextLook } from '@renderer/state/text-look'
 import { settledResize } from './settled-resize'
+import { attachLineEditing } from './attach-line-editing'
 import { letterSpacingFor, xtermTheme } from './terminal-theme'
 import styles from './TerminalView.module.css'
 
@@ -231,10 +232,17 @@ export function TerminalView({
         })
       )
 
-      const typed = term.onData((data) => {
-        const id = ptyIdRef.current
-        if (id) api.terminal.write(id, data)
-      })
+      const editing = attachLineEditing(
+        term,
+        container,
+        (data) => {
+          const id = ptyIdRef.current
+          if (id) api.terminal.write(id, data)
+        },
+        isMac
+      )
+      cleanups.push(editing.dispose)
+      const typed = term.onData(editing.type)
       const resized = term.onResize(resizePty)
       const titled = term.onTitleChange((title) => {
         latest.current.onTitleChange?.(tabKey, title)
