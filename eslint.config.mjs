@@ -35,6 +35,13 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node, ...globals.browser } }
   },
   {
+    // Plain CommonJS stand-ins that the screenshots copy and run.
+    files: ['scripts/**/*.cjs'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { sourceType: 'commonjs', globals: globals.node },
+    rules: { '@typescript-eslint/no-require-imports': 'off' }
+  },
+  {
     files: ['src/renderer/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
     extends: [reactHooks.configs.flat['recommended-latest'] ?? reactHooks.configs.flat.recommended],

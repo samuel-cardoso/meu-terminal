@@ -1,11 +1,19 @@
 /**
- * Takes the README screenshots (docs/assets/screenshot-{dark,light,server,code}.png)
+ * Takes the README screenshots (docs/assets/screenshot-{dark,light,server,code,agents}.png)
  * from the built app. Run `npm run screenshots`; on Linux wrap it in
  * `xvfb-run -a`. The session and the projects shown are fictional
- * (scripts/demo-session.sh and the list below).
+ * (scripts/demo-session.sh, scripts/demo/agent.cjs and the list below).
  */
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron } from '@playwright/test'
@@ -86,6 +94,12 @@ async function shoot(theme) {
   copyFileSync(join(root, 'scripts/demo-session.sh'), join(home, 'demo.sh'))
   copyFileSync(join(root, 'scripts/demo-server.sh'), join(home, 'demo-server.sh'))
   writeFileSync(join(userData, 'projects.json'), JSON.stringify(demoProjects(home)))
+  // Stand-ins for Claude Code and Codex, for the Agents view.
+  mkdirSync(join(home, 'bin'))
+  for (const name of ['claude', 'codex']) {
+    copyFileSync(join(root, 'scripts/demo/agent.cjs'), join(home, 'bin', name))
+    chmodSync(join(home, 'bin', name), 0o755)
+  }
   demoRepo(join(home, 'code', 'aurora-api'))
   const args = [root, `--user-data-dir=${userData}`]
   if (process.platform === 'linux') args.push('--no-sandbox')
@@ -154,6 +168,26 @@ async function shoot(theme) {
       await page.locator('.monaco-diff-editor').waitFor()
       await page.waitForTimeout(1200)
       await page.screenshot({ path: join(root, 'docs/assets/screenshot-code.png') })
+
+      // Two agents at work in the project, one waiting for an answer.
+      await page.getByRole('tab').first().click()
+      for (const [title, agent] of [
+        ['claude', 'claude'],
+        ['codex', 'codex']
+      ]) {
+        await page.getByRole('button', { name: 'New tab' }).click()
+        await page.waitForTimeout(1500)
+        await run(`printf '\\033]0;${title}\\007'; clear; "$HOME/bin/${agent}"`)
+        await page.waitForTimeout(1000)
+      }
+      await page.getByRole('button', { name: /^Agents ?, 1 agent waiting/ }).waitFor()
+      await page.getByRole('button', { name: /^Agents/ }).click()
+      await page
+        .getByRole('button', { name: /^Codex/ })
+        .first()
+        .waitFor()
+      await page.waitForTimeout(1200)
+      await page.screenshot({ path: join(root, 'docs/assets/screenshot-agents.png') })
     }
   } finally {
     await app.close()
