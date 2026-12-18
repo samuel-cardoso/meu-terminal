@@ -1,7 +1,7 @@
 {
   "name": "meu-terminal",
   "productName": "Meu Terminal",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "A terminal for macOS built around your projects: tabs per project, dev servers, files, git and AI agents in one window.",
   "author": "Meu Terminal contributors",

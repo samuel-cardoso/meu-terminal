@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.7.0...v0.8.0) (2026-12-18)
+
+
+### Features
+
+* **files:** follow the home folder's terminal in the file panel ([5278f6f](https://github.com/samuel-cardoso/meu-terminal/commit/5278f6f4ad7035b6a7a89c3a4f4567a2bcd315a1))
+* **files:** follow the home folder's terminal in the file panel ([1796b6a](https://github.com/samuel-cardoso/meu-terminal/commit/1796b6a15948b63eeacb18014e91480b96e9b450))
+
+
+### Bug fixes
+
+* **files:** know home by its real folder when following a shell ([38501e9](https://github.com/samuel-cardoso/meu-terminal/commit/38501e97e5518b7e3d862702e1563d226ac40d7e))
+
 ## [0.7.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.6.0...v0.7.0) (2026-12-18)
 
 
