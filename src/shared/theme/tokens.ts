@@ -218,8 +218,9 @@ export const syntaxColors: Record<Theme, SyntaxColorTokens> = {
 
 /**
  * Colors a project can wear: the bar in the project list, its border when
- * selected and the terminal cursor. Each has a variant per theme that
- * stands out (3:1 or more) against the window background.
+ * selected, the terminal cursor and the chosen option of a toggle. Each has a
+ * variant per theme that stands out (3:1 or more) against the window
+ * background, and window-colored text on top of it reads at 4.5:1 or more.
  */
 export const PROJECT_COLORS = [
   'blue',
@@ -237,15 +238,15 @@ export const PROJECT_COLORS = [
 export type ProjectColor = (typeof PROJECT_COLORS)[number]
 
 export const projectColors: Record<ProjectColor, Record<Theme, string>> = {
-  blue: { dark: '#6EA8FE', light: '#2F6BD8' },
-  cyan: { dark: '#5FD4E6', light: '#0A7A8F' },
-  teal: { dark: '#4FD1B0', light: '#0B7A63' },
-  green: { dark: '#7BD88F', light: '#1B7A3F' },
-  lime: { dark: '#C6E06B', light: '#5F7A0E' },
-  yellow: { dark: '#F2C25B', light: '#9A6B00' },
-  orange: { dark: '#FF9B5E', light: '#C25A14' },
+  blue: { dark: '#6EA8FE', light: '#2C64C9' },
+  cyan: { dark: '#5FD4E6', light: '#097185' },
+  teal: { dark: '#4FD1B0', light: '#0B7660' },
+  green: { dark: '#7BD88F', light: '#1A763D' },
+  lime: { dark: '#C6E06B', light: '#58710D' },
+  yellow: { dark: '#F2C25B', light: '#8B6000' },
+  orange: { dark: '#FF9B5E', light: '#A94E11' },
   red: { dark: '#FF7A90', light: '#C2264A' },
-  pink: { dark: '#F28FD0', light: '#B83A8E' },
+  pink: { dark: '#F28FD0', light: '#B13888' },
   purple: { dark: '#B69CFF', light: '#6E4BD8' }
 }
 

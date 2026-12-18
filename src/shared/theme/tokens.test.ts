@@ -117,6 +117,13 @@ describe.each(THEMES)('%s project colors', (theme) => {
     expect(contrastRatio(color, colors[theme].window)).toBeGreaterThanOrEqual(AA_NON_TEXT)
     expect(contrastRatio(color, colors[theme].sidebar)).toBeGreaterThanOrEqual(AA_NON_TEXT)
   })
+
+  it.each(PROJECT_COLORS)('%s keeps window-colored text readable on top', (name) => {
+    // Toggles fill their chosen option with the project color.
+    expect(contrastRatio(colors[theme].window, projectColors[name][theme])).toBeGreaterThanOrEqual(
+      AA_TEXT
+    )
+  })
 })
 
 describe.each(THEMES)('%s syntax colors', (theme) => {

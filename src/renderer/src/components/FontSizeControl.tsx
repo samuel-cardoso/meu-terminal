@@ -16,7 +16,8 @@ export function FontSizeControl() {
       <button
         type="button"
         className={styles.button}
-        aria-label={t.smallerText}
+        // The name starts with what the button shows, for voice control.
+        aria-label={`A−, ${t.smallerText}`}
         title={t.smallerText}
         disabled={size <= TERMINAL_FONT_SIZE.min}
         onClick={() => {
@@ -31,7 +32,7 @@ export function FontSizeControl() {
       <button
         type="button"
         className={styles.button}
-        aria-label={t.biggerText}
+        aria-label={`A+, ${t.biggerText}`}
         title={t.biggerText}
         disabled={size >= TERMINAL_FONT_SIZE.max}
         onClick={() => {

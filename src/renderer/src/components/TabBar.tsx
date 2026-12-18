@@ -121,12 +121,14 @@ export function TabBar({ store }: { store: TerminalsStoreHook }) {
                 {tab.kind === 'file' && <FileIcon />}
                 <span className={styles.title}>{tab.title}</span>
               </button>
+              {/* Only tabs belong in a tab list, so the keyboard and screen readers close a
+                  tab with Delete (or ⌘W) and this button is for the mouse. */}
               <button
                 type="button"
                 className={styles.close}
-                aria-label={t.closeTab(tab.title)}
+                aria-hidden="true"
                 title={t.closeTab(tab.title)}
-                tabIndex={selected ? 0 : -1}
+                tabIndex={-1}
                 onClick={() => {
                   closeTab(tab.key)
                 }}

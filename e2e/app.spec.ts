@@ -309,9 +309,10 @@ test('shows the files and keeps git changes current as files change', async () =
   const expected = [
     /^src/,
     /^commands/,
-    'dock.ts, new, 3 lines added, 0 removed',
-    'index.ts, modified, 2 lines added, 1 removed',
-    'README.md, deleted, 0 lines added, 1 removed'
+    // The name is the visible file name, then the details kept for screen readers.
+    /^dock\.ts ?, new, 3 lines added, 0 removed$/,
+    /^index\.ts ?, modified, 2 lines added, 1 removed$/,
+    /^README\.md ?, deleted, 0 lines added, 1 removed$/
   ]
   await expect(tree.getByRole('treeitem')).toHaveCount(expected.length)
   for (const [index, name] of expected.entries()) {

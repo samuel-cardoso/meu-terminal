@@ -22,7 +22,7 @@ function renderControl(terminalFontSize: number) {
 describe('FontSizeControl', () => {
   it('makes the text bigger and saves it', async () => {
     const { update, store } = renderControl(16)
-    await userEvent.click(screen.getByRole('button', { name: 'Bigger text' }))
+    await userEvent.click(screen.getByRole('button', { name: /Bigger text/ }))
     expect(update).toHaveBeenCalledWith({ terminalFontSize: 17 })
     expect(store.getState().settings.terminalFontSize).toBe(17)
     expect(screen.getByRole('group', { name: 'Text size 17' })).toBeInTheDocument()
@@ -30,6 +30,6 @@ describe('FontSizeControl', () => {
 
   it('stops at the smallest size', () => {
     renderControl(13)
-    expect(screen.getByRole('button', { name: 'Smaller text' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Smaller text/ })).toBeDisabled()
   })
 })

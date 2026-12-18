@@ -417,16 +417,14 @@ function Row({ row, index, top, height, focusable, selected, by, showBy, onClick
         .filter(Boolean)
         .join(' · ')
     : row.path
-  // One clear name for screen readers instead of the letters and numbers.
-  const label = [
-    row.name,
+  // Words for screen readers in place of the letters and numbers, after the name
+  // that's on screen.
+  const details = [
     row.kind === 'folder' && row.changes > 0 ? t.filesChangedCount(row.changes) : null,
     change ? t.filesChangeKind[change.kind] : null,
     lines ? t.filesLines(lines.added, lines.removed) : null,
     by ? t.agentsBy(by) : null
-  ]
-    .filter(Boolean)
-    .join(', ')
+  ].filter(Boolean)
 
   return (
     <div
@@ -441,7 +439,6 @@ function Row({ row, index, top, height, focusable, selected, by, showBy, onClick
       aria-expanded={row.kind === 'folder' ? row.open : undefined}
       aria-selected={row.kind === 'file' ? selected : undefined}
       tabIndex={focusable ? 0 : -1}
-      aria-label={label}
       title={title}
       style={{ top, height, paddingLeft: 6 + (row.level - 1) * 16 }}
       onClick={onClick}
@@ -466,6 +463,7 @@ function Row({ row, index, top, height, focusable, selected, by, showBy, onClick
         </>
       )}
       <span className={styles.name}>{row.name}</span>
+      {details.length > 0 && <span className="visually-hidden">, {details.join(', ')}</span>}
       {row.kind === 'folder' && row.changes > 0 && (
         <span className={styles.folderCount} aria-hidden="true">
           <span aria-hidden="true" className={styles.countDot} />

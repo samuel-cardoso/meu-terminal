@@ -63,8 +63,9 @@ export function StatusBar({ name, path, files, editor, usage }: StatusBarProps) 
         </>
       )}
       {files?.branch && (
-        <span className={styles.item} aria-label={t.branchLabel(files.branch)}>
+        <span className={styles.item}>
           <BranchIcon />
+          <span className="visually-hidden">{t.branchLabel(files.branch)}</span>
           <span aria-hidden="true">{files.branch}</span>
         </span>
       )}

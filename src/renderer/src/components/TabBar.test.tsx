@@ -42,7 +42,7 @@ describe('TabBar', () => {
     const store = setup()
     await userEvent.click(screen.getByRole('button', { name: 'New tab' }))
     expect(store.getState().tabs).toHaveLength(3)
-    const [firstClose] = screen.getAllByRole('button', { name: 'Close tab zsh' })
+    const [firstClose] = screen.getAllByTitle('Close tab zsh')
     if (!firstClose) throw new Error('No close button')
     await userEvent.click(firstClose)
     expect(store.getState().tabs).toHaveLength(2)
