@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.6.0...v0.7.0) (2026-12-18)
+
+
+### Features
+
+* **server:** drop the state word and command chip from the server bar ([8de1b70](https://github.com/samuel-cardoso/meu-terminal/commit/8de1b706606a115c01b06655306cfde3d3212d14))
+* **ui:** center the view icons and make the project list and split resizable ([b2e7012](https://github.com/samuel-cardoso/meu-terminal/commit/b2e7012acf350f4001d4ff6172192da0c4519fb2))
+* **ui:** center the view icons, resize the side and split panes, trim the server bar ([ddb31d2](https://github.com/samuel-cardoso/meu-terminal/commit/ddb31d2ce17fb5c16de4f6959b6fd8c98732de72))
+
 ## [0.6.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.5.0...v0.6.0) (2026-12-18)
 
 
