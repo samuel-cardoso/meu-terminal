@@ -9,6 +9,7 @@ import {
 } from '@shared/agents'
 import type { ShellInfo } from '../pty-manager'
 import { findAgent, parseProcessList, type ProcessEntry } from './detect'
+import { spellUnder } from './paths'
 import { emptyDigest, TranscriptFollower } from './transcripts'
 
 /** Keys that answer an approval question, per agent. */
@@ -27,6 +28,8 @@ export interface AgentMonitorDeps {
   /** The folder a process runs in, when the system says. */
   processCwd: (pid: number) => Promise<string | null>
   findTranscript: (kind: AgentKind, cwd: string, since: number) => Promise<string | null>
+  /** A folder's real path, to match agents' paths to the project's. */
+  realPath?: (path: string) => Promise<string | null>
   write: (ownerId: number, ptyId: string, data: string) => void
   send: (ownerId: number, snapshot: AgentsSnapshot) => void
   now?: () => number
@@ -41,6 +44,8 @@ interface Tracked {
   info: AgentInfo | null
   /** When it started asking the question it asks now. */
   waitingSince: number | null
+  /** The real path of the folder its shell started in. */
+  realRoot: string | null
 }
 
 /**
@@ -56,6 +61,10 @@ export class AgentMonitor {
 
   constructor(deps: AgentMonitorDeps) {
     this.#deps = deps
+  }
+
+  #realPath(path: string): Promise<string | null> {
+    return this.#deps.realPath ? this.#deps.realPath(path) : Promise.resolve(path)
   }
 
   #now(): number {
@@ -92,7 +101,8 @@ export class AgentMonitor {
           startedAt: now,
           follower: null,
           info: null,
-          waitingSince: null
+          waitingSince: null,
+          realRoot: (await this.#realPath(shell.cwd)) ?? shell.cwd
         }
         this.#tracked.set(shell.id, tracked)
       }
@@ -117,7 +127,9 @@ export class AgentMonitor {
         task: digest.task,
         question: shell.question,
         waitingSince: tracked.waitingSince,
-        files: digest.files.slice(0, 50),
+        files: digest.files
+          .slice(0, 50)
+          .map((path) => spellUnder(path, tracked.realRoot ?? shell.cwd, shell.cwd)),
         startedAt: tracked.startedAt,
         lastActivityAt,
         events: digest.events.filter((event) => now - event.at <= AGENT_TIMELINE_MS).slice(-40)

@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises'
+import { mkdir, realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -67,6 +67,7 @@ const agents = new AgentMonitor({
   shells: () => ptys.shells(),
   processes: readProcessList,
   processCwd,
+  realPath: (path) => realpath(path).catch(() => null),
   findTranscript: (kind, cwd, since) => findTranscript(kind, homedir(), cwd, since),
   write: (ownerId, id, data) => {
     ptys.write(ownerId, id, data)
