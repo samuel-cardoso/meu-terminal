@@ -80,6 +80,49 @@ shell process in the main process, started with
 The app menu (`src/main/menu.ts`) owns the keyboard shortcuts and sends
 commands from `src/shared/commands.ts` to the focused window.
 
+### zsh integration
+
+When the shell is zsh, the main process writes a small set of startup files to
+`userData/shell-integration/zsh` (`src/main/shell-integration/`) and starts zsh
+with `ZDOTDIR` pointing there, the way VS Code does. Each file sources the
+user's own one first (from their `ZDOTDIR`, or `$HOME`), so their setup runs
+unchanged; then `ZDOTDIR` goes back to what it was and the helper variables
+are removed, so child shells and programs see the usual environment. A
+history file that would have landed in our folder is pointed back at the
+user's.
+
+`meu-terminal.zsh` adds two ZLE features:
+
+- History suggestions: the newest history entry that starts with the typed
+  text shows in grey after the cursor (`POSTDISPLAY`); <kbd>→</kbd>,
+  <kbd>End</kbd>, <kbd>⌃F</kbd> or <kbd>⌃E</kbd> take it. It stays off when
+  zsh-autosuggestions is loaded or when Settings turns it off
+  (`MEU_TERMINAL_SUGGEST=0`, read by new terminals).
+- Selection with <kbd>⇧</kbd> and the arrows (<kbd>⇧⌥</kbd> for a word);
+  <kbd>⌫</kbd>, <kbd>Delete</kbd> or typing replaces the selected text.
+
+Other shells get no integration: fish suggests from history on its own, and
+bash is left as it is.
+
+### Editing the line with the mouse
+
+A shell only understands keys, so `attach-line-editing.ts` turns mouse edits
+into keys. A plain click on the line the cursor is on sends arrow keys to get
+there; with text selected, <kbd>⌫</kbd> or a typed letter sends arrows to the
+end of the selection and one backspace per character. The arithmetic is in
+`line-editing.ts`: it follows wrapped rows, counts a wide character once and
+stops at the end of the command (before the gap of a right-side prompt). It
+waits for the shell to echo what was just typed before counting, and holds
+back typing until the arrows have gone.
+
+It only acts when a line editor is reading: the normal screen, no program
+asking for the mouse, and bracketed paste on, which zsh, recent bash and Claude Code
+turn on while they read a line. Full-screen programs keep every click. On a
+Mac, ⌘ and ⌥ with the arrows and ⌫ become the readline keys for the start
+and end of the line, a word, and deleting back to either. Shift+Enter sends ESC CR,
+which zsh (bound in both emacs and vi mode) and Claude Code read as a line
+break, so a long prompt can span lines instead of being sent.
+
 ## Projects
 
 A project is a folder with a name, a color and an optional group. The home
@@ -347,7 +390,7 @@ quit, the app waits for pending settings and project writes to finish.
 
 The page changes them from the **Settings** window (<kbd>⌘</kbd> <kbd>,</kbd>,
 `src/renderer/src/settings/`): theme (or the Mac's own light or dark), font,
-text size, line spacing and the cursor's shape. The `settings` store applies a
+text size, line spacing, the cursor's shape and zsh history suggestions. The `settings` store applies a
 change at once and saves it over IPC; `parseSettingsPatch` in
 `src/shared/settings.ts` checks every field before the main process merges it,
 and a refused change is rolled back on screen. The terminal and the code

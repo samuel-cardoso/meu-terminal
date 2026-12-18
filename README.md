@@ -45,6 +45,16 @@ editor and a view of the AI coding agents working in it.
 
 - 🖥️ **A real terminal.** Your own shell (zsh by default on macOS) as a login
   shell, with true color, Unicode and clickable links (⌘-click).
+- 💡 **Suggestions from your history.** In zsh, the rest of a command you've
+  run before shows in grey as you type; <kbd>→</kbd> takes it. Turn it off in
+  Settings. If you already use zsh-autosuggestions, yours stays in charge.
+- ✏️ **Edit a long command like text.** Click in the line to put the cursor
+  there, select part of it with the mouse and press <kbd>⌫</kbd> or type over
+  it. It works at the shell prompt and in Claude Code's prompt. In zsh,
+  <kbd>⇧</kbd> with the arrows selects too, and on a Mac <kbd>⌘</kbd>
+  <kbd>←</kbd> / <kbd>→</kbd>, <kbd>⌥</kbd> <kbd>←</kbd> / <kbd>→</kbd>,
+  <kbd>⌘</kbd> <kbd>⌫</kbd> and <kbd>⌥</kbd> <kbd>⌫</kbd> do what they do in
+  other apps. <kbd>⇧</kbd> <kbd>↩</kbd> starts a new line instead of sending.
 - 📁 **Projects.** Add a folder, give it a name and a color, and file it in a
   group. Each project keeps its own tabs, and its terminals start in its
   folder. Filter the list and hop back to the last one with <kbd>⌃</kbd>
@@ -97,7 +107,8 @@ editor and a view of the AI coding agents working in it.
   `exit`. Full keyboard support, following the WAI-ARIA tabs pattern.
 - ⚙️ **Settings** (<kbd>⌘</kbd> <kbd>,</kbd>) for the theme, the font, the text
   size, the space between lines and the cursor (a thin bar by default, or a
-  block or underline), with a preview as you choose.
+  block or underline), and history suggestions on or off, with a preview as
+  you choose.
 - 🔠 **Text size A−/A+** from 13 to 22 px, remembered between launches.
 - 🌗 **Dark and light themes**, switched in one click and remembered, or
   following the Mac's own setting.
