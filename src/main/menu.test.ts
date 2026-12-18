@@ -105,6 +105,22 @@ describe('buildMenuTemplate', () => {
   })
 })
 
+describe('Check for Updates', () => {
+  const find = (template: MenuItemConstructorOptions[]) =>
+    flatten(template).find((entry) => entry.id === 'app.checkForUpdates')
+
+  it('shows in the app menu only when the app can update itself', () => {
+    const onCheckForUpdates = vi.fn()
+    const options = { platform: 'darwin', isDev: false, locale: 'pt-BR' } as const
+    const item = find(buildMenuTemplate(vi.fn(), { ...options, onCheckForUpdates }))
+    expect(item?.label).toBe('Procurar atualizações…')
+    ;(item?.click as () => void)()
+    expect(onCheckForUpdates).toHaveBeenCalledOnce()
+
+    expect(find(buildMenuTemplate(vi.fn(), options))).toBeUndefined()
+  })
+})
+
 describe('menuLocale', () => {
   it('uses Portuguese for any Portuguese system language', () => {
     expect(menuLocale(['pt-BR'])).toBe('pt-BR')

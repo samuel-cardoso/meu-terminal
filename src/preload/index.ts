@@ -9,6 +9,7 @@ import {
   type Unsubscribe
 } from '@shared/ipc'
 import type { AgentsSnapshot } from '@shared/agents'
+import type { UpdateState } from '@shared/update'
 import type { UsageLinkResult, UsageSnapshot } from '@shared/usage'
 import type { FileContent, FilesSnapshot, FilesTouched, FileWriteResult } from '@shared/files'
 import type { ProjectsState } from '@shared/projects'
@@ -126,6 +127,16 @@ const api: MeuTerminalApi = {
       }),
     linkClaude: () => ipcRenderer.invoke(IpcChannel.UsageLinkClaude) as Promise<UsageLinkResult>,
     unlinkClaude: () => ipcRenderer.invoke(IpcChannel.UsageUnlinkClaude) as Promise<UsageLinkResult>
+  },
+  update: {
+    get: () => ipcRenderer.invoke(IpcChannel.UpdateGet) as Promise<UpdateState>,
+    onChanged: (listener) =>
+      subscribe(IpcChannel.UpdateChanged, (payload) => {
+        listener(payload as UpdateState)
+      }),
+    download: () => ipcRenderer.invoke(IpcChannel.UpdateDownload) as Promise<void>,
+    restart: () => ipcRenderer.invoke(IpcChannel.UpdateRestart) as Promise<void>,
+    openPage: () => ipcRenderer.invoke(IpcChannel.UpdateOpenPage) as Promise<void>
   },
   openExternal: (url) => ipcRenderer.invoke(IpcChannel.OpenExternal, url) as Promise<void>,
   onCommand: (listener) =>

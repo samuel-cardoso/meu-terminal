@@ -1,5 +1,6 @@
 import type { AppCommand } from '@shared/commands'
 import type { ProjectColor } from '@shared/theme/tokens'
+import type { UpdateFailure } from '@shared/update'
 import type { UsageTool } from '@shared/usage'
 
 /**
@@ -260,7 +261,28 @@ const en = {
   usageCodexNone: 'Shows up once you use Codex. Meu Terminal reads its session logs.',
   usageSetUp: 'Set up',
   usageUndo: 'Undo setup',
-  usageLinkFailed: 'Meu Terminal couldn’t change Claude Code’s settings.'
+  usageLinkFailed: 'Meu Terminal couldn’t change Claude Code’s settings.',
+  updateTo: (version: string) => `Update to ${version}`,
+  updateDownload: (version: string) => `Download ${version}`,
+  updateDownloading: (version: string) => `Downloading ${version}…`,
+  updateRestart: 'Restart to update',
+  updateRetry: 'Try again',
+  updateFailed: (version: string) => `Couldn’t update to ${version}`,
+  updateAvailableNote: (version: string) =>
+    `Meu Terminal ${version} is out. Meu Terminal downloads it, checks it, and puts it in place when you restart.`,
+  updateLocationNote: (version: string) =>
+    `Meu Terminal ${version} is out. Meu Terminal can only update itself from the Applications folder, so download it from its page.`,
+  updateUnsupportedNote: (version: string) =>
+    `Meu Terminal ${version} is out. Download it from its page.`,
+  updateReadyNote: (version: string) =>
+    `${version} goes in place when Meu Terminal restarts, or the next time you quit. Your session reopens, and terminals and servers start again.`,
+  updateFailedNote: {
+    network: 'The download didn’t finish. Check your connection and try again.',
+    checksum: 'The downloaded file didn’t match the release, so it wasn’t used.',
+    bundle: 'The downloaded file wasn’t a Meu Terminal app, so it wasn’t used.',
+    install: 'Meu Terminal couldn’t get the new version ready next to the app.'
+  } as Record<UpdateFailure, string>,
+  updateOpenPage: 'Open the release page'
 }
 
 export type Messages = typeof en
@@ -521,7 +543,28 @@ const ptBR: Messages = {
     'Aparece quando você usar o Codex. O Meu Terminal lê os registros de sessão dele.',
   usageSetUp: 'Configurar',
   usageUndo: 'Desfazer configuração',
-  usageLinkFailed: 'O Meu Terminal não conseguiu mudar as configurações do Claude Code.'
+  usageLinkFailed: 'O Meu Terminal não conseguiu mudar as configurações do Claude Code.',
+  updateTo: (version: string) => `Atualizar para ${version}`,
+  updateDownload: (version: string) => `Baixar ${version}`,
+  updateDownloading: (version: string) => `Baixando ${version}…`,
+  updateRestart: 'Reiniciar e atualizar',
+  updateRetry: 'Tentar de novo',
+  updateFailed: (version: string) => `Não deu para atualizar para ${version}`,
+  updateAvailableNote: (version: string) =>
+    `Saiu o Meu Terminal ${version}. O Meu Terminal baixa, confere e coloca a versão nova no lugar quando você reiniciar.`,
+  updateLocationNote: (version: string) =>
+    `Saiu o Meu Terminal ${version}. Ele só se atualiza sozinho na pasta Aplicativos, então baixe pela página da versão.`,
+  updateUnsupportedNote: (version: string) =>
+    `Saiu o Meu Terminal ${version}. Baixe pela página da versão.`,
+  updateReadyNote: (version: string) =>
+    `A ${version} entra quando o Meu Terminal reiniciar, ou na próxima vez que você fechar o app. A sessão volta, e os terminais e servidores começam de novo.`,
+  updateFailedNote: {
+    network: 'O download não terminou. Confira a sua conexão e tente de novo.',
+    checksum: 'O arquivo baixado não bateu com o da versão, então não foi usado.',
+    bundle: 'O arquivo baixado não era o app do Meu Terminal, então não foi usado.',
+    install: 'O Meu Terminal não conseguiu preparar a versão nova ao lado do app.'
+  },
+  updateOpenPage: 'Abrir a página da versão'
 }
 
 export type Locale = 'en' | 'pt-BR'

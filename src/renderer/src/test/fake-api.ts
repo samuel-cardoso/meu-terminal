@@ -5,6 +5,7 @@ import type { MeuTerminalApi, PickedFolder } from '@shared/ipc'
 import { EMPTY_PROJECTS, type ProjectsState } from '@shared/projects'
 import { EMPTY_SAVED_SESSION, type Session } from '@shared/session'
 import { DEFAULT_SETTINGS, type Settings, type SettingsPatch } from '@shared/settings'
+import { NO_UPDATE, type UpdateState } from '@shared/update'
 import { EMPTY_USAGE, type UsageLinkResult, type UsageSnapshot } from '@shared/usage'
 
 /** Installs a fake `window.meuTerminal` for component tests. */
@@ -23,13 +24,17 @@ export function installFakeApi(
     agents?: AgentsSnapshot
     /** Model and plan limits to report. */
     usage?: UsageSnapshot
+    /** The updater's state to report. */
+    updateState?: UpdateState
   } = {}
 ): MeuTerminalApi & {
   emitAgents: (snapshot: AgentsSnapshot) => void
   emitUsage: (snapshot: UsageSnapshot) => void
+  emitUpdate: (state: UpdateState) => void
 } {
   const agentListeners = new Set<(snapshot: AgentsSnapshot) => void>()
   const usageListeners = new Set<(snapshot: UsageSnapshot) => void>()
+  const updateListeners = new Set<(state: UpdateState) => void>()
   const api: MeuTerminalApi = {
     platform: 'darwin',
     settings: {
@@ -103,6 +108,18 @@ export function installFakeApi(
       linkClaude: vi.fn(() => Promise.resolve<UsageLinkResult>('linked')),
       unlinkClaude: vi.fn(() => Promise.resolve<UsageLinkResult>('unlinked'))
     },
+    update: {
+      get: vi.fn(() => Promise.resolve(overrides.updateState ?? NO_UPDATE)),
+      onChanged: vi.fn((listener: (state: UpdateState) => void) => {
+        updateListeners.add(listener)
+        return () => {
+          updateListeners.delete(listener)
+        }
+      }),
+      download: vi.fn(() => Promise.resolve()),
+      restart: vi.fn(() => Promise.resolve()),
+      openPage: vi.fn(() => Promise.resolve())
+    },
     openExternal: vi.fn(() => Promise.resolve()),
     onCommand: vi.fn(() => () => undefined),
     onFlush: vi.fn(() => () => undefined)
@@ -114,6 +131,9 @@ export function installFakeApi(
     },
     emitUsage: (snapshot: UsageSnapshot) => {
       for (const listener of usageListeners) listener(snapshot)
+    },
+    emitUpdate: (state: UpdateState) => {
+      for (const listener of updateListeners) listener(state)
     }
   })
 }

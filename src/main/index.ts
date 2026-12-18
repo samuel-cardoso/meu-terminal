@@ -2,7 +2,7 @@ import { mkdir, realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, BrowserWindow, nativeTheme } from 'electron'
+import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 import { spawn } from 'node-pty'
 import type { AppCommand } from '@shared/commands'
 import { IpcChannel } from '@shared/ipc'
@@ -21,6 +21,10 @@ import { hardenApp } from './security'
 import { SessionStore } from './session-store'
 import { SettingsStore } from './settings-store'
 import { buildShellEnv, resolveShell } from './shell-env'
+import { checkFromMenu } from './update-dialogs'
+import { updateControls } from './update-controls'
+import { electronUpdaterDeps } from './update-deps'
+import { appBundleOf, applyStagedBundle, cleanUpAfterUpdate, Updater } from './updater'
 import { claudeConfigDir, ClaudeUsageReader } from './usage/claude'
 import { ClaudeBridge } from './usage/claude-bridge'
 import { readCodexUsage } from './usage/codex'
@@ -83,6 +87,9 @@ const agents = new AgentMonitor({
 const AGENTS_INTERVAL_MS = 1500
 /** How often the model and plan limits are read again. */
 const USAGE_INTERVAL_MS = 5000
+/** The first look for a new version waits for the app to settle; then one every few hours. */
+const UPDATE_FIRST_CHECK_MS = 15_000
+const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000
 
 function sendToAll(channel: string, payload: unknown): void {
   for (const window of BrowserWindow.getAllWindows()) {
@@ -208,6 +215,27 @@ async function main(): Promise<void> {
   })
   void usage.tick()
 
+  // Only a packaged Mac app replaces itself. Run from source there's no update to look for.
+  const bundle = app.isPackaged ? appBundleOf(process.execPath, process.platform) : null
+  if (bundle) void cleanUpAfterUpdate(bundle)
+  const updater = app.isPackaged
+    ? new Updater({
+        ...electronUpdaterDeps(app.getVersion()),
+        currentVersion: app.getVersion(),
+        arch: process.arch,
+        bundle,
+        send: (state) => {
+          sendToAll(IpcChannel.UpdateChanged, state)
+        },
+        log: (message, error) => {
+          console.error(message, error)
+        }
+      })
+    : null
+  /** Set when the person asks to restart into the new version. */
+  let relaunchAfterUpdate = false
+  const openExternal = (url: string): Promise<void> => shell.openExternal(url)
+
   registerIpcHandlers({
     agents,
     usage: usageControls({
@@ -215,6 +243,13 @@ async function main(): Promise<void> {
       bridge,
       locale: () => menuLocale(app.getPreferredSystemLanguages()),
       shownSettingsPath: shownPath(bridge.settingsPath)
+    }),
+    update: updateControls(updater, {
+      restart: () => {
+        relaunchAfterUpdate = true
+        app.quit()
+      },
+      openExternal
     }),
     store,
     projects,
@@ -229,7 +264,19 @@ async function main(): Promise<void> {
     // Electron's own static getters return real windows; the rule can't see that.
     // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
     () => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null,
-    sendCommand
+    sendCommand,
+    updater
+      ? () => {
+          void checkFromMenu({
+            updater,
+            currentVersion: app.getVersion(),
+            locale: menuLocale(app.getPreferredSystemLanguages()),
+            openPage: (url) => {
+              void openExternal(url)
+            }
+          })
+        }
+      : undefined
   )
   mainWindow = createMainWindow(settings)
   const agentsTimer = setInterval(() => {
@@ -238,6 +285,12 @@ async function main(): Promise<void> {
   const usageTimer = setInterval(() => {
     void usage.tick()
   }, USAGE_INTERVAL_MS)
+  const firstUpdateCheck = setTimeout(() => {
+    void updater?.check()
+  }, UPDATE_FIRST_CHECK_MS)
+  const updateTimer = setInterval(() => {
+    void updater?.check()
+  }, UPDATE_INTERVAL_MS)
 
   app.on('second-instance', () => {
     if (!mainWindow) return
@@ -259,9 +312,15 @@ async function main(): Promise<void> {
     quitting = true
     clearInterval(agentsTimer)
     clearInterval(usageTimer)
+    clearTimeout(firstUpdateCheck)
+    clearInterval(updateTimer)
     if (writesDone) {
       ptys.killAll()
       files.closeAll()
+      // A checked new version goes in place last, once nothing else needs the old one.
+      if (bundle && updater?.isReady && applyStagedBundle(bundle) && relaunchAfterUpdate) {
+        app.relaunch()
+      }
       return
     }
     event.preventDefault()

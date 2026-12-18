@@ -119,6 +119,8 @@ from the [latest release](https://github.com/samuel-cardoso/meu-terminal/release
 or see the [landing page](https://samuel-cardoso.github.io/meu-terminal/).
 The app isn't signed yet, so the first launch needs **Open Anyway** in System
 Settings › Privacy & Security; [docs/packaging.md](docs/packaging.md) explains.
+After that it updates itself: when a new version is out, a button at the bottom
+of the window downloads it, and it goes in place when you restart.
 
 ## Keyboard shortcuts
 

@@ -312,6 +312,33 @@ keep its run permission. The **Package (macOS)** CI job checks that, then
 opens the packaged app and measures it. The build is unsigned unless signing
 variables are set; see [packaging.md](packaging.md).
 
+## Updates
+
+A packaged app looks at the project's latest GitHub release 15 seconds after
+it opens and every six hours after, or when **Check for Updates…** in the app
+menu asks. `src/main/updater.ts` compares the release's version with its own,
+and the **Update** chip in the status bar shows a newer one.
+
+Electron's own updater needs a signed app on the Mac, so Meu Terminal replaces
+itself:
+
+1. It downloads the zipped app for its processor (`Meu-Terminal-arm64.zip`
+   or `-x64.zip`) and `SHA256SUMS.txt` from the release, and only from the
+   project's own release download address.
+2. The zip's SHA-256 must match the listing, and the unzipped app must carry
+   Meu Terminal's bundle id and the version the release announced.
+   Otherwise nothing is kept.
+3. The app is copied with `ditto` to a hidden `.Meu Terminal.app.update` next
+   to the installed one, so the swap stays on the same disk.
+4. When the app quits (or **Restart to update** quits it), after the page has
+   saved the session, the installed app is renamed to `.Meu Terminal.app.old`
+   and the new one takes its place. **Restart to update** then opens it. The
+   next start removes the old copy.
+
+A file the app downloads itself carries no quarantine mark, so updates don't
+need **Open Anyway** again. An app that runs from the disk image or from a
+folder it can't write to only offers the release page.
+
 ## Settings
 
 Settings live in `settings.json` in Electron's `userData` folder. The main

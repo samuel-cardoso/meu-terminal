@@ -13,6 +13,8 @@ interface StatusBarProps {
   editor?: CodeTabView | null
   /** The model and plan limits chip, at the right end. */
   usage?: ReactNode
+  /** The new version's chip, just before the limits. */
+  update?: ReactNode
 }
 
 const BranchIcon = () => (
@@ -35,7 +37,7 @@ const BranchIcon = () => (
 )
 
 /** The line at the bottom: where you are and which branch you're on. */
-export function StatusBar({ name, path, files, editor, usage }: StatusBarProps) {
+export function StatusBar({ name, path, files, editor, usage, update }: StatusBarProps) {
   const t = useMessages()
   const changed = files?.changes.length ?? 0
   return (
@@ -72,6 +74,7 @@ export function StatusBar({ name, path, files, editor, usage }: StatusBarProps) 
       {files?.git && changed > 0 && (
         <span className={styles.changed}>{t.filesChangedCount(changed)}</span>
       )}
+      {update}
       {usage}
     </footer>
   )
