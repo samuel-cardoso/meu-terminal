@@ -1,6 +1,6 @@
 import { watch, type FSWatcher } from 'node:fs'
 import { join } from 'node:path'
-import type { FilesSnapshot } from '@shared/files'
+import type { FilesSnapshot, FilesTouched } from '@shared/files'
 
 export interface WatchHandle {
   /** Tells the watcher which folders hold files now (used where it can't recurse). */
@@ -10,6 +10,9 @@ export interface WatchHandle {
 
 /** Watches a folder and reports changed paths, relative to it when known. */
 export type WatchFn = (root: string, onChange: (relative: string | null) => void) => WatchHandle
+
+/** Past this many changed paths in one burst, the window just hears "many". */
+const MAX_TOUCHED_PATHS = 500
 
 /** Linux watches folder by folder; this caps how many. */
 const MAX_WATCHED_FOLDERS = 4000
@@ -115,12 +118,20 @@ interface Entry {
   dirty: boolean
   closed: boolean
   last: string
+  /** Paths changed since the window last heard, or null for "can't tell". */
+  touched: Set<string> | null
 }
 
 export interface FilesWatcherDeps {
   read: (projectId: string, root: string) => Promise<FilesSnapshot>
   watch: WatchFn
   send: (ownerId: number, snapshot: FilesSnapshot) => void
+  /**
+   * Hears which paths changed in each burst, even when the list itself
+   * looks the same (an edit that keeps the line counts, say). Open editors
+   * use it to notice changes made by other programs.
+   */
+  touched?: (ownerId: number, event: FilesTouched) => void
   /** How long to wait after the last change before reading again. */
   delayMs?: number
 }
@@ -166,14 +177,18 @@ export class FilesWatcher {
       running: false,
       dirty: false,
       closed: false,
-      last: ''
+      last: '',
+      touched: new Set()
     }
     this.#entries.set(key, entry)
     const snapshot = await this.#deps.read(projectId, root)
     if (entry.closed) return snapshot
     entry.last = JSON.stringify(snapshot)
     entry.handle = this.#deps.watch(root, (relative) => {
-      if (!isIgnoredChange(relative)) this.#schedule(entry)
+      if (isIgnoredChange(relative)) return
+      if (relative === null) entry.touched = null
+      else entry.touched?.add(relative.replaceAll('\\', '/'))
+      this.#schedule(entry)
     })
     entry.handle.sync(foldersOf(snapshot.files))
     return snapshot
@@ -209,8 +224,17 @@ export class FilesWatcher {
     if (entry.timer) clearTimeout(entry.timer)
     entry.timer = setTimeout(() => {
       entry.timer = null
+      this.#reportTouched(entry)
       void this.#refresh(entry)
     }, this.#delay)
+  }
+
+  #reportTouched(entry: Entry): void {
+    const touched = entry.touched
+    entry.touched = new Set()
+    if (touched?.size === 0) return
+    const paths = touched && touched.size <= MAX_TOUCHED_PATHS ? [...touched].sort() : null
+    this.#deps.touched?.(entry.ownerId, { projectId: entry.projectId, paths })
   }
 
   async #refresh(entry: Entry): Promise<void> {

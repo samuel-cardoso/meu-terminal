@@ -1,5 +1,5 @@
 import type { AppCommand } from './commands'
-import type { FilesSnapshot } from './files'
+import type { FileContent, FilesSnapshot, FilesTouched, FileWriteResult } from './files'
 import type { ProjectsState } from './projects'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent, PtySize } from './pty'
 import type { Settings, SettingsPatch } from './settings'
@@ -23,6 +23,12 @@ export const IpcChannel = {
   FilesOpen: 'files:open',
   FilesClose: 'files:close',
   FilesChanged: 'files:changed',
+  FilesTouched: 'files:touched',
+  FilesRead: 'files:read',
+  FilesWrite: 'files:write',
+  FilesOriginal: 'files:original',
+  AppFlush: 'app:flush',
+  AppFlushed: 'app:flushed',
   OpenExternal: 'shell:open-external',
   AppCommand: 'app:command'
 } as const
@@ -84,9 +90,28 @@ export interface MeuTerminalApi {
     open(projectId: string): Promise<FilesSnapshot>
     close(projectId: string): void
     onChanged(listener: (snapshot: FilesSnapshot) => void): Unsubscribe
+    /** Hears which paths changed on disk, for open editors. */
+    onTouched(listener: (event: FilesTouched) => void): Unsubscribe
+    /** Reads a file of a saved project for the editor. */
+    read(projectId: string, path: string): Promise<FileContent>
+    /** Saves over a file, unless it changed on disk after `baseMtimeMs`. */
+    write(
+      projectId: string,
+      path: string,
+      content: string,
+      baseMtimeMs: number
+    ): Promise<FileWriteResult>
+    /** The file as of the last commit, or null when there's none to compare with. */
+    original(projectId: string, path: string): Promise<string | null>
   }
   /** Opens an http(s) link in the default browser. */
   openExternal(url: string): Promise<void>
   /** Commands from the app menu and its keyboard shortcuts. */
   onCommand(listener: (command: AppCommand) => void): Unsubscribe
+  /**
+   * Before the window closes, the main process asks the page to finish its
+   * writes (unsaved editor text). The window waits for the promise, for a
+   * few seconds at most.
+   */
+  onFlush(listener: () => Promise<void>): Unsubscribe
 }

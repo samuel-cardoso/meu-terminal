@@ -86,6 +86,25 @@ describe('FilesWatcher', () => {
     expect(read).toHaveBeenCalledTimes(3)
   })
 
+  it('says which paths changed, even when the list looks the same', async () => {
+    const read = vi.fn(() => Promise.resolve(snapshot(['a.ts'])))
+    const touched = vi.fn()
+    const watcher = new FilesWatcher({ read, watch, send: vi.fn(), touched, delayMs: 100 })
+    await watcher.open(1, 'p-demo', '/work/demo')
+
+    emit('src\\b.ts')
+    emit('a.ts')
+    emit('node_modules/x.js')
+    await vi.advanceTimersByTimeAsync(150)
+    expect(touched).toHaveBeenCalledWith(1, { projectId: 'p-demo', paths: ['a.ts', 'src/b.ts'] })
+
+    // The system didn't name the file: anything may have changed.
+    emit(null)
+    await vi.advanceTimersByTimeAsync(150)
+    expect(touched).toHaveBeenLastCalledWith(1, { projectId: 'p-demo', paths: null })
+    expect(touched).toHaveBeenCalledTimes(2)
+  })
+
   it('stops watching when the last reader closes or the window goes away', async () => {
     const read = vi.fn(() => Promise.resolve(snapshot(['a.ts'])))
     const watcher = new FilesWatcher({ read, watch, send: vi.fn(), delayMs: 100 })

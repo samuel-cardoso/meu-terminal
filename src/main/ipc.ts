@@ -9,10 +9,12 @@ import {
   type IpcMainInvokeEvent
 } from 'electron'
 import { IpcChannel, type PickedFolder, type ProjectsSnapshot } from '@shared/ipc'
+import { isFileText, isProjectFilePath } from '@shared/files'
 import { folderName, isProjectId } from '@shared/projects'
 import { isPtyId, isPtyWrite, parsePtyCreateOptions, parsePtySize } from '@shared/pty'
 import { suggestServerCommand } from '@shared/server'
 import { parseSettingsPatch, type Settings } from '@shared/settings'
+import { readOriginal, readProjectFile, writeProjectFile } from './file-access'
 import { isAppUrl, isExternalWebUrl } from './navigation'
 import type { FilesWatcher } from './files-watcher'
 import type { ProjectsStore } from './projects-store'
@@ -174,6 +176,39 @@ export function registerIpcHandlers({
   ipcMain.on(IpcChannel.FilesClose, (event, projectId: unknown) => {
     if (!isTrusted(event) || !isProjectId(projectId)) return
     files.close(event.sender.id, projectId)
+  })
+
+  /** A saved project and a safe relative path in it, or an error. */
+  const projectFile = (projectId: unknown, path: unknown): { root: string; path: string } => {
+    const project = isProjectId(projectId) ? projects.find(projectId) : undefined
+    if (!project) throw new Error('Unknown project')
+    if (!isProjectFilePath(path)) throw new Error('Invalid file path')
+    return { root: project.path, path }
+  }
+
+  ipcMain.handle(IpcChannel.FilesRead, async (event, projectId: unknown, path: unknown) => {
+    assertTrustedSender(event)
+    const file = projectFile(projectId, path)
+    return readProjectFile(file.root, file.path)
+  })
+
+  ipcMain.handle(
+    IpcChannel.FilesWrite,
+    async (event, projectId: unknown, path: unknown, content: unknown, baseMtimeMs: unknown) => {
+      assertTrustedSender(event)
+      const file = projectFile(projectId, path)
+      if (!isFileText(content)) throw new Error('Invalid file text')
+      if (typeof baseMtimeMs !== 'number' || !Number.isFinite(baseMtimeMs)) {
+        throw new Error('Invalid file time')
+      }
+      return writeProjectFile(file.root, file.path, content, baseMtimeMs)
+    }
+  )
+
+  ipcMain.handle(IpcChannel.FilesOriginal, async (event, projectId: unknown, path: unknown) => {
+    assertTrustedSender(event)
+    const file = projectFile(projectId, path)
+    return readOriginal(file.root, file.path)
   })
 
   ipcMain.handle(IpcChannel.OpenExternal, async (event, url: unknown) => {

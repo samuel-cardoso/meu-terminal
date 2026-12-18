@@ -28,6 +28,13 @@ export interface FilesSnapshot {
   truncated: boolean
 }
 
+/** Paths that just changed in a watched project folder. */
+export interface FilesTouched {
+  projectId: string
+  /** Relative paths, or null when too many changed to list or the system didn't say. */
+  paths: string[] | null
+}
+
 /** The most files the panel lists for one project. */
 export const FILES_LIMIT = 50_000
 
@@ -53,4 +60,46 @@ export function extensionOf(path: string): string {
   // ".env" and ".gitignore" are names, not extensions; treat them as such.
   if (dot <= 0) return name.startsWith('.') ? name.slice(1).toLowerCase() : ''
   return name.slice(dot + 1).toLowerCase()
+}
+
+/** Files bigger than this open as a note instead of in the editor. */
+export const EDITABLE_FILE_LIMIT = 5 * 1024 * 1024
+
+/** A file read for the editor. */
+export type FileContent =
+  | { kind: 'text'; content: string; mtimeMs: number }
+  /** Not text: has NUL bytes or isn't valid UTF-8. */
+  | { kind: 'binary' }
+  | { kind: 'tooLarge'; size: number }
+  /** Gone from disk, or not a regular file. */
+  | { kind: 'missing' }
+
+/** What happened to a save. */
+export type FileWriteResult =
+  | { ok: true; mtimeMs: number }
+  /**
+   * changed: someone else wrote the file after we last read it, so nothing
+   * was written; missing: the file is gone; failed: the disk said no.
+   */
+  | { ok: false; reason: 'changed' | 'missing' | 'failed' }
+
+/** The longest relative path accepted from the page. */
+const MAX_PATH_LENGTH = 4096
+
+/**
+ * True for a path the page may ask about: relative, "/"-separated, with no
+ * empty, "." or ".." parts. The main process still checks that it resolves
+ * inside the project folder.
+ */
+export function isProjectFilePath(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length === 0 || value.length > MAX_PATH_LENGTH) {
+    return false
+  }
+  if (value.includes('\0') || value.includes('\\') || value.startsWith('/')) return false
+  return value.split('/').every((part) => part !== '' && part !== '.' && part !== '..')
+}
+
+/** True for file text the page may ask to save. */
+export function isFileText(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= EDITABLE_FILE_LIMIT
 }

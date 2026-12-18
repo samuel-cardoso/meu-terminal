@@ -8,7 +8,7 @@ import {
   type ProjectsSnapshot,
   type Unsubscribe
 } from '@shared/ipc'
-import type { FilesSnapshot } from '@shared/files'
+import type { FileContent, FilesSnapshot, FilesTouched, FileWriteResult } from '@shared/files'
 import type { ProjectsState } from '@shared/projects'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent } from '@shared/pty'
 import type { Settings, SettingsPatch } from '@shared/settings'
@@ -83,12 +83,36 @@ const api: MeuTerminalApi = {
     onChanged: (listener) =>
       subscribe(IpcChannel.FilesChanged, (payload) => {
         listener(payload as FilesSnapshot)
-      })
+      }),
+    onTouched: (listener) =>
+      subscribe(IpcChannel.FilesTouched, (payload) => {
+        listener(payload as FilesTouched)
+      }),
+    read: (projectId, path) =>
+      ipcRenderer.invoke(IpcChannel.FilesRead, projectId, path) as Promise<FileContent>,
+    write: (projectId, path, content, baseMtimeMs) =>
+      ipcRenderer.invoke(
+        IpcChannel.FilesWrite,
+        projectId,
+        path,
+        content,
+        baseMtimeMs
+      ) as Promise<FileWriteResult>,
+    original: (projectId, path) =>
+      ipcRenderer.invoke(IpcChannel.FilesOriginal, projectId, path) as Promise<string | null>
   },
   openExternal: (url) => ipcRenderer.invoke(IpcChannel.OpenExternal, url) as Promise<void>,
   onCommand: (listener) =>
     subscribe(IpcChannel.AppCommand, (command) => {
       if (isAppCommand(command)) listener(command satisfies AppCommand)
+    }),
+  onFlush: (listener) =>
+    subscribe(IpcChannel.AppFlush, (request) => {
+      void listener()
+        .catch(() => undefined)
+        .finally(() => {
+          ipcRenderer.send(IpcChannel.AppFlushed, request)
+        })
     })
 }
 

@@ -8,6 +8,7 @@ import { IpcChannel } from '@shared/ipc'
 import type { Settings } from '@shared/settings'
 import { colors } from '@shared/theme/tokens'
 import { FilesWatcher, nativeWatch } from './files-watcher'
+import { requestFlush } from './flush'
 import { readProjectFiles } from './git'
 import { registerIpcHandlers } from './ipc'
 import { installAppMenu } from './menu'
@@ -23,6 +24,7 @@ const rendererFile = join(import.meta.dirname, '../renderer/index.html')
 const appUrl = (): string => devServerUrl ?? pathToFileURL(rendererFile).href
 
 let mainWindow: BrowserWindow | null = null
+let quitting = false
 
 const ptys = new PtyManager({
   spawn: ({ file, args, cols, rows, cwd, env }) =>
@@ -43,6 +45,9 @@ const files = new FilesWatcher({
   watch: nativeWatch(process.platform),
   send: (ownerId, snapshot) => {
     sendTo(ownerId, IpcChannel.FilesChanged, snapshot)
+  },
+  touched: (ownerId, event) => {
+    sendTo(ownerId, IpcChannel.FilesTouched, event)
   }
 })
 
@@ -72,6 +77,19 @@ function createMainWindow(settings: Settings): BrowserWindow {
   window.webContents.once('destroyed', () => {
     ptys.killOwnedBy(ownerId)
     files.closeOwnedBy(ownerId)
+  })
+
+  // Let the page save editor text before the window (or the app) closes.
+  let flushed = false
+  window.on('close', (event) => {
+    if (flushed || window.webContents.isDestroyed()) return
+    event.preventDefault()
+    void requestFlush(window.webContents).finally(() => {
+      flushed = true
+      // A close stopped during quit cancels the quit, so start it again.
+      if (quitting) app.quit()
+      else window.close()
+    })
   })
 
   window.once('ready-to-show', () => {
@@ -146,6 +164,7 @@ async function main(): Promise<void> {
   // Let the last settings and project list writes land before the app exits.
   let writesDone = false
   app.on('before-quit', (event) => {
+    quitting = true
     ptys.killAll()
     files.closeAll()
     if (writesDone) return
