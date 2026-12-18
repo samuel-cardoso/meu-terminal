@@ -77,7 +77,8 @@ editor and a view of the AI coding agents working in it.
   orange, with a count on the **Agents** switch and in the project list, and
   you answer it right there (<kbd>s</kbd> yes, <kbd>n</kbd> no). Its files open
   with their diff and a **by Claude Code** label, and **← Agents** takes you
-  back. Click a group's **Team** to see every agent across its projects.
+  back. Click a group's **Team** to see every agent across its projects. Drag
+  the line above an agent's details to give its steps more room.
 - 🔎 **One palette for everything.** <kbd>⌘</kbd> <kbd>K</kbd> finds a
   project, a file of the project on screen or any command, each with its
   shortcut beside it. Start with `>` to see only commands.
@@ -94,8 +95,12 @@ editor and a view of the AI coding agents working in it.
   View and Window menus in your system language.
 - 🗂️ **Tabs** that keep their output when hidden and close when you type
   `exit`. Full keyboard support, following the WAI-ARIA tabs pattern.
+- ⚙️ **Settings** (<kbd>⌘</kbd> <kbd>,</kbd>) for the theme, the font, the text
+  size, the space between lines and the cursor (a thin bar by default, or a
+  block or underline), with a preview as you choose.
 - 🔠 **Text size A−/A+** from 13 to 22 px, remembered between launches.
-- 🌗 **Dark and light themes**, switched in one click and remembered.
+- 🌗 **Dark and light themes**, switched in one click and remembered, or
+  following the Mac's own setting.
 - 🌍 **Portuguese or English**, following your system language.
 - 🔒 **Secure by default.** A sandboxed page that reaches the rest of the app
   only through a small, typed, validated bridge.
@@ -132,7 +137,7 @@ of the window downloads it, and it goes in place when you restart.
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>]</kbd> / <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>[</kbd> | Next / previous tab           |
 | <kbd>⌘</kbd> <kbd>O</kbd>                                                       | Add a project                 |
 | <kbd>⌘</kbd> <kbd>K</kbd>                                                       | Projects, files and commands  |
-| <kbd>⌃</kbd> <kbd>Tab</kbd>                                                     | Back to the previous project  |
+| <kbd>⌘</kbd> <kbd>,</kbd>                                                       | Settings                      |
 | <kbd>⌘</kbd> <kbd>B</kbd>                                                       | Show / hide the project list  |
 | <kbd>⌘</kbd> <kbd>E</kbd>                                                       | Show / hide the file panel    |
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd>                                          | Show only changed files       |
@@ -211,7 +216,7 @@ organized and how the processes talk to each other.
   letter spacing. Every color pair, including the 16 terminal colors, is
   checked against WCAG AA in the test suite, and every main screen passes
   axe-core's WCAG 2.1 AA rules in both themes at the smallest and largest text.
-- **Calm.** No transparency, no blur, a steady block cursor, and only short,
+- **Calm.** No transparency, no blur, a thin steady cursor, and only short,
   subtle motion, which turns off when macOS _Reduce motion_ is on.
 - **Secure by default.** Context isolation, a sandboxed renderer, a strict
   Content Security Policy and validated IPC.
