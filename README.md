@@ -61,14 +61,15 @@ editor and a view of the AI coding agents working in it.
   memory only and goes away with the tab.
 - 📁 **Projects.** Add a folder, give it a name and a color, and file it in a
   group. Each project keeps its own tabs, and its terminals start in its
-  folder. The home folder can leave the list too, and comes back when you open
-  it from <kbd>⌘</kbd> <kbd>K</kbd>.
+  folder. Drag the list's edge to make it wider. The home folder can leave the
+  list too, and comes back when you open it from <kbd>⌘</kbd> <kbd>K</kbd>.
 - ▶️ **A dev server per project.** The command comes from `package.json`
   (npm, pnpm, yarn or bun, by lockfile). Start, stop and restart it with a
   click or <kbd>⌘</kbd> <kbd>R</kbd>; stopping ends every process it started,
   so the port is free again. The address it prints shows up with an **Open**
   button, a green dot marks running servers in the list, and the **Server,
-  Terminal and Split** icons at the top show either one or both.
+  Terminal and Split** icons in the middle of the top bar show either one or
+  both. In Split, drag the line between them to share the height your way.
 - 🌳 **Files and git.** The project's files on the right, as git sees them
   (ignored files stay out), with guide lines and an icon per file type. Changed
   files get git's letter (**M**, **A**, **D**) and their **+added −removed**

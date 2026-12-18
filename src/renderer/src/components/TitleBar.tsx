@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { useMessages } from '@renderer/i18n/use-messages'
 import { FilesToggle } from './FilesToggle'
-import { Logo } from './Logo'
 import { NewProjectButton } from './NewProjectButton'
 import { SettingsButton } from './SettingsButton'
 import { SidebarToggle } from './SidebarToggle'
@@ -13,15 +12,13 @@ import styles from './TitleBar.module.css'
  * right side leaves room for the native window buttons.
  */
 export function TitleBar({
-  title,
   hasFiles,
   views,
   onAddProject,
   onOpenSettings
 }: {
-  title: string
   hasFiles: boolean
-  /** The view icons (Server, Terminal, Split, Agents) for the project on screen. */
+  /** The view icons (Server, Terminal, Split, Agents), centred, for the project on screen. */
   views?: ReactNode
   onAddProject: () => void
   onOpenSettings: () => void
@@ -35,12 +32,8 @@ export function TitleBar({
         <SidebarToggle />
         <NewProjectButton onAdd={onAddProject} />
       </div>
-      <div className={styles.title}>
-        <Logo size={20} />
-        <span>{title}</span>
-      </div>
+      <div className={styles.center}>{views}</div>
       <div className={styles.end}>
-        {views}
         <SettingsButton onOpen={onOpenSettings} />
         {hasFiles && <FilesToggle />}
       </div>

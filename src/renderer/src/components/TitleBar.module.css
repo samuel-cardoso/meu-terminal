@@ -32,19 +32,14 @@
   padding-right: 140px;
 }
 
-.title {
+.center {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-secondary);
+  justify-content: center;
 }
 
-.title span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.center > * {
+  app-region: no-drag;
 }
 
 .end {

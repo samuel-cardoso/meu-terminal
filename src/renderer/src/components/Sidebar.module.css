@@ -1,4 +1,5 @@
 .sidebar {
+  position: relative;
   width: 300px;
   flex: none;
   display: flex;

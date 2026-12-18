@@ -31,6 +31,12 @@ export const TERMINAL_FONT_SIZE = typography.terminalFontSize
 /** The file panel's width in px; drag its left edge to change it. */
 export const FILES_WIDTH = { min: 220, max: 900, default: 320 } as const
 
+/** The project list's width in px; drag its right edge to change it. */
+export const SIDEBAR_WIDTH = { min: 200, max: 600, default: 300 } as const
+
+/** In the split view, the server's share of the height; drag the line between them. */
+export const SPLIT_RATIO = { min: 0.15, max: 0.85, default: 0.5 } as const
+
 export interface Settings {
   version: typeof SETTINGS_VERSION
   theme: Theme
@@ -38,6 +44,10 @@ export interface Settings {
   terminalFontSize: number
   /** Whether the project list is showing (⌘B). */
   sidebarOpen: boolean
+  /** The project list's width in px. */
+  sidebarWidth: number
+  /** The server's share of the height in the split view, from 0 to 1. */
+  splitRatio: number
   /** Whether the file panel is showing (⌘E). */
   filesOpen: boolean
   /** The file panel's width in px. */
@@ -63,6 +73,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   theme: 'dark',
   terminalFontSize: TERMINAL_FONT_SIZE.default,
   sidebarOpen: true,
+  sidebarWidth: SIDEBAR_WIDTH.default,
+  splitRatio: SPLIT_RATIO.default,
   filesOpen: true,
   filesWidth: FILES_WIDTH.default,
   diffLayout: 'unified',
@@ -104,6 +116,24 @@ export function isFilesWidth(value: unknown): value is number {
   )
 }
 
+export function isSidebarWidth(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= SIDEBAR_WIDTH.min &&
+    value <= SIDEBAR_WIDTH.max
+  )
+}
+
+export function isSplitRatio(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= SPLIT_RATIO.min &&
+    value <= SPLIT_RATIO.max
+  )
+}
+
 export function clampTerminalFontSize(value: number): number {
   return Math.min(TERMINAL_FONT_SIZE.max, Math.max(TERMINAL_FONT_SIZE.min, Math.round(value)))
 }
@@ -117,6 +147,8 @@ const FIELDS: { readonly [K in Field]: (value: unknown) => value is Settings[K] 
   theme: isTheme,
   terminalFontSize: isTerminalFontSize,
   sidebarOpen: isBoolean,
+  sidebarWidth: isSidebarWidth,
+  splitRatio: isSplitRatio,
   filesOpen: isBoolean,
   filesWidth: isFilesWidth,
   diffLayout: isDiffLayout,

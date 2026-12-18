@@ -54,6 +54,19 @@ describe('parseSettings', () => {
     expect(parseSettingsPatch({ filesWidth: '600' })).toBeNull()
   })
 
+  it('keeps a project list width and a split share only inside their limits', () => {
+    expect(parseSettings({}).sidebarWidth).toBe(300)
+    expect(parseSettings({ sidebarWidth: 420 }).sidebarWidth).toBe(420)
+    expect(parseSettings({ sidebarWidth: 120 }).sidebarWidth).toBe(300)
+    expect(parseSettings({ sidebarWidth: 250.5 }).sidebarWidth).toBe(300)
+    expect(parseSettings({}).splitRatio).toBe(0.5)
+    expect(parseSettings({ splitRatio: 0.3 }).splitRatio).toBe(0.3)
+    expect(parseSettings({ splitRatio: 0.95 }).splitRatio).toBe(0.5)
+    expect(parseSettingsPatch({ splitRatio: 0.7 })).toEqual({ splitRatio: 0.7 })
+    expect(parseSettingsPatch({ splitRatio: Number.NaN })).toBeNull()
+    expect(parseSettingsPatch({ sidebarWidth: '400' })).toBeNull()
+  })
+
   it('starts with a thin bar cursor and JetBrains Mono', () => {
     const settings = parseSettings({})
     expect(settings.cursorStyle).toBe('bar')

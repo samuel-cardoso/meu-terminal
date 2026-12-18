@@ -1,4 +1,4 @@
-/* A thin strip over the panel's left border, easy to grab. */
+/* A thin strip over the panel's inner border, easy to grab. */
 .handle {
   position: absolute;
   top: 0;
@@ -29,4 +29,9 @@
 
 .handle:focus-visible::after {
   background: var(--color-focus-ring);
+}
+
+.handle[data-edge='right'] {
+  left: auto;
+  right: -5px;
 }

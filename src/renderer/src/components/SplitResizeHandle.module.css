@@ -1,0 +1,32 @@
+/* A thin strip over the line under the top pane, easy to grab. */
+.handle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  z-index: 3;
+  height: 11px;
+  cursor: row-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.handle::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 3px;
+  background: transparent;
+  transition: background-color var(--duration-fast) var(--easing);
+}
+
+.handle:hover::after,
+.handle:active::after {
+  background: var(--color-control-border);
+}
+
+.handle:focus-visible::after {
+  background: var(--color-focus-ring);
+}

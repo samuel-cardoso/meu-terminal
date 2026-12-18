@@ -3,13 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { SideResizeHandle } from './SideResizeHandle'
 
-function setup(width = 320) {
+function setup(width = 320, edge: 'left' | 'right' = 'left') {
   const onResize = vi.fn()
   const onCommit = vi.fn()
   const onReset = vi.fn()
   render(
     <SideResizeHandle
       label="File panel width"
+      edge={edge}
       width={width}
       min={220}
       max={() => 600}
@@ -62,5 +63,20 @@ describe('SideResizeHandle', () => {
     const { handle, onReset, user } = setup()
     await user.dblClick(handle)
     expect(onReset).toHaveBeenCalled()
+  })
+
+  it('on a panel on the left, widens when dragged right and with the right arrow', async () => {
+    const { handle, onResize, onCommit, user } = setup(320, 'right')
+    handle.setPointerCapture = vi.fn()
+    handle.hasPointerCapture = vi.fn(() => true)
+    handle.releasePointerCapture = vi.fn()
+    fireEvent.pointerDown(handle, { button: 0, clientX: 300, pointerId: 1 })
+    fireEvent.pointerMove(handle, { clientX: 380, pointerId: 1 })
+    expect(onResize).toHaveBeenLastCalledWith(400)
+    fireEvent.pointerUp(handle, { pointerId: 1 })
+    expect(onCommit).toHaveBeenLastCalledWith(400)
+    handle.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(onCommit).toHaveBeenLastCalledWith(344)
   })
 })
