@@ -842,6 +842,8 @@ test('suggests from history and edits the command line with the mouse in zsh', a
 })
 
 test('shows a pasted picture while the pointer rests on its [Image #N] tag', async () => {
+  // Resting the pointer row by row takes a while on a slow runner.
+  test.setTimeout(60_000)
   const app = await launch()
   const page = await app.firstWindow()
   await expect(page.getByRole('tab', { name: /sh/ })).toBeVisible({ timeout: 15_000 })
@@ -870,16 +872,21 @@ test('shows a pasted picture while the pointer rests on its [Image #N] tag', asy
   const preview = page.locator('img[alt="Pasted image 1"]')
   const screen = await page.locator('.xterm-screen').first().boundingBox()
   if (!screen) throw new Error('no terminal on screen')
-  // The tag is on the second row; rest the pointer along it until the picture shows.
+  // The tag is near the top: on the second row, or lower when a narrow
+  // terminal wraps the command. Rest the pointer along the top rows until the picture shows.
+  const right = Math.min(screen.width, 600)
+  const bottom = Math.min(screen.height, 200)
   await expect(async () => {
-    for (let y = 2; y < 80; y += 6) {
-      for (let x = 2; x < 200; x += 8) {
+    // Steps smaller than a row's height and half the tag's width, so every
+    // row is tried and the tag can't fall between two stops.
+    for (let y = 2; y < bottom; y += 8) {
+      for (let x = 2; x < right; x += 36) {
         await page.mouse.move(screen.x + x, screen.y + y)
         if (await preview.isVisible()) return
       }
     }
     throw new Error('no preview yet')
-  }).toPass({ timeout: 15_000 })
+  }).toPass({ timeout: 40_000 })
   await expect(preview).toHaveAttribute('src', /^data:image\/png;base64,/)
 
   await page.mouse.move(screen.x + 400, screen.y + 400)
@@ -935,5 +942,45 @@ test('drags the project list and the split line to new sizes and keeps them', as
   await expect(listHandle()).toHaveAttribute('aria-valuenow', '380', { timeout: 15_000 })
   await page.getByRole('button', { name: 'Split' }).click()
   await expect(split()).toHaveAttribute('aria-valuenow', '40')
+  await app.close()
+})
+
+test('shows the files of the folder a home-folder terminal goes into', async () => {
+  test.skip(process.platform === 'win32', 'Uses a POSIX shell')
+  const folder = join(home, 'code', 'aurora-api')
+  await mkdir(join(folder, 'src'), { recursive: true })
+  await writeFile(join(folder, 'README.md'), '# aurora-api\n')
+  await writeFile(join(folder, 'src', 'index.ts'), 'export const port = 4000\n')
+  execFileSync('git', ['init', '-q'], { cwd: folder })
+
+  const app = await launch()
+  const page = await app.firstWindow()
+  await expect(page.getByRole('tab', { name: /sh/ })).toHaveAttribute('aria-selected', 'true', {
+    timeout: 15_000
+  })
+  const panel = page.getByRole('complementary', { name: 'Project files' })
+  // In home itself, the panel says how to fill it.
+  await expect(panel.getByText(/Go into a folder with cd/)).toBeVisible()
+
+  await page.locator('.xterm-helper-textarea').first().focus()
+  await page.keyboard.type('cd code/aurora-api/src')
+  await page.keyboard.press('Enter')
+  // The whole repository shows, from its top folder, under its name.
+  await expect(panel.getByText('aurora-api', { exact: true })).toBeVisible()
+  const tree = panel.getByRole('tree', { name: 'File tree' })
+  await expect(tree.getByRole('treeitem', { name: /^README\.md/ })).toBeVisible()
+  await tree.getByRole('treeitem', { name: /^src/ }).click()
+  await tree.getByRole('treeitem', { name: /^index\.ts/ }).click()
+  await expect(page.getByRole('tab', { name: 'index.ts' })).toHaveAttribute('aria-selected', 'true')
+  await expect(
+    page.locator('.modified-in-monaco-diff-editor .view-lines:not(.line-delete)')
+  ).toContainText('export const port = 4000')
+
+  // Back home, the panel goes back to its note.
+  await page.getByRole('tab', { name: /sh/ }).click()
+  await page.locator('.xterm-helper-textarea:focus').waitFor()
+  await page.keyboard.type('cd')
+  await page.keyboard.press('Enter')
+  await expect(panel.getByText(/Go into a folder with cd/)).toBeVisible()
   await app.close()
 })

@@ -15,6 +15,16 @@ export interface FileChange {
   removed: number | null
 }
 
+/**
+ * A folder a home-folder shell is in, which the file panel then shows.
+ * Its id stands in for a project's id in the files API.
+ */
+export interface ShellFolder {
+  id: string
+  root: string
+  name: string
+}
+
 export interface FilesSnapshot {
   projectId: string
   /** Every file to show, sorted, deleted files included. */

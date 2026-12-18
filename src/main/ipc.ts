@@ -1,4 +1,4 @@
-import { readdir, readFile, stat } from 'node:fs/promises'
+import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import {
   BrowserWindow,
@@ -32,6 +32,7 @@ import type { PtyManager } from './pty-manager'
 import type { SessionStore } from './session-store'
 import type { SettingsStore } from './settings-store'
 import { processCwd } from './shell-cwd'
+import { folderForShell, ShellFolders } from './shell-folders'
 import type { UsageControls } from './usage/controls'
 import type { UpdateControls } from './update-controls'
 
@@ -203,13 +204,37 @@ export function registerIpcHandlers({
     await ptys.stop(event.sender.id, id)
   })
 
+  // Folders that home-folder shells were found in; the main process finds
+  // each one itself from the shell's process, never from a message.
+  const shellFolders = new ShellFolders()
+  // Shells report their folder with links resolved, so home is known both ways.
+  const homes = realpath(homeDir).then(
+    (real) => [homeDir, real],
+    () => [homeDir]
+  )
+
+  /** The folder behind a saved project's id or a shell folder's id. */
+  const rootOf = (projectId: unknown): string | undefined => {
+    if (!isProjectId(projectId)) return undefined
+    return projects.find(projectId)?.path ?? shellFolders.rootOf(projectId)
+  }
+
+  ipcMain.handle(IpcChannel.FilesShellFolder, async (event, ptyId: unknown) => {
+    assertTrustedSender(event)
+    if (!isPtyId(ptyId)) throw new Error('Invalid terminal id')
+    const pid = ptys.pidOf(event.sender.id, ptyId)
+    const cwd = pid === null ? null : await processCwd(pid)
+    const root = cwd === null ? null : await folderForShell(cwd, await homes)
+    return root === null ? null : shellFolders.add(root)
+  })
+
   // As with servers, the folder comes from the saved project, not the message.
   ipcMain.handle(IpcChannel.FilesOpen, async (event, projectId: unknown) => {
     assertTrustedSender(event)
-    const project = isProjectId(projectId) ? projects.find(projectId) : undefined
-    if (!project) throw new Error('Unknown project')
-    if (!(await isExistingFolder(project.path))) throw new Error('The project folder is missing')
-    return files.open(event.sender.id, project.id, project.path)
+    const root = rootOf(projectId)
+    if (root === undefined || !isProjectId(projectId)) throw new Error('Unknown project')
+    if (!(await isExistingFolder(root))) throw new Error('The project folder is missing')
+    return files.open(event.sender.id, projectId, root)
   })
 
   ipcMain.on(IpcChannel.FilesClose, (event, projectId: unknown) => {
@@ -217,12 +242,12 @@ export function registerIpcHandlers({
     files.close(event.sender.id, projectId)
   })
 
-  /** A saved project and a safe relative path in it, or an error. */
+  /** A saved project's or shell folder's folder and a safe relative path in it, or an error. */
   const projectFile = (projectId: unknown, path: unknown): { root: string; path: string } => {
-    const project = isProjectId(projectId) ? projects.find(projectId) : undefined
-    if (!project) throw new Error('Unknown project')
+    const root = rootOf(projectId)
+    if (root === undefined) throw new Error('Unknown project')
     if (!isProjectFilePath(path)) throw new Error('Invalid file path')
-    return { root: project.path, path }
+    return { root, path }
   }
 
   ipcMain.handle(IpcChannel.FilesRead, async (event, projectId: unknown, path: unknown) => {

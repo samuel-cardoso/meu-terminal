@@ -1,12 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installFakeApi } from '@renderer/test/fake-api'
 import type { UsageLinkResult, UsageSnapshot } from '@shared/usage'
 import { UsageChip } from './UsageChip'
 
 const HOUR = 3_600_000
-const now = Date.now()
+// A fixed morning, so "in 2 h" never crosses midnight into a date.
+const now = new Date(2026, 5, 10, 9, 0).getTime()
 
 const linked: UsageSnapshot = {
   claudeLinked: true,
@@ -44,7 +45,13 @@ function setup(snapshot: UsageSnapshot, prefer: 'claude' | 'codex' | null = null
 
 describe('UsageChip', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(now)
     installFakeApi()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('shows the model and both limits, colored by how much is used', () => {

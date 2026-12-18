@@ -22,6 +22,11 @@ export interface TerminalTab {
    * shell was in; null starts it in the project folder.
    */
   cwd: string | null
+  /**
+   * For file tabs in the home folder, the id of the shell folder the file
+   * is in (see `files.shellFolder`); a project's file tabs leave it out.
+   */
+  filesId?: string
 }
 
 /** A tab to bring back from a saved session. */
@@ -46,7 +51,7 @@ export interface TerminalsState {
    * Shows a file of the project on screen in a tab: the one it already has,
    * or a new one at the end.
    */
-  openFile: (path: string) => string
+  openFile: (path: string, filesId?: string) => string
   closeTab: (key: string) => void
   closeActive: () => void
   /** Closes every tab of a project, e.g. when it leaves the list. */
@@ -148,10 +153,14 @@ export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOption
         return key
       },
 
-      openFile(path) {
+      openFile(path, filesId) {
         const { projectId, tabs } = get()
         const open = tabs.find(
-          (tab) => tab.kind === 'file' && tab.projectId === projectId && tab.path === path
+          (tab) =>
+            tab.kind === 'file' &&
+            tab.projectId === projectId &&
+            tab.path === path &&
+            tab.filesId === filesId
         )
         if (open) {
           setActive(projectId, open.key)
@@ -161,7 +170,16 @@ export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOption
         set({
           tabs: [
             ...tabs,
-            { key, title: baseName(path), projectId, kind: 'file', path, ptyId: null, cwd: null }
+            {
+              key,
+              title: baseName(path),
+              projectId,
+              kind: 'file',
+              path,
+              ptyId: null,
+              cwd: null,
+              ...(filesId === undefined ? {} : { filesId })
+            }
           ]
         })
         setActive(projectId, key)

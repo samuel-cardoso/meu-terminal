@@ -24,7 +24,10 @@ const OVERSCAN = 12
 const FIRST_DRAW = 200
 
 interface FilesPanelProps {
-  projectId: string
+  /** Whose files to show; null in the home folder while its terminal is in no folder. */
+  projectId: string | null
+  /** In the home folder, the folder the terminal is in, shown above the search. */
+  folderName?: string | undefined
   store: FilesStoreHook
   fontSize: number
   /** Called when a file is chosen (click, Enter). */
@@ -42,7 +45,8 @@ interface FilesPanelProps {
  * Big repositories stay fast because only the rows on screen are drawn.
  */
 export function FilesPanel({
-  projectId,
+  projectId: shownId,
+  folderName,
   store,
   fontSize,
   onOpenFile,
@@ -59,6 +63,8 @@ export function FilesPanel({
   const setDragWidth = (next: number): void => {
     setDrag({ width: next, from: width })
   }
+  // With nothing to show, the panel keeps its place and says how to fill it.
+  const projectId = shownId ?? ''
   const snapshot = useStore(store, (state) => state.snapshots[projectId])
   const failed = useStore(store, (state) => state.failed[projectId] === true)
   const view = useStore(store, (state) => viewOfFiles(state, projectId))
@@ -102,47 +108,54 @@ export function FilesPanel({
           }}
         />
       )}
-      <div className={styles.header}>
-        <label className={styles.search}>
-          <span className="visually-hidden">{t.filesSearch}</span>
-          <input
-            type="search"
-            value={view.query}
-            placeholder={t.filesSearchPlaceholder}
-            spellCheck={false}
-            onChange={(event) => {
-              actions.setQuery(projectId, event.target.value)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && view.query !== '') {
-                event.stopPropagation()
-                actions.setQuery(projectId, '')
-              }
-            }}
-          />
-        </label>
-      </div>
+      {shownId === null ? (
+        <p className={styles.note}>{t.filesHomeHint}</p>
+      ) : (
+        <>
+          <div className={styles.header}>
+            {folderName && <p className={styles.folder}>{folderName}</p>}
+            <label className={styles.search}>
+              <span className="visually-hidden">{t.filesSearch}</span>
+              <input
+                type="search"
+                value={view.query}
+                placeholder={t.filesSearchPlaceholder}
+                spellCheck={false}
+                onChange={(event) => {
+                  actions.setQuery(projectId, event.target.value)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && view.query !== '') {
+                    event.stopPropagation()
+                    actions.setQuery(projectId, '')
+                  }
+                }}
+              />
+            </label>
+          </div>
 
-      <PanelNote snapshot={snapshot} failed={failed} rows={rows} view={view} />
+          <PanelNote snapshot={snapshot} failed={failed} rows={rows} view={view} />
 
-      {rows.length > 0 && (
-        <TreeList
-          key={projectId}
-          rows={rows}
-          rowHeight={rowHeight}
-          selected={view.selected}
-          changedBy={changedBy}
-          onToggle={(path) => {
-            actions.toggleFolder(projectId, path)
-          }}
-          onSetOpen={(path, open) => {
-            actions.setFolderOpen(projectId, path, open)
-          }}
-          onSelect={(path, open) => {
-            actions.select(projectId, path)
-            if (open) onOpenFile?.(path)
-          }}
-        />
+          {rows.length > 0 && (
+            <TreeList
+              key={projectId}
+              rows={rows}
+              rowHeight={rowHeight}
+              selected={view.selected}
+              changedBy={changedBy}
+              onToggle={(path) => {
+                actions.toggleFolder(projectId, path)
+              }}
+              onSetOpen={(path, open) => {
+                actions.setFolderOpen(projectId, path, open)
+              }}
+              onSelect={(path, open) => {
+                actions.select(projectId, path)
+                if (open) onOpenFile?.(path)
+              }}
+            />
+          )}
+        </>
       )}
     </aside>
   )

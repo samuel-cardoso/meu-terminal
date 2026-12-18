@@ -28,7 +28,9 @@ export interface SessionSources {
 export function captureSession(sources: SessionSources): Session {
   const projects: SessionProject[] = []
   for (const id of [null, ...sources.projectIds]) {
-    const tabs = tabsOf(sources.terminals, id)
+    // A home-folder file tab belongs to a folder found while the app runs,
+    // which a restart can't find again, so it isn't saved.
+    const tabs = tabsOf(sources.terminals, id).filter((tab) => tab.filesId === undefined)
     const view = id === null ? undefined : sources.servers.views[id]
     const filesView = id === null ? undefined : sources.files.views[id]
     if (tabs.length === 0 && view === undefined && filesView === undefined) continue

@@ -132,6 +132,20 @@ describe('terminals store', () => {
       expect(terminalsOf(store.getState(), 'p1')).toHaveLength(1)
     })
 
+    it('keeps home-folder files of different shell folders apart', () => {
+      const store = createTerminalsStore()
+      store.getState().showProject(null)
+      const first = store.getState().openFile('README.md', 'shell-1')
+      const second = store.getState().openFile('README.md', 'shell-2')
+      expect(second).not.toBe(first)
+      expect(store.getState().openFile('README.md', 'shell-1')).toBe(first)
+      expect(tabsOf(store.getState(), null).map((tab) => tab.filesId)).toEqual([
+        undefined,
+        'shell-1',
+        'shell-2'
+      ])
+    })
+
     it('keeps the same path in another project apart', () => {
       const store = createTerminalsStore()
       store.getState().showProject('p1')
