@@ -257,8 +257,12 @@ export const typography = {
   /** Never thinner than medium. */
   fontWeight: { regular: 500, semibold: 600, bold: 700 },
   lineHeight: 1.6,
-  /** Line height of the terminal and the editor for each Settings choice; normal is the prototype's. */
-  lineSpacing: { compact: 1.3, normal: 1.6, relaxed: 1.9 },
+  /**
+   * Line height of the terminal and the editor for each Settings choice.
+   * Kept low by default: pictures drawn with block characters, like Claude
+   * Code's logo, stretch in tall rows. Roomy is the prototype's 1.6.
+   */
+  lineSpacing: { compact: 1.15, normal: 1.35, relaxed: 1.6 },
   /** A little room between letters in the terminal, as a share of the font size. */
   terminalLetterSpacingEm: 0.03,
   letterSpacing: '0.02em',
