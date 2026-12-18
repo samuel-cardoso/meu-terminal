@@ -572,7 +572,9 @@ test('saves the session and opens with it after a restart', async () => {
   // Commands show their shortcut and run from the palette too.
   await menu('palette.open')
   await palette.getByRole('combobox').fill('>save')
-  await expect(palette.getByRole('option', { name: /^Save session/ })).toContainText('Ctrl+Alt+S')
+  await expect(palette.getByRole('option', { name: /^Save session/ })).toContainText(
+    process.platform === 'darwin' ? '⌥⌘S' : 'Ctrl+Alt+S'
+  )
   await page.keyboard.press('Enter')
   await expect(session()).toHaveText(/^✓ Saved at /)
 

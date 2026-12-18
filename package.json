@@ -24,6 +24,7 @@
     "test:watch": "vitest",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
     "prepare": "husky",
+    "postinstall": "node scripts/fix-node-pty.mjs",
     "test:e2e": "playwright test",
     "screenshots": "npm run build && node scripts/readme-screenshots.mjs",
     "typecheck:e2e": "tsc --noEmit -p tsconfig.e2e.json"
