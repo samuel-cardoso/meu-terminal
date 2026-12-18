@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'r
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import type { AgentInfo } from '@shared/agents'
+import { APP_COMMANDS, COMMAND_KEYS, shortcutLabel, type AppCommand } from '@shared/commands'
 import type { PickedFolder } from '@shared/ipc'
 import { projectColors } from '@shared/theme/tokens'
 import { displayPath } from '@shared/projects'
+import { EMPTY_SAVED_SESSION, type SavedSession } from '@shared/session'
 import { AgentsView } from './agents/AgentsView'
 import { agentRows, changedByAgents, waitingByProject, type AgentRow } from './agents/rows'
 import { flushAll } from './code/file-session'
@@ -12,8 +14,9 @@ import { CodeTab } from './components/CodeTab'
 import { EmptyProject } from './components/EmptyProject'
 import { FilesPanel } from './components/FilesPanel'
 import { ProjectDialog, type ProjectDialogResult } from './components/ProjectDialog'
-import { QuickSwitcher } from './components/QuickSwitcher'
+import { CommandPalette } from './components/CommandPalette'
 import { ServerPane } from './components/ServerPane'
+import { SessionBox } from './components/SessionBox'
 import { Sidebar } from './components/Sidebar'
 import { StatusBar } from './components/StatusBar'
 import { TabBar } from './components/TabBar'
@@ -26,15 +29,47 @@ import { createFilesStore, viewOfFiles } from './state/files'
 import { suggestColor, toSaved } from './state/projects'
 import { useProjectsStore } from './state/projects-context'
 import { createServersStore, isServerUp, restartServer, stopServer, viewOf } from './state/servers'
+import { applySession } from './state/session'
 import { useSettingsStore } from './state/settings-context'
 import { activeKeyOf, createTerminalsStore, tabsOf, terminalsOf } from './state/terminals'
 import { TerminalView } from './terminal/TerminalView'
-import { useAppCommands } from './terminal/use-app-commands'
+import { runAppCommand, useAppCommands, type CommandContext } from './terminal/use-app-commands'
+import { useSession } from './state/use-session'
 import styles from './App.module.css'
 
 type DialogState = { mode: 'add'; folder: PickedFolder } | { mode: 'edit'; projectId: string }
 
-export function App() {
+interface AppProps {
+  /** The session saved last time; opened at once when "Open like this" is on. */
+  savedSession?: SavedSession
+}
+
+/** Tab numbers 2 to 8 crowd the palette; ⌘1 and ⌘9 stand for them. */
+const PALETTE_SKIPS = new Set<AppCommand>([
+  'palette.open',
+  'tabs.select.2',
+  'tabs.select.3',
+  'tabs.select.4',
+  'tabs.select.5',
+  'tabs.select.6',
+  'tabs.select.7',
+  'tabs.select.8'
+])
+
+/** Commands that act on a project, which the home folder isn't. */
+const PROJECT_ONLY = new Set<AppCommand>([
+  'server.startStop',
+  'server.restart',
+  'server.open',
+  'view.server',
+  'view.terminal',
+  'view.split',
+  'view.agents',
+  'files.toggle',
+  'files.toggleChanged'
+])
+
+export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
   const t = useMessages()
   const settings = useSettingsStore()
   const projects = useProjectsStore()
@@ -46,7 +81,35 @@ export function App() {
   const groups = useStore(projects, (state) => state.groups)
   const activeId = useStore(projects, (state) => state.activeId)
   const homeDir = useStore(projects, (state) => state.homeDir)
-  const [terminals] = useState(() => createTerminalsStore())
+  // The stores start with the saved session when "Open like this" is on.
+  const [stores] = useState(() => {
+    const created = {
+      terminals: createTerminalsStore(),
+      servers: createServersStore(),
+      files: createFilesStore(),
+      code: createCodeStore()
+    }
+    const session = savedSession.restore ? savedSession.session : null
+    if (session) {
+      const { projects: list, activeId: shown } = projects.getState()
+      applySession(
+        session,
+        {
+          terminals: created.terminals.getState(),
+          servers: created.servers.getState(),
+          files: created.files.getState(),
+          code: created.code.getState()
+        },
+        list.map((project) => project.id)
+      )
+      // A project saved with every tab closed opens empty, as it was.
+      if (!session.projects.some((project) => project.id === shown)) {
+        created.terminals.getState().restore(shown, [], -1)
+      }
+    }
+    return created
+  })
+  const { terminals, servers, files, code } = stores
   const tabs = useStore(terminals, (state) => state.tabs)
   const shownProject = useStore(terminals, (state) => state.projectId)
   const activeKey = useStore(terminals, activeKeyOf)
@@ -54,7 +117,6 @@ export function App() {
     terminals,
     useShallow((state) => tabsOf(state, state.projectId))
   )
-  const [servers] = useState(() => createServersStore())
   const serverMap = useStore(servers, (state) => state.servers)
   const projectView = useStore(servers, (state) => viewOf(state, activeId))
   // A group's team of agents, opened from the sidebar, covers the project's view.
@@ -84,15 +146,16 @@ export function App() {
       ),
     [serverMap]
   )
-  const [files] = useState(() => createFilesStore())
-  const [code] = useState(() => createCodeStore())
   const diffLayout = useStore(settings, (state) => state.settings.diffLayout)
   const activeTab = shownTabs.find((tab) => tab.key === activeKey)
   const activeCode = useStore(code, (state) =>
     activeTab?.kind === 'file' ? viewOfCode(state, activeTab.key) : null
   )
   const [dialog, setDialog] = useState<DialogState | null>(null)
-  const [switcherOpen, setSwitcherOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const session = useSession({ terminals, servers, files, code, settings, projects }, savedSession)
+  const isMac = window.meuTerminal.platform === 'darwin'
+  const saveShortcut = shortcutLabel(COMMAND_KEYS['session.save'] ?? '', isMac)
   const { setTitle, closeTab } = terminals.getState()
 
   const active = projectList.find((project) => project.id === activeId) ?? null
@@ -202,7 +265,8 @@ export function App() {
     [agentList, active]
   )
 
-  useAppCommands({
+  const { save: saveSession } = session
+  const commandContext: CommandContext = {
     terminals,
     settings,
     projects,
@@ -211,10 +275,35 @@ export function App() {
     code,
     startServer,
     addProject,
-    openQuickSwitcher: () => {
-      setSwitcherOpen(true)
+    openPalette: () => {
+      setPaletteOpen(true)
+    },
+    saveSession: () => {
+      void saveSession()
     }
-  })
+  }
+  useAppCommands(commandContext)
+
+  /** Opens a file of the project on screen in a tab, from the panel or ⌘K. */
+  const openProjectFile = (projectId: string, path: string): void => {
+    const key = terminals.getState().openFile(path)
+    // From the changed files, show what changed.
+    if (viewOfFiles(files.getState(), projectId).mode === 'changed') {
+      code.getState().setMode(key, 'changes')
+    }
+    if (view === 'server' || view === 'agents') {
+      servers.getState().setView(projectId, 'terminal')
+    }
+    setTeamGroup(null)
+  }
+
+  const paletteCommands = APP_COMMANDS.filter(
+    (command) =>
+      !PALETTE_SKIPS.has(command) &&
+      (active !== null || !PROJECT_ONLY.has(command)) &&
+      (command !== 'code.toggleChanges' || activeTab?.kind === 'file') &&
+      (command !== 'server.open' || (active !== null && Boolean(serverMap[active.id]?.url)))
+  )
 
   const resolveGroup = (result: ProjectDialogResult): string | null =>
     result.newGroupName ? projects.getState().addGroup(result.newGroupName) : result.groupId
@@ -269,6 +358,20 @@ export function App() {
             onOpenTeam={(groupId) => {
               setTeamGroup((current) => (current === groupId ? null : groupId))
             }}
+            footer={
+              <SessionBox
+                status={session.status}
+                savedAt={session.savedAt}
+                restore={session.restore}
+                shortcut={saveShortcut}
+                onSave={() => {
+                  void saveSession()
+                }}
+                onRestoreChange={(restore) => {
+                  void session.setRestore(restore)
+                }}
+              />
+            }
           />
         )}
         <div className={styles.workspace}>
@@ -412,7 +515,7 @@ export function App() {
                       active={shown}
                       theme={theme}
                       fontSize={fontSize}
-                      cwd={project?.path}
+                      cwd={tab.cwd ?? project?.path}
                       cursorColor={project ? projectColors[project.color][theme] : undefined}
                       onTitleChange={setTitle}
                       onExit={closeTab}
@@ -440,15 +543,7 @@ export function App() {
             fontSize={fontSize}
             changedBy={changedBy}
             onOpenFile={(path) => {
-              const key = terminals.getState().openFile(path)
-              // From the changed files, show what changed.
-              if (viewOfFiles(files.getState(), active.id).mode === 'changed') {
-                code.getState().setMode(key, 'changes')
-              }
-              if (view === 'server' || view === 'agents') {
-                servers.getState().setView(active.id, 'terminal')
-              }
-              setTeamGroup(null)
+              openProjectFile(active.id, path)
             }}
           />
         )}
@@ -495,18 +590,29 @@ export function App() {
           }}
         />
       )}
-      {switcherOpen && (
-        <QuickSwitcher
+      {paletteOpen && (
+        <CommandPalette
           projects={projectList}
           groups={groups}
           homeDir={homeDir}
-          activeId={activeId}
-          onPick={(projectId) => {
+          active={active}
+          files={activeFiles?.files ?? []}
+          commands={paletteCommands}
+          isMac={isMac}
+          onPickProject={(projectId) => {
             projects.getState().select(projectId)
-            setSwitcherOpen(false)
+            setPaletteOpen(false)
+          }}
+          onOpenFile={(path) => {
+            setPaletteOpen(false)
+            if (active) openProjectFile(active.id, path)
+          }}
+          onRunCommand={(command) => {
+            setPaletteOpen(false)
+            runAppCommand(command, commandContext)
           }}
           onClose={() => {
-            setSwitcherOpen(false)
+            setPaletteOpen(false)
           }}
         />
       )}

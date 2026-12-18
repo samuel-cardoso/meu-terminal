@@ -22,7 +22,8 @@ function context(settings: Partial<Settings> = {}): CommandContext {
     code: createCodeStore(),
     startServer: vi.fn(),
     addProject: vi.fn(),
-    openQuickSwitcher: vi.fn()
+    openPalette: vi.fn(),
+    saveSession: vi.fn()
   }
 }
 
@@ -67,9 +68,11 @@ describe('runAppCommand', () => {
   it('hands project commands to the app', () => {
     const ctx = context()
     runAppCommand('projects.add', ctx)
-    runAppCommand('projects.quickOpen', ctx)
+    runAppCommand('palette.open', ctx)
+    runAppCommand('session.save', ctx)
     expect(ctx.addProject).toHaveBeenCalledOnce()
-    expect(ctx.openQuickSwitcher).toHaveBeenCalledOnce()
+    expect(ctx.openPalette).toHaveBeenCalledOnce()
+    expect(ctx.saveSession).toHaveBeenCalledOnce()
   })
 
   it('goes back to the previous project with ⌃Tab', () => {

@@ -24,8 +24,10 @@ export interface CommandContext {
   startServer: (projectId: string, command: string) => void
   /** ⌘O: pick a folder and add it as a project. */
   addProject: () => void
-  /** ⌘K: the project switcher. */
-  openQuickSwitcher: () => void
+  /** ⌘K: the palette of projects, files and commands. */
+  openPalette: () => void
+  /** ⌥⌘S: keep the tabs, views and open folders for the next launch. */
+  saveSession: () => void
 }
 
 /** Runs a menu command (or its shortcut) against the app's state. */
@@ -91,8 +93,11 @@ export function runAppCommand(command: AppCommand, context: CommandContext): voi
     case 'projects.add':
       context.addProject()
       break
-    case 'projects.quickOpen':
-      context.openQuickSwitcher()
+    case 'palette.open':
+      context.openPalette()
+      break
+    case 'session.save':
+      context.saveSession()
       break
     case 'projects.previous':
       context.projects.getState().back()

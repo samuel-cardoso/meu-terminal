@@ -519,3 +519,97 @@ test('shows an agent at work and answers its question without leaving the view',
   await expect(view).toBeVisible()
   await app.close()
 })
+
+test('saves the session and opens with it after a restart', async () => {
+  test.skip(process.platform === 'win32', 'Uses a POSIX shell')
+  const folder = join(home, 'code', 'nebula-web')
+  await mkdir(join(folder, 'src', 'pages'), { recursive: true })
+  await writeFile(join(folder, 'README.md'), '# nebula-web\n')
+  await writeFile(join(folder, 'src', 'index.ts'), 'export const start = () => 1\n')
+  await writeFile(join(folder, 'src', 'pages', 'home.ts'), 'export {}\n')
+  await writeFile(
+    join(userData, 'projects.json'),
+    JSON.stringify({
+      version: 1,
+      projects: [
+        { id: 'p-nebula', name: 'nebula-web', path: folder, color: 'purple', groupId: null }
+      ],
+      groups: [],
+      activeProjectId: 'p-nebula'
+    })
+  )
+  let app = await launch()
+  const menu = (id: string) =>
+    app.evaluate(({ Menu }, command) => {
+      Menu.getApplicationMenu()?.getMenuItemById(command)?.click()
+    }, id)
+  let page = await app.firstWindow()
+  const session = () =>
+    page
+      .getByRole('navigation', { name: 'Projects' })
+      .getByRole('region', { name: 'Session' })
+      .getByRole('status')
+  await expect(session()).toHaveText('Not saved yet')
+
+  // A second shell that moves into src, an open folder, the split view and a
+  // file opened from ⌘K.
+  await expect(page.getByRole('tab')).toHaveCount(1)
+  await menu('tabs.new')
+  await expect(page.getByRole('tab')).toHaveCount(2)
+  await page.locator('.xterm-helper-textarea:focus').waitFor()
+  await page.keyboard.type('cd src')
+  await page.keyboard.press('Enter')
+  const tree = page.getByRole('tree', { name: 'File tree' })
+  await tree.getByRole('treeitem', { name: 'src' }).click()
+  await expect(tree.getByRole('treeitem', { name: 'pages' })).toBeVisible()
+  await menu('view.split')
+  await menu('palette.open')
+  const palette = page.getByRole('dialog', { name: 'Commands and projects' })
+  await palette.getByRole('combobox').fill('index')
+  await expect(palette.getByRole('option', { name: /^index\.ts/ })).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('tab', { name: 'index.ts' })).toHaveAttribute('aria-selected', 'true')
+  // Commands show their shortcut and run from the palette too.
+  await menu('palette.open')
+  await palette.getByRole('combobox').fill('>save')
+  await expect(palette.getByRole('option', { name: /^Save session/ })).toContainText('Ctrl+Alt+S')
+  await page.keyboard.press('Enter')
+  await expect(session()).toHaveText(/^✓ Saved at /)
+
+  // Something new since the save shows, then saving again clears it.
+  await menu('files.toggleChanged')
+  await expect(session()).toHaveText(/^● Changed since /)
+  await menu('files.toggleChanged')
+  await menu('session.save')
+  await expect(session()).toHaveText(/^✓ Saved at /)
+  await app.close()
+
+  app = await launch()
+  page = await app.firstWindow()
+  await expect(page.getByRole('tab')).toHaveCount(3)
+  await expect(page.getByRole('tab', { name: 'index.ts' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('button', { name: /^Split/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(
+    page.getByRole('tree', { name: 'File tree' }).getByRole('treeitem', { name: 'pages' })
+  ).toBeVisible()
+  // Nothing changed on the way back.
+  await expect(session()).toHaveText(/^✓ Saved at /)
+
+  // The second shell opened in the folder it was in.
+  await page.getByRole('tab').nth(1).click()
+  await page.locator('.xterm-helper-textarea:focus').waitFor()
+  await page.keyboard.type('pwd > where.txt')
+  await page.keyboard.press('Enter')
+  await expect
+    .poll(() => readFile(join(folder, 'src', 'where.txt'), 'utf8').catch(() => ''))
+    .toBe(`${join(folder, 'src')}\n`)
+
+  // With "Open like this" off, the next launch starts fresh.
+  await page.getByRole('checkbox', { name: 'Open like this' }).uncheck()
+  await app.close()
+  app = await launch()
+  page = await app.firstWindow()
+  await expect(page.getByRole('tab')).toHaveCount(1)
+  await expect(page.getByRole('checkbox', { name: 'Open like this' })).not.toBeChecked()
+  await app.close()
+})

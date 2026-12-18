@@ -1,5 +1,5 @@
 import { app, Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
-import type { AppCommand } from '@shared/commands'
+import { COMMAND_KEYS, platformAccelerator, type AppCommand } from '@shared/commands'
 
 /** Words in the menu. The menu follows the system language, like the page. */
 const LABELS = {
@@ -17,7 +17,8 @@ const LABELS = {
     previousTab: 'Show Previous Tab',
     tab: (n: number) => `Tab ${String(n)}`,
     addProject: 'Add Project…',
-    goToProject: 'Go to Project…',
+    commandPalette: 'Commands and Projects…',
+    saveSession: 'Save Session',
     previousProject: 'Back to Previous Project',
     toggleSidebar: 'Show/Hide Projects',
     server: 'Server',
@@ -46,7 +47,8 @@ const LABELS = {
     previousTab: 'Aba anterior',
     tab: (n: number) => `Aba ${String(n)}`,
     addProject: 'Adicionar projeto…',
-    goToProject: 'Ir para projeto…',
+    commandPalette: 'Comandos e projetos…',
+    saveSession: 'Salvar sessão',
     previousProject: 'Voltar ao projeto anterior',
     toggleSidebar: 'Mostrar/ocultar projetos',
     server: 'Servidor',
@@ -73,25 +75,15 @@ export function buildMenuTemplate(
 ): MenuItemConstructorOptions[] {
   const t = LABELS[options.locale]
   const isMac = options.platform === 'darwin'
-  /**
-   * Off the Mac, Ctrl plus a letter belongs to the shell (Ctrl+R searches
-   * history, Ctrl+D ends input, Ctrl+W deletes a word), so letter shortcuts
-   * add Shift there, as other Linux and Windows terminals do.
-   */
-  const keys = (accelerator: string): string => {
-    if (isMac || !/^CmdOrCtrl\+(Shift\+)?[A-Z]$/.test(accelerator)) return accelerator
-    return accelerator.includes('Shift+')
-      ? accelerator.replace('CmdOrCtrl+Shift+', 'Ctrl+Alt+Shift+')
-      : accelerator.replace('CmdOrCtrl+', 'Ctrl+Shift+')
-  }
+  const keys = (accelerator: string): string => platformAccelerator(accelerator, isMac)
   const item = (
     label: string,
     command: AppCommand,
-    accelerator: string
+    accelerator = COMMAND_KEYS[command]
   ): MenuItemConstructorOptions => ({
     id: command,
     label,
-    accelerator: keys(accelerator),
+    ...(accelerator === undefined ? {} : { accelerator: keys(accelerator) }),
     click: () => {
       send(command)
     }
@@ -99,7 +91,7 @@ export function buildMenuTemplate(
 
   const tabItems: MenuItemConstructorOptions[] = Array.from({ length: 9 }, (_, index) => {
     const n = index + 1
-    return item(t.tab(n), `tabs.select.${String(n)}` as AppCommand, `CmdOrCtrl+${String(n)}`)
+    return item(t.tab(n), `tabs.select.${String(n)}` as AppCommand)
   })
 
   const template: MenuItemConstructorOptions[] = []
@@ -108,11 +100,12 @@ export function buildMenuTemplate(
     {
       label: t.shell,
       submenu: [
-        item(t.newTab, 'tabs.new', 'CmdOrCtrl+T'),
-        item(t.closeTab, 'tabs.close', 'CmdOrCtrl+W'),
+        item(t.newTab, 'tabs.new'),
+        item(t.closeTab, 'tabs.close'),
         { type: 'separator' },
-        item(t.addProject, 'projects.add', 'CmdOrCtrl+O'),
-        item(t.goToProject, 'projects.quickOpen', 'CmdOrCtrl+K'),
+        item(t.addProject, 'projects.add'),
+        item(t.commandPalette, 'palette.open'),
+        item(t.saveSession, 'session.save'),
         ...(isMac ? [] : [{ type: 'separator' } as const, { role: 'quit' } as const])
       ]
     },
@@ -120,30 +113,30 @@ export function buildMenuTemplate(
     {
       label: t.server,
       submenu: [
-        item(t.startStopServer, 'server.startStop', 'CmdOrCtrl+Shift+R'),
-        item(t.restartServer, 'server.restart', 'CmdOrCtrl+R'),
-        item(t.openServer, 'server.open', 'CmdOrCtrl+Shift+O')
+        item(t.startStopServer, 'server.startStop'),
+        item(t.restartServer, 'server.restart'),
+        item(t.openServer, 'server.open')
       ]
     },
     {
       label: t.view,
       submenu: [
-        item(t.biggerText, 'font.increase', 'CmdOrCtrl+='),
+        item(t.biggerText, 'font.increase'),
         // Hidden twin so Cmd/Ctrl with the plus key also works.
         { ...item(t.biggerText, 'font.increase', 'CmdOrCtrl+Plus'), visible: false },
-        item(t.smallerText, 'font.decrease', 'CmdOrCtrl+-'),
-        item(t.actualSize, 'font.reset', 'CmdOrCtrl+0'),
+        item(t.smallerText, 'font.decrease'),
+        item(t.actualSize, 'font.reset'),
         { type: 'separator' },
-        item(t.toggleTheme, 'theme.toggle', 'CmdOrCtrl+Shift+L'),
-        item(t.toggleSidebar, 'sidebar.toggle', 'CmdOrCtrl+B'),
-        item(t.toggleFiles, 'files.toggle', 'CmdOrCtrl+E'),
-        item(t.toggleChanged, 'files.toggleChanged', 'CmdOrCtrl+Shift+E'),
-        item(t.toggleChanges, 'code.toggleChanges', 'CmdOrCtrl+Shift+D'),
+        item(t.toggleTheme, 'theme.toggle'),
+        item(t.toggleSidebar, 'sidebar.toggle'),
+        item(t.toggleFiles, 'files.toggle'),
+        item(t.toggleChanged, 'files.toggleChanged'),
+        item(t.toggleChanges, 'code.toggleChanges'),
         { type: 'separator' },
-        item(t.showServer, 'view.server', 'CmdOrCtrl+Alt+1'),
-        item(t.showTerminal, 'view.terminal', 'CmdOrCtrl+Alt+2'),
-        item(t.showSplit, 'view.split', 'CmdOrCtrl+D'),
-        item(t.showAgents, 'view.agents', 'CmdOrCtrl+Alt+3'),
+        item(t.showServer, 'view.server'),
+        item(t.showTerminal, 'view.terminal'),
+        item(t.showSplit, 'view.split'),
+        item(t.showAgents, 'view.agents'),
         { type: 'separator' },
         { role: 'togglefullscreen' },
         ...(options.isDev
@@ -162,9 +155,9 @@ export function buildMenuTemplate(
         { role: 'minimize' },
         { role: 'zoom' },
         { type: 'separator' },
-        item(t.nextTab, 'tabs.next', 'CmdOrCtrl+Shift+]'),
-        item(t.previousTab, 'tabs.previous', 'CmdOrCtrl+Shift+['),
-        item(t.previousProject, 'projects.previous', 'Ctrl+Tab'),
+        item(t.nextTab, 'tabs.next'),
+        item(t.previousTab, 'tabs.previous'),
+        item(t.previousProject, 'projects.previous'),
         { type: 'separator' },
         ...tabItems,
         ...(isMac ? [{ type: 'separator' } as const, { role: 'front' } as const] : [])

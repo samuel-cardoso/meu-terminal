@@ -2,6 +2,7 @@ import '@fontsource-variable/jetbrains-mono/wght.css'
 import './styles/global.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { EMPTY_SAVED_SESSION } from '@shared/session'
 import { App } from './App'
 import { getMessages } from './i18n/messages'
 import { autoSaveProjects, createProjectsStore } from './state/projects'
@@ -18,17 +19,38 @@ async function bootstrap(): Promise<void> {
   try {
     // Load settings before the first paint so the saved theme shows at once.
     const api = window.meuTerminal
-    const [settings, saved] = await Promise.all([api.settings.get(), api.projects.get()])
+    const [loaded, saved, session] = await Promise.all([
+      api.settings.get(),
+      api.projects.get(),
+      api.session.get().catch(() => EMPTY_SAVED_SESSION)
+    ])
+    // "Open like this": the saved session's panels and project come back too.
+    const opening = session.restore ? session.session : null
+    const settings = opening
+      ? await api.settings
+          .update({ sidebarOpen: opening.panels.sidebar, filesOpen: opening.panels.files })
+          .catch(() => loaded)
+      : loaded
     applyTheme(settings.theme)
     const store = createSettingsStore(settings)
-    const projects = createProjectsStore(saved.state, saved.homeDir)
+    const state = opening
+      ? {
+          ...saved.state,
+          activeProjectId: saved.state.projects.some(
+            (project) => project.id === opening.activeProjectId
+          )
+            ? opening.activeProjectId
+            : null
+        }
+      : saved.state
+    const projects = createProjectsStore(state, saved.homeDir)
     autoSaveProjects(projects, (state) => api.projects.save(state))
 
     createRoot(root).render(
       <StrictMode>
         <SettingsProvider store={store}>
           <ProjectsContext value={projects}>
-            <App />
+            <App savedSession={session} />
           </ProjectsContext>
         </SettingsProvider>
       </StrictMode>
