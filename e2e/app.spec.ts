@@ -337,3 +337,80 @@ test('shows the files and keeps git changes current as files change', async () =
   await expect(panel).toBeVisible()
   await app.close()
 })
+
+test('opens a file in a code tab, saves edits on its own and follows the disk', async () => {
+  const folder = join(home, 'code', 'aurora-api')
+  await mkdir(join(folder, 'src'), { recursive: true })
+  const git = (...args: string[]): void => {
+    execFileSync('git', args, { cwd: folder, env: { ...process.env, LC_ALL: 'C' } })
+  }
+  git('init', '-q', '-b', 'main')
+  git('config', 'user.email', 'dev@example.com')
+  git('config', 'user.name', 'Example Dev')
+  git('config', 'commit.gpgsign', 'false')
+  const file = join(folder, 'src', 'answer.ts')
+  await writeFile(file, 'export const answer = 41\n')
+  git('add', '.')
+  git('commit', '-q', '-m', 'init')
+  await writeFile(
+    join(userData, 'projects.json'),
+    JSON.stringify({
+      version: 1,
+      projects: [
+        { id: 'p-aurora', name: 'aurora-api', path: folder, color: 'blue', groupId: null }
+      ],
+      groups: [],
+      activeProjectId: 'p-aurora'
+    })
+  )
+  const menu = (id: string) =>
+    app.evaluate(({ Menu }, command) => {
+      Menu.getApplicationMenu()?.getMenuItemById(command)?.click()
+    }, id)
+
+  const app = await launch()
+  const page = await app.firstWindow()
+  const tree = page.getByRole('tree', { name: 'File tree' })
+  await tree.getByRole('treeitem', { name: 'src' }).click()
+  await tree.getByRole('treeitem', { name: 'answer.ts' }).click()
+
+  await expect(page.getByRole('tab', { name: 'answer.ts' })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
+  const lines = page.locator('.monaco-editor .view-lines').first()
+  await expect(lines).toContainText('export const answer = 41', { timeout: 15_000 })
+
+  // Typing saves on its own, a moment after the last key.
+  await lines.click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type('export const next = 42')
+  await expect
+    .poll(() => readFile(file, 'utf8'), { timeout: 10_000 })
+    .toBe('export const answer = 41\nexport const next = 42')
+  const status = page.getByRole('contentinfo', { name: 'Status' })
+  await expect(status).toContainText('Saved automatically')
+  await expect(status).toContainText('Ln 2, Col 23')
+
+  // The file now differs from the last commit, so its changes can be shown.
+  await expect(page.getByRole('group', { name: 'Code or changes' })).toBeVisible({
+    timeout: 10_000
+  })
+  await menu('code.toggleChanges')
+  await expect(page.locator('.monaco-diff-editor')).toBeVisible()
+  await page.getByRole('button', { name: 'Side by side' }).click()
+  await page.getByRole('button', { name: 'Code', exact: true }).click()
+  await expect(page.locator('.monaco-diff-editor')).toBeHidden()
+
+  // Another program changes the file: once typing has stopped, the tab follows.
+  await page.waitForTimeout(2_500)
+  await writeFile(file, 'export const answer = 43\n')
+  await expect(lines).toContainText('export const answer = 43', { timeout: 10_000 })
+
+  // Text typed just before quitting still reaches the disk.
+  await lines.click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type('// last words')
+  await app.close()
+  expect(await readFile(file, 'utf8')).toBe('export const answer = 43\n// last words')
+})
