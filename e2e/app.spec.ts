@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { connect } from 'node:net'
-import { chmod, mkdir, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
@@ -480,7 +480,8 @@ test('shows an agent at work and answers its question without leaving the view',
 
   const app = await launch()
   const page = await app.firstWindow()
-  await page.locator('.xterm-helper-textarea:focus').waitFor()
+  // A window opened in the background (as on CI's macOS) may not hold focus yet.
+  await page.locator('.xterm-helper-textarea').first().focus()
   // A login shell may set its own PATH, so call it by its full path.
   await page.keyboard.type('"$HOME/bin/claude"')
   await page.keyboard.press('Enter')
@@ -602,9 +603,15 @@ test('saves the session and opens with it after a restart', async () => {
   await page.locator('.xterm-helper-textarea:focus').waitFor()
   await page.keyboard.type('pwd > where.txt')
   await page.keyboard.press('Enter')
+  // macOS keeps temporary folders behind a link (/var is /private/var), so
+  // compare the real paths.
+  const expected = await realpath(join(folder, 'src'))
   await expect
-    .poll(() => readFile(join(folder, 'src', 'where.txt'), 'utf8').catch(() => ''))
-    .toBe(`${join(folder, 'src')}\n`)
+    .poll(async () => {
+      const text = await readFile(join(folder, 'src', 'where.txt'), 'utf8').catch(() => '')
+      return text === '' ? '' : realpath(text.trim()).catch(() => text)
+    })
+    .toBe(expected)
 
   // With "Open like this" off, the next launch starts fresh.
   await page.getByRole('checkbox', { name: 'Open like this' }).uncheck()
