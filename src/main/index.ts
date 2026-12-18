@@ -25,7 +25,13 @@ import { isZsh, writeZshIntegration, zshIntegrationEnv } from './shell-integrati
 import { checkFromMenu } from './update-dialogs'
 import { updateControls } from './update-controls'
 import { electronUpdaterDeps } from './update-deps'
-import { appBundleOf, applyStagedBundle, cleanUpAfterUpdate, Updater } from './updater'
+import {
+  appBundleOf,
+  applyStagedBundle,
+  cleanUpAfterUpdate,
+  scheduleUpdateChecks,
+  Updater
+} from './updater'
 import { claudeConfigDir, ClaudeUsageReader } from './usage/claude'
 import { ClaudeBridge } from './usage/claude-bridge'
 import { readCodexUsage } from './usage/codex'
@@ -100,8 +106,12 @@ const AGENTS_INTERVAL_MS = 1500
 /** How often the model and plan limits are read again. */
 const USAGE_INTERVAL_MS = 5000
 /** The first look for a new version waits for the app to settle; then one every few hours. */
-const UPDATE_FIRST_CHECK_MS = 15_000
-const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000
+const UPDATE_SCHEDULE = {
+  firstMs: 15_000,
+  everyMs: 6 * 60 * 60 * 1000,
+  // A release's Mac files go up some minutes after it's published.
+  preparingMs: 10 * 60 * 1000
+}
 
 function sendToAll(channel: string, payload: unknown): void {
   for (const window of BrowserWindow.getAllWindows()) {
@@ -263,6 +273,7 @@ async function main(): Promise<void> {
         }
       })
     : null
+  const updateChecks = updater ? scheduleUpdateChecks(() => updater.check(), UPDATE_SCHEDULE) : null
   /** Set when the person asks to restart into the new version. */
   let relaunchAfterUpdate = false
   const openExternal = (url: string): Promise<void> => shell.openExternal(url)
@@ -300,6 +311,7 @@ async function main(): Promise<void> {
       ? () => {
           void checkFromMenu({
             updater,
+            check: updateChecks ? updateChecks.checkNow : () => updater.check(),
             currentVersion: app.getVersion(),
             locale: menuLocale(app.getPreferredSystemLanguages()),
             openPage: (url) => {
@@ -316,12 +328,6 @@ async function main(): Promise<void> {
   const usageTimer = setInterval(() => {
     void usage.tick()
   }, USAGE_INTERVAL_MS)
-  const firstUpdateCheck = setTimeout(() => {
-    void updater?.check()
-  }, UPDATE_FIRST_CHECK_MS)
-  const updateTimer = setInterval(() => {
-    void updater?.check()
-  }, UPDATE_INTERVAL_MS)
 
   app.on('second-instance', () => {
     if (!mainWindow) return
@@ -343,8 +349,7 @@ async function main(): Promise<void> {
     quitting = true
     clearInterval(agentsTimer)
     clearInterval(usageTimer)
-    clearTimeout(firstUpdateCheck)
-    clearInterval(updateTimer)
+    updateChecks?.stop()
     if (writesDone) {
       ptys.killAll()
       files.closeAll()
