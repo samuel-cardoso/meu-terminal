@@ -12,7 +12,13 @@ import {
 import type { AgentsSnapshot } from '@shared/agents'
 import type { UpdateState } from '@shared/update'
 import type { UsageLinkResult, UsageSnapshot } from '@shared/usage'
-import type { FileContent, FilesSnapshot, FilesTouched, FileWriteResult } from '@shared/files'
+import type {
+  FileContent,
+  FilesSnapshot,
+  FilesTouched,
+  FileWriteResult,
+  ShellFolder
+} from '@shared/files'
 import type { ProjectsState } from '@shared/projects'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent } from '@shared/pty'
 import type { SavedSession, Session } from '@shared/session'
@@ -81,6 +87,8 @@ const api: MeuTerminalApi = {
     stop: (id) => ipcRenderer.invoke(IpcChannel.ServerStop, id) as Promise<void>
   },
   files: {
+    shellFolder: (ptyId) =>
+      ipcRenderer.invoke(IpcChannel.FilesShellFolder, ptyId) as Promise<ShellFolder | null>,
     open: (projectId) =>
       ipcRenderer.invoke(IpcChannel.FilesOpen, projectId) as Promise<FilesSnapshot>,
     close: (projectId) => {

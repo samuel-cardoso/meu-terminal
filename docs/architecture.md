@@ -211,6 +211,14 @@ the last commit.
   with servers. The main process answers with a snapshot (`FilesSnapshot` in
   `src/shared/files.ts`): the files, the changes with line counts, and the
   branch.
+- The home folder has no saved folder, so its panel follows its terminal.
+  The page asks `files:shell-folder` with the shell's id every 1.5 s
+  (`useShellFolder`); the main process reads the shell's working folder
+  itself, takes the git repository's top folder (or the folder, when it
+  isn't in git), and answers with an id such as `shell-1` that stands in for
+  a project id in the other `files:*` calls (`src/main/shell-folders.ts`).
+  Home itself, the folders above it and the disk's root give no folder.
+  Code tabs opened from it keep that id, and aren't saved with the session.
 - `readProjectFiles` in `src/main/git.ts` runs a few read-only git commands
   side by side: `ls-files --cached --others --exclude-standard` (so
   `.gitignore` is respected), `status --porcelain=v1 -z`, `diff --numstat -z`

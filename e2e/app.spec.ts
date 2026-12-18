@@ -937,3 +937,43 @@ test('drags the project list and the split line to new sizes and keeps them', as
   await expect(split()).toHaveAttribute('aria-valuenow', '40')
   await app.close()
 })
+
+test('shows the files of the folder a home-folder terminal goes into', async () => {
+  test.skip(process.platform === 'win32', 'Uses a POSIX shell')
+  const folder = join(home, 'code', 'aurora-api')
+  await mkdir(join(folder, 'src'), { recursive: true })
+  await writeFile(join(folder, 'README.md'), '# aurora-api\n')
+  await writeFile(join(folder, 'src', 'index.ts'), 'export const port = 4000\n')
+  execFileSync('git', ['init', '-q'], { cwd: folder })
+
+  const app = await launch()
+  const page = await app.firstWindow()
+  await expect(page.getByRole('tab', { name: /sh/ })).toHaveAttribute('aria-selected', 'true', {
+    timeout: 15_000
+  })
+  const panel = page.getByRole('complementary', { name: 'Project files' })
+  // In home itself, the panel says how to fill it.
+  await expect(panel.getByText(/Go into a folder with cd/)).toBeVisible()
+
+  await page.locator('.xterm-helper-textarea').first().focus()
+  await page.keyboard.type('cd code/aurora-api/src')
+  await page.keyboard.press('Enter')
+  // The whole repository shows, from its top folder, under its name.
+  await expect(panel.getByText('aurora-api', { exact: true })).toBeVisible()
+  const tree = panel.getByRole('tree', { name: 'File tree' })
+  await expect(tree.getByRole('treeitem', { name: /^README\.md/ })).toBeVisible()
+  await tree.getByRole('treeitem', { name: /^src/ }).click()
+  await tree.getByRole('treeitem', { name: /^index\.ts/ }).click()
+  await expect(page.getByRole('tab', { name: 'index.ts' })).toHaveAttribute('aria-selected', 'true')
+  await expect(
+    page.locator('.modified-in-monaco-diff-editor .view-lines:not(.line-delete)')
+  ).toContainText('export const port = 4000')
+
+  // Back home, the panel goes back to its note.
+  await page.getByRole('tab', { name: /sh/ }).click()
+  await page.locator('.xterm-helper-textarea:focus').waitFor()
+  await page.keyboard.type('cd')
+  await page.keyboard.press('Enter')
+  await expect(panel.getByText(/Go into a folder with cd/)).toBeVisible()
+  await app.close()
+})

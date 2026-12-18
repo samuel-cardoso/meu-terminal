@@ -65,6 +65,7 @@ export function installFakeApi(
       stop: vi.fn(() => Promise.resolve())
     },
     files: {
+      shellFolder: vi.fn(() => Promise.resolve(null)),
       open: vi.fn((projectId: string) =>
         overrides.files
           ? Promise.resolve({ ...overrides.files, projectId })

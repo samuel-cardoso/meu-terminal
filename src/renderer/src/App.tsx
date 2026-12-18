@@ -30,6 +30,7 @@ import { TabBar } from './components/TabBar'
 import { TitleBar } from './components/TitleBar'
 import { ViewSwitch } from './components/ViewSwitch'
 import { useProjectFiles } from './files/use-project-files'
+import { useShellFolder } from './files/use-shell-folder'
 import { useMessages } from './i18n/use-messages'
 import { createCodeStore, viewOfCode, type CodeOrigin } from './state/code'
 import { createFilesStore } from './state/files'
@@ -197,9 +198,18 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
   const { setTitle, closeTab } = terminals.getState()
 
   const active = projectList.find((project) => project.id === activeId) ?? null
-  const activeFiles = useStore(files, (state) => (active ? state.snapshots[active.id] : undefined))
+  // The home folder's file panel follows its terminal: the folder (or git
+  // repository) the selected shell is in, found again after each cd.
+  const homeShown = activeId === null
+  const shownTerminal = shownTabs.find((tab) => tab.key === activeKey && tab.kind === 'terminal')
+  const shellFolder = useShellFolder(shownTerminal?.ptyId ?? null, homeShown)
+  /** Whose files the panel, the palette and the status bar show. */
+  const filesId = active ? active.id : (shellFolder?.id ?? null)
+  const activeFiles = useStore(files, (state) =>
+    filesId === null ? undefined : state.snapshots[filesId]
+  )
   // Only the shown project's folder is watched.
-  useProjectFiles(files, active?.id ?? null)
+  useProjectFiles(files, filesId)
   const projectById = (id: string | null) => projectList.find((project) => project.id === id)
 
   // Show the selected project's terminals; the others keep running hidden.
@@ -337,11 +347,15 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
   }
   useAppCommands(commandContext)
 
-  /** Opens a file of the project on screen in a tab, from the panel or ⌘K. */
-  const openProjectFile = (projectId: string, path: string): void => {
-    terminals.getState().openFile(path)
-    if (view === 'server' || view === 'agents') {
-      servers.getState().setView(projectId, 'terminal')
+  /** Opens a file of the folder on screen in a tab, from the panel or ⌘K. */
+  const openShownFile = (path: string): void => {
+    if (active) {
+      terminals.getState().openFile(path)
+      if (view === 'server' || view === 'agents') {
+        servers.getState().setView(active.id, 'terminal')
+      }
+    } else if (shellFolder) {
+      terminals.getState().openFile(path, shellFolder.id)
     }
     setTeamGroup(null)
   }
@@ -391,7 +405,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
   return (
     <div className={styles.app} style={style}>
       <TitleBar
-        hasFiles={active !== null}
+        hasFiles={active !== null || homeShown}
         views={
           active && (
             <ViewSwitch
@@ -549,21 +563,23 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
                     view !== 'server' &&
                     view !== 'agents'
                   if (tab.kind === 'file') {
-                    if (!project || tab.path === null) return null
+                    // A home-folder file belongs to the shell folder it was opened from.
+                    const tabFilesId = tab.filesId ?? project?.id
+                    if (tabFilesId === undefined || tab.path === null) return null
                     const path = tab.path
                     return (
                       <CodeTab
                         key={tab.key}
                         tabKey={tab.key}
-                        projectId={project.id}
+                        projectId={tabFilesId}
                         path={path}
                         active={shown}
                         theme={theme}
                         fontSize={fontSize}
-                        cursorColor={projectColors[project.color][theme]}
+                        cursorColor={projectColors[project?.color ?? 'blue'][theme]}
                         change={files
                           .getState()
-                          .snapshots[project.id]?.changes.find((entry) => entry.path === path)}
+                          .snapshots[tabFilesId]?.changes.find((entry) => entry.path === path)}
                         layout={diffLayout}
                         onLayoutChange={(layout) => {
                           void settings
@@ -573,7 +589,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
                         }}
                         code={code}
                         onBackToAgents={(origin) => {
-                          backToAgents(project.id, origin)
+                          if (project) backToAgents(project.id, origin)
                         }}
                       />
                     )
@@ -606,9 +622,10 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
             </section>
           </div>
         </div>
-        {active && filesOpen && (
+        {(active !== null || homeShown) && filesOpen && (
           <FilesPanel
-            projectId={active.id}
+            projectId={filesId}
+            folderName={active ? undefined : shellFolder?.name}
             store={files}
             fontSize={fontSize}
             changedBy={changedBy}
@@ -619,9 +636,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
                 .change({ filesWidth: next })
                 .catch(() => undefined)
             }}
-            onOpenFile={(path) => {
-              openProjectFile(active.id, path)
-            }}
+            onOpenFile={openShownFile}
           />
         )}
       </div>
@@ -725,7 +740,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
           }}
           onOpenFile={(path) => {
             setPaletteOpen(false)
-            if (active) openProjectFile(active.id, path)
+            openShownFile(path)
           }}
           onRunCommand={(command) => {
             setPaletteOpen(false)

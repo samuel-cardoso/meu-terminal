@@ -1,5 +1,11 @@
 import type { AppCommand } from './commands'
-import type { FileContent, FilesSnapshot, FilesTouched, FileWriteResult } from './files'
+import type {
+  FileContent,
+  FilesSnapshot,
+  FilesTouched,
+  FileWriteResult,
+  ShellFolder
+} from './files'
 import type { ProjectsState } from './projects'
 import type { AgentAnswer, AgentsSnapshot } from './agents'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent, PtySize } from './pty'
@@ -32,6 +38,7 @@ export const IpcChannel = {
   FilesRead: 'files:read',
   FilesWrite: 'files:write',
   FilesOriginal: 'files:original',
+  FilesShellFolder: 'files:shell-folder',
   AgentsChanged: 'agents:changed',
   AgentsAnswer: 'agents:answer',
   SessionGet: 'session:get',
@@ -119,6 +126,11 @@ export interface MeuTerminalApi {
    * folder is watched, and onChanged hears about every change.
    */
   readonly files: {
+    /**
+     * The folder a home-folder terminal is in, whose files the panel can
+     * show under the returned id; null for home itself and above.
+     */
+    shellFolder(ptyId: string): Promise<ShellFolder | null>
     open(projectId: string): Promise<FilesSnapshot>
     close(projectId: string): void
     onChanged(listener: (snapshot: FilesSnapshot) => void): Unsubscribe
