@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.5.0...v0.6.0) (2026-12-18)
+
+
+### Features
+
+* **ui:** move controls to the title bar and show edits as a diff ([5d9f140](https://github.com/samuel-cardoso/meu-terminal/commit/5d9f1408068dd7bd0d13df08837d6a2b17796f1d))
+* **ui:** move controls to the title bar and show edits as a diff ([4a46382](https://github.com/samuel-cardoso/meu-terminal/commit/4a46382f30c9f97e2f61ef48cc3e25c9ca98a02c))
+* **usage:** show the Claude and Codex logos in the plan chip ([3977a3d](https://github.com/samuel-cardoso/meu-terminal/commit/3977a3d199b444a4d0c89a0fa0fd435bbc532caf))
+
 ## [0.5.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.4.1...v0.5.0) (2026-12-18)
 
 
