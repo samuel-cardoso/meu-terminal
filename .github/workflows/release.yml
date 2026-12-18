@@ -1,0 +1,62 @@
+name: Release
+
+# Conventional Commits on main drive the releases. release-please keeps a
+# "chore(main): release x.y.z" pull request open with the next version and its
+# changelog; merging it tags the version and publishes a GitHub Release, and
+# the job below builds the macOS .dmg files and attaches them to it.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to rebuild the .dmg files for (for example v0.1.0)
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release pull request and tag
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  dmg:
+    name: Attach the .dmg files
+    needs: release-please
+    if: always() && (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: macos-latest
+    env:
+      TAG: ${{ needs.release-please.outputs.tag || inputs.tag }}
+      # No Apple developer account yet: build unsigned (see docs/packaging.md).
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:mac
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/Meu-Terminal-arm64.dmg dist/Meu-Terminal-x64.dmg --clobber
