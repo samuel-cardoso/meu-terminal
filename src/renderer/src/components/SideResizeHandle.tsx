@@ -6,6 +6,12 @@ const STEP = 24
 
 export interface SideResizeHandleProps {
   label: string
+  /**
+   * Which edge of its panel the handle sits on: `left` for a panel on the
+   * right of the window (the file panel), `right` for one on the left (the
+   * project list).
+   */
+  edge?: 'left' | 'right'
   /** The panel's width now, in pixels. */
   width: number
   min: number
@@ -20,12 +26,13 @@ export interface SideResizeHandleProps {
 }
 
 /**
- * The left edge of a panel on the right: drag it left for a wider panel,
- * right for a narrower one, or use the arrow keys on it. A double-click
- * gives the panel its own width back.
+ * The inner edge of a side panel: drag it away from the panel for a wider
+ * panel, towards it for a narrower one, or use the arrow keys on it. A
+ * double-click gives the panel its own width back.
  */
 export function SideResizeHandle({
   label,
+  edge = 'left',
   width,
   min,
   max,
@@ -35,6 +42,8 @@ export function SideResizeHandle({
 }: SideResizeHandleProps) {
   const drag = useRef<{ startX: number; startWidth: number; last: number } | null>(null)
   const clamp = (value: number): number => Math.round(Math.max(min, Math.min(max(), value)))
+  // A panel on the right grows as the pointer moves left, one on the left as it moves right.
+  const grow = edge === 'left' ? -1 : 1
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     if (event.button !== 0) return
@@ -46,8 +55,7 @@ export function SideResizeHandle({
   const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
     const start = drag.current
     if (!start) return
-    // The panel sits right of the handle, so moving left makes it wider.
-    start.last = clamp(start.startWidth + start.startX - event.clientX)
+    start.last = clamp(start.startWidth + grow * (event.clientX - start.startX))
     onResize(start.last)
   }
 
@@ -65,10 +73,10 @@ export function SideResizeHandle({
     let next: number | null = null
     switch (event.key) {
       case 'ArrowLeft':
-        next = width + STEP
+        next = width - grow * STEP
         break
       case 'ArrowRight':
-        next = width - STEP
+        next = width + grow * STEP
         break
       case 'Home':
         next = max()
@@ -101,6 +109,7 @@ export function SideResizeHandle({
       aria-valuemax={Math.max(min, max())}
       tabIndex={0}
       className={styles.handle}
+      data-edge={edge}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={stop}

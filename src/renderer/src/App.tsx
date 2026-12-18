@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import type { AgentInfo } from '@shared/agents'
 import { APP_COMMANDS, type AppCommand } from '@shared/commands'
 import type { PickedFolder } from '@shared/ipc'
 import type { FontFamily } from '@shared/theme/fonts'
+import { SPLIT_RATIO } from '@shared/settings'
 import { projectColors } from '@shared/theme/tokens'
 import { EMPTY_SAVED_SESSION, type SavedSession } from '@shared/session'
 import { AgentsView } from './agents/AgentsView'
@@ -21,6 +22,7 @@ import { systemTheme, useSystemTheme } from './settings/use-system-theme'
 import { CommandPalette } from './components/CommandPalette'
 import { ServerPane } from './components/ServerPane'
 import { Sidebar } from './components/Sidebar'
+import { SplitResizeHandle } from './components/SplitResizeHandle'
 import { StatusBar } from './components/StatusBar'
 import { UpdateChip } from './components/UpdateChip'
 import { UsageChip } from './components/UsageChip'
@@ -159,6 +161,21 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
   )
   const diffLayout = useStore(settings, (state) => state.settings.diffLayout)
   const filesWidth = useStore(settings, (state) => state.settings.filesWidth)
+  const sidebarWidth = useStore(settings, (state) => state.settings.sidebarWidth)
+  const splitRatio = useStore(settings, (state) => state.settings.splitRatio)
+  // Follows the pointer while the split line is dragged, and holds the new
+  // share until the saved one comes back, so the panes don't jump in between.
+  const [splitDrag, setSplitDrag] = useState<{ ratio: number; from: number } | null>(null)
+  const shownSplit = splitDrag?.from === splitRatio ? splitDrag.ratio : splitRatio
+  const serverAreaRef = useRef<HTMLElement>(null)
+  const terminalAreaRef = useRef<HTMLElement>(null)
+  const saveSplit = (next: number): void => {
+    setSplitDrag({ ratio: next, from: splitRatio })
+    void settings
+      .getState()
+      .change({ splitRatio: next })
+      .catch(() => undefined)
+  }
   const activeTab = shownTabs.find((tab) => tab.key === activeKey)
   const activeCode = useStore(code, (state) =>
     activeTab?.kind === 'file' ? viewOfCode(state, activeTab.key) : null
@@ -374,7 +391,6 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
   return (
     <div className={styles.app} style={style}>
       <TitleBar
-        title={active?.name ?? t.appName}
         hasFiles={active !== null}
         views={
           active && (
@@ -410,15 +426,43 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
             onOpenTeam={(groupId) => {
               setTeamGroup((current) => (current === groupId ? null : groupId))
             }}
+            width={sidebarWidth}
+            onWidthChange={(next) => {
+              void settings
+                .getState()
+                .change({ sidebarWidth: next })
+                .catch(() => undefined)
+            }}
           />
         )}
         <div className={styles.workspace}>
           <div className={styles.content} data-view={view}>
             <section
+              ref={serverAreaRef}
               className={styles.serverArea}
               hidden={view === 'terminal' || view === 'agents'}
               aria-label={t.viewServer}
+              style={view === 'split' ? { flex: `${String(shownSplit)} 1 0` } : undefined}
             >
+              {view === 'split' && (
+                <SplitResizeHandle
+                  label={t.splitResize}
+                  ratio={shownSplit}
+                  min={SPLIT_RATIO.min}
+                  max={SPLIT_RATIO.max}
+                  total={() =>
+                    (serverAreaRef.current?.offsetHeight ?? 0) +
+                    (terminalAreaRef.current?.offsetHeight ?? 0)
+                  }
+                  onResize={(next) => {
+                    setSplitDrag({ ratio: next, from: splitRatio })
+                  }}
+                  onCommit={saveSplit}
+                  onReset={() => {
+                    saveSplit(SPLIT_RATIO.default)
+                  }}
+                />
+              )}
               {projectList.map((project) => (
                 <ServerPane
                   key={project.id}
@@ -443,9 +487,6 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
                     } else if (project.serverCommand) {
                       startServer(project.id, project.serverCommand)
                     }
-                  }}
-                  onEdit={() => {
-                    setDialog({ mode: 'edit', projectId: project.id })
                   }}
                   onStarted={(run, ptyId) => {
                     servers.getState().started(project.id, run, ptyId)
@@ -493,8 +534,10 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
               />
             )}
             <section
+              ref={terminalAreaRef}
               className={styles.terminalArea}
               hidden={view === 'server' || view === 'agents'}
+              style={view === 'split' ? { flex: `${String(1 - shownSplit)} 1 0` } : undefined}
             >
               <TabBar store={terminals} />
               <main className={styles.main}>

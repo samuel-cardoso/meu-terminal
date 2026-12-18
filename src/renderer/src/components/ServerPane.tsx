@@ -18,7 +18,6 @@ export interface ServerPaneProps {
   onStart: (command: string) => void
   onStop: () => void
   onRestart: () => void
-  onEdit: () => void
   /** Called by the running terminal as the process moves along. */
   onStarted: (run: number, ptyId: string) => void
   onOutput: (run: number, data: string) => void
@@ -84,7 +83,6 @@ export function ServerPane({
   onStart,
   onStop,
   onRestart,
-  onEdit,
   onStarted,
   onOutput,
   onExited,
@@ -123,24 +121,14 @@ export function ServerPane({
   return (
     <div className={styles.pane} hidden={!active} data-status={status}>
       <header className={styles.header}>
-        <span className={styles.status}>
+        {/* The dot's color shows the state; the word is for screen readers and the tooltip. */}
+        <span className={styles.status} title={t.serverStatus[status]}>
           <span aria-hidden="true" className={styles.dot} data-status={status} />
           <span className={styles.title}>{t.serverTitle}</span>
-          <span className={styles.state} role="status">
+          <span className="visually-hidden" role="status">
             {t.serverStatus[status]}
           </span>
         </span>
-        {saved !== undefined && (
-          <button
-            type="button"
-            className={styles.command}
-            title={t.editServerCommand}
-            aria-label={`${t.editServerCommand}: ${saved}`}
-            onClick={onEdit}
-          >
-            {saved}
-          </button>
-        )}
         {server?.url && (
           <span className={styles.url}>
             <span className={styles.urlLabel}>Local</span> {server.url}

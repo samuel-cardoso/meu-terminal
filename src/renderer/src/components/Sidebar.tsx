@@ -1,9 +1,11 @@
-import { useMemo, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { useStore } from 'zustand'
 import { displayPath, type Project, type ProjectGroup } from '@shared/projects'
+import { SIDEBAR_WIDTH } from '@shared/settings'
 import { useMessages } from '@renderer/i18n/use-messages'
 import type { ProjectsStoreHook } from '@renderer/state/projects'
 import type { TerminalsStoreHook } from '@renderer/state/terminals'
+import { SideResizeHandle } from './SideResizeHandle'
 import { SIDEBAR_ID } from './sidebar-id'
 import styles from './Sidebar.module.css'
 
@@ -22,6 +24,9 @@ interface SidebarProps {
   /** The group whose team of agents is on screen. */
   teamGroup?: string | null
   onOpenTeam?: (groupId: string) => void
+  /** The list's width in px, and where a new one goes once dragged. */
+  width?: number
+  onWidthChange?: (width: number) => void
 }
 
 const Chevron = ({ open }: { open: boolean }) => (
@@ -69,9 +74,18 @@ export function Sidebar({
   agentsWaiting = new Map(),
   agentsByGroup = new Map(),
   teamGroup = null,
-  onOpenTeam
+  onOpenTeam,
+  width = SIDEBAR_WIDTH.default,
+  onWidthChange
 }: SidebarProps) {
   const t = useMessages()
+  // Follows the pointer while dragging and holds the new width until the
+  // saved one comes back, as the file panel does.
+  const [drag, setDrag] = useState<{ width: number; from: number } | null>(null)
+  const shownWidth = drag?.from === width ? drag.width : width
+  const setDragWidth = (next: number): void => {
+    setDrag({ width: next, from: width })
+  }
   const list = useStore(projects, (state) => state.projects)
   const groups = useStore(projects, (state) => state.groups)
   const activeId = useStore(projects, (state) => state.activeId)
@@ -210,7 +224,33 @@ export function Sidebar({
   }
 
   return (
-    <nav id={SIDEBAR_ID} className={styles.sidebar} aria-label={t.projectsLabel}>
+    <nav
+      id={SIDEBAR_ID}
+      className={styles.sidebar}
+      aria-label={t.projectsLabel}
+      style={{ width: shownWidth }}
+    >
+      {onWidthChange && (
+        <SideResizeHandle
+          label={t.sidebarResize}
+          edge="right"
+          width={shownWidth}
+          min={SIDEBAR_WIDTH.min}
+          // Leave the terminal at least 480px beside the list.
+          max={() =>
+            Math.max(SIDEBAR_WIDTH.min, Math.min(SIDEBAR_WIDTH.max, window.innerWidth - 480))
+          }
+          onResize={setDragWidth}
+          onCommit={(next) => {
+            setDragWidth(next)
+            onWidthChange(next)
+          }}
+          onReset={() => {
+            setDragWidth(SIDEBAR_WIDTH.default)
+            onWidthChange(SIDEBAR_WIDTH.default)
+          }}
+        />
+      )}
       <div className={styles.scroll}>
         {(showHome || ungrouped.length > 0) && (
           <ul className={styles.list}>

@@ -886,3 +886,54 @@ test('shows a pasted picture while the pointer rests on its [Image #N] tag', asy
   await expect(preview).toBeHidden()
   await app.close()
 })
+
+test('drags the project list and the split line to new sizes and keeps them', async () => {
+  const folder = join(home, 'code', 'nebula-web')
+  await mkdir(folder, { recursive: true })
+  await writeFile(
+    join(userData, 'projects.json'),
+    JSON.stringify({
+      version: 1,
+      projects: [
+        { id: 'p-nebula', name: 'nebula-web', path: folder, color: 'purple', groupId: null }
+      ],
+      groups: [],
+      activeProjectId: 'p-nebula'
+    })
+  )
+  let app = await launch()
+  let page = await app.firstWindow()
+  await expect(page.getByRole('tab', { name: /sh/ })).toBeVisible({ timeout: 15_000 })
+
+  const list = () => page.getByRole('navigation', { name: 'Projects' })
+  const listHandle = () => page.getByRole('separator', { name: 'Project list width' })
+  await expect(listHandle()).toHaveAttribute('aria-valuenow', '300')
+  const box = await listHandle().boundingBox()
+  if (!box) throw new Error('No project list handle')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, { steps: 4 })
+  await page.mouse.up()
+  await expect(listHandle()).toHaveAttribute('aria-valuenow', '380')
+  await expect.poll(async () => (await list().boundingBox())?.width).toBe(380)
+
+  await page.getByRole('button', { name: 'Split' }).click()
+  const split = () => page.getByRole('separator', { name: 'Server and terminal heights' })
+  await expect(split()).toHaveAttribute('aria-valuenow', '50')
+  await split().focus()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await expect(split()).toHaveAttribute('aria-valuenow', '40')
+  const saved = async (): Promise<unknown> =>
+    (JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8')) as { splitRatio?: number })
+      .splitRatio
+  await expect.poll(saved).toBe(0.4)
+  await app.close()
+
+  app = await launch()
+  page = await app.firstWindow()
+  await expect(listHandle()).toHaveAttribute('aria-valuenow', '380', { timeout: 15_000 })
+  await page.getByRole('button', { name: 'Split' }).click()
+  await expect(split()).toHaveAttribute('aria-valuenow', '40')
+  await app.close()
+})
