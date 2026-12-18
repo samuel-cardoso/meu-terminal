@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Meu Terminal logo">
+  <rect width="100" height="100" rx="22.5" fill="#0B0F16"/>
+  <path d="M22 70V45q0-10 10-10t10 10v25M42 45q0-10 10-10t10 10v25" fill="none" stroke="#ECEFF4" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="68" y="63" width="12" height="8" rx="1.3" fill="#FFB15C"/>
+</svg>
