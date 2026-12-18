@@ -7,6 +7,8 @@ import type { AppCommand } from '@shared/commands'
 import { IpcChannel } from '@shared/ipc'
 import type { Settings } from '@shared/settings'
 import { colors } from '@shared/theme/tokens'
+import { AgentMonitor, processCwd, readProcessList } from './agents/monitor'
+import { findTranscript } from './agents/transcripts'
 import { FilesWatcher, nativeWatch } from './files-watcher'
 import { requestFlush } from './flush'
 import { readProjectFiles } from './git'
@@ -51,6 +53,22 @@ const files = new FilesWatcher({
   }
 })
 
+const agents = new AgentMonitor({
+  shells: () => ptys.shells(),
+  processes: readProcessList,
+  processCwd,
+  findTranscript: (kind, cwd, since) => findTranscript(kind, homedir(), cwd, since),
+  write: (ownerId, id, data) => {
+    ptys.write(ownerId, id, data)
+  },
+  send: (ownerId, snapshot) => {
+    sendTo(ownerId, IpcChannel.AgentsChanged, snapshot)
+  }
+})
+
+/** How often terminals are checked for agents. */
+const AGENTS_INTERVAL_MS = 1500
+
 function sendTo(webContentsId: number, channel: string, payload: unknown): void {
   const window = BrowserWindow.getAllWindows().find(
     (candidate) => candidate.webContents.id === webContentsId
@@ -72,11 +90,13 @@ function createMainWindow(settings: Settings): BrowserWindow {
     if (details.isMainFrame && !details.isSameDocument) {
       ptys.killOwnedBy(ownerId)
       files.closeOwnedBy(ownerId)
+      agents.forgetOwner(ownerId)
     }
   })
   window.webContents.once('destroyed', () => {
     ptys.killOwnedBy(ownerId)
     files.closeOwnedBy(ownerId)
+    agents.forgetOwner(ownerId)
   })
 
   // Let the page save editor text before the window (or the app) closes.
@@ -133,6 +153,7 @@ async function main(): Promise<void> {
   await projects.load()
 
   registerIpcHandlers({
+    agents,
     store,
     projects,
     ptys,
@@ -148,6 +169,9 @@ async function main(): Promise<void> {
     sendCommand
   )
   mainWindow = createMainWindow(settings)
+  const agentsTimer = setInterval(() => {
+    void agents.tick().catch(() => undefined)
+  }, AGENTS_INTERVAL_MS)
 
   app.on('second-instance', () => {
     if (!mainWindow) return
@@ -165,6 +189,7 @@ async function main(): Promise<void> {
   let writesDone = false
   app.on('before-quit', (event) => {
     quitting = true
+    clearInterval(agentsTimer)
     ptys.killAll()
     files.closeAll()
     if (writesDone) return

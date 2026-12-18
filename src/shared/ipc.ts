@@ -1,6 +1,7 @@
 import type { AppCommand } from './commands'
 import type { FileContent, FilesSnapshot, FilesTouched, FileWriteResult } from './files'
 import type { ProjectsState } from './projects'
+import type { AgentAnswer, AgentsSnapshot } from './agents'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent, PtySize } from './pty'
 import type { Settings, SettingsPatch } from './settings'
 
@@ -27,6 +28,9 @@ export const IpcChannel = {
   FilesRead: 'files:read',
   FilesWrite: 'files:write',
   FilesOriginal: 'files:original',
+  AgentsChanged: 'agents:changed',
+  AgentsAnswer: 'agents:answer',
+  AgentsPause: 'agents:pause',
   AppFlush: 'app:flush',
   AppFlushed: 'app:flushed',
   OpenExternal: 'shell:open-external',
@@ -103,6 +107,17 @@ export interface MeuTerminalApi {
     ): Promise<FileWriteResult>
     /** The file as of the last commit, or null when there's none to compare with. */
     original(projectId: string, path: string): Promise<string | null>
+  }
+  /**
+   * Claude Code and Codex sessions running in this window's terminals.
+   * The list arrives whenever it changes.
+   */
+  readonly agents: {
+    onChanged(listener: (snapshot: AgentsSnapshot) => void): Unsubscribe
+    /** Answers the question an agent is asking; false when it isn't asking one. */
+    answer(ptyId: string, answer: AgentAnswer): Promise<boolean>
+    /** Stops what the agent is doing, like pressing Esc in its terminal. */
+    pause(ptyId: string): Promise<boolean>
   }
   /** Opens an http(s) link in the default browser. */
   openExternal(url: string): Promise<void>

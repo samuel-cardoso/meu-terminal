@@ -9,6 +9,7 @@ import {
   type IpcMainInvokeEvent
 } from 'electron'
 import { IpcChannel, type PickedFolder, type ProjectsSnapshot } from '@shared/ipc'
+import { isAgentAnswer } from '@shared/agents'
 import { isFileText, isProjectFilePath } from '@shared/files'
 import { folderName, isProjectId } from '@shared/projects'
 import { isPtyId, isPtyWrite, parsePtyCreateOptions, parsePtySize } from '@shared/pty'
@@ -16,12 +17,14 @@ import { suggestServerCommand } from '@shared/server'
 import { parseSettingsPatch, type Settings } from '@shared/settings'
 import { readOriginal, readProjectFile, writeProjectFile } from './file-access'
 import { isAppUrl, isExternalWebUrl } from './navigation'
+import type { AgentMonitor } from './agents/monitor'
 import type { FilesWatcher } from './files-watcher'
 import type { ProjectsStore } from './projects-store'
 import type { PtyManager } from './pty-manager'
 import type { SettingsStore } from './settings-store'
 
 interface IpcDeps {
+  agents: AgentMonitor
   store: SettingsStore
   projects: ProjectsStore
   ptys: PtyManager
@@ -55,6 +58,7 @@ export async function suggestServerFor(folder: string): Promise<string | null> {
 }
 
 export function registerIpcHandlers({
+  agents,
   store,
   projects,
   ptys,
@@ -209,6 +213,18 @@ export function registerIpcHandlers({
     assertTrustedSender(event)
     const file = projectFile(projectId, path)
     return readOriginal(file.root, file.path)
+  })
+
+  ipcMain.handle(IpcChannel.AgentsAnswer, (event, ptyId: unknown, answer: unknown) => {
+    assertTrustedSender(event)
+    if (!isPtyId(ptyId) || !isAgentAnswer(answer)) throw new Error('Invalid answer')
+    return agents.answer(event.sender.id, ptyId, answer)
+  })
+
+  ipcMain.handle(IpcChannel.AgentsPause, (event, ptyId: unknown) => {
+    assertTrustedSender(event)
+    if (!isPtyId(ptyId)) throw new Error('Invalid terminal id')
+    return agents.pause(event.sender.id, ptyId)
   })
 
   ipcMain.handle(IpcChannel.OpenExternal, async (event, url: unknown) => {

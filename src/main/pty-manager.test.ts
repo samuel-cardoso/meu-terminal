@@ -95,6 +95,28 @@ describe('PtyManager', () => {
     })
   })
 
+  it('lists shells with an approval question until a key is typed', () => {
+    const { manager, ptys } = setup()
+    const shell = manager.create(1, { cols: 80, rows: 24, cwd: '/home/ada/code' })
+    manager.create(1, { cols: 80, rows: 24, command: 'npm run dev' })
+    const pty = ptys[0]
+    pty?.emit('Edit src/app.ts\r\nDo you want to make this edit to app.ts?\r\n❯ 1. Yes')
+    expect(manager.shells()).toEqual([
+      expect.objectContaining({
+        id: shell.id,
+        cwd: '/home/ada/code',
+        question: 'Edit src/app.ts · Do you want to make this edit to app.ts?'
+      })
+    ])
+    // A focus report is not an answer.
+    manager.write(1, shell.id, '\x1b[I')
+    expect(manager.shells()[0]?.question).not.toBeNull()
+    manager.write(1, shell.id, '\r')
+    expect(manager.shells()[0]?.question).toBeNull()
+    pty?.emit('Working…')
+    expect(manager.shells()[0]?.question).toBeNull()
+  })
+
   it('batches output into one message', () => {
     vi.useFakeTimers()
     const { manager, ptys, onData } = setup()

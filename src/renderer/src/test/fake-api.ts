@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import type { AgentsSnapshot } from '@shared/agents'
 import type { FileContent, FilesSnapshot, FileWriteResult } from '@shared/files'
 import type { MeuTerminalApi, PickedFolder } from '@shared/ipc'
 import { EMPTY_PROJECTS, type ProjectsState } from '@shared/projects'
@@ -16,8 +17,11 @@ export function installFakeApi(
     fileText?: string
     /** Every file's last committed text. */
     original?: string
+    /** Agents to report as soon as the view subscribes. */
+    agents?: AgentsSnapshot
   } = {}
-): MeuTerminalApi {
+): MeuTerminalApi & { emitAgents: (snapshot: AgentsSnapshot) => void } {
+  const agentListeners = new Set<(snapshot: AgentsSnapshot) => void>()
   const api: MeuTerminalApi = {
     platform: 'darwin',
     settings: {
@@ -65,10 +69,25 @@ export function installFakeApi(
       write: vi.fn(() => Promise.resolve<FileWriteResult>({ ok: true, mtimeMs: 2 })),
       original: vi.fn(() => Promise.resolve(overrides.original ?? null))
     },
+    agents: {
+      onChanged: vi.fn((listener: (snapshot: AgentsSnapshot) => void) => {
+        agentListeners.add(listener)
+        if (overrides.agents) listener(overrides.agents)
+        return () => {
+          agentListeners.delete(listener)
+        }
+      }),
+      answer: vi.fn(() => Promise.resolve(true)),
+      pause: vi.fn(() => Promise.resolve(true))
+    },
     openExternal: vi.fn(() => Promise.resolve()),
     onCommand: vi.fn(() => () => undefined),
     onFlush: vi.fn(() => () => undefined)
   }
   Object.defineProperty(window, 'meuTerminal', { value: api, configurable: true })
-  return api
+  return Object.assign(api, {
+    emitAgents: (snapshot: AgentsSnapshot) => {
+      for (const listener of agentListeners) listener(snapshot)
+    }
+  })
 }

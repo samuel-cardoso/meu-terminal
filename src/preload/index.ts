@@ -8,6 +8,7 @@ import {
   type ProjectsSnapshot,
   type Unsubscribe
 } from '@shared/ipc'
+import type { AgentsSnapshot } from '@shared/agents'
 import type { FileContent, FilesSnapshot, FilesTouched, FileWriteResult } from '@shared/files'
 import type { ProjectsState } from '@shared/projects'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent } from '@shared/pty'
@@ -100,6 +101,15 @@ const api: MeuTerminalApi = {
       ) as Promise<FileWriteResult>,
     original: (projectId, path) =>
       ipcRenderer.invoke(IpcChannel.FilesOriginal, projectId, path) as Promise<string | null>
+  },
+  agents: {
+    onChanged: (listener) =>
+      subscribe(IpcChannel.AgentsChanged, (payload) => {
+        listener(payload as AgentsSnapshot)
+      }),
+    answer: (ptyId, answer) =>
+      ipcRenderer.invoke(IpcChannel.AgentsAnswer, ptyId, answer) as Promise<boolean>,
+    pause: (ptyId) => ipcRenderer.invoke(IpcChannel.AgentsPause, ptyId) as Promise<boolean>
   },
   openExternal: (url) => ipcRenderer.invoke(IpcChannel.OpenExternal, url) as Promise<void>,
   onCommand: (listener) =>

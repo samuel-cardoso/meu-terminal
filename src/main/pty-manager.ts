@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { PtyCreated, PtyCreateOptions } from '@shared/pty'
+import { findQuestion } from './agents/detect'
 import { stopProcessTree, terminateProcessTreeSync } from './process-tree'
 
 /** The parts of a node-pty process we use. Lets tests swap in a fake. */
@@ -36,7 +37,27 @@ export interface PtyManagerOptions {
   stopTree?: (pid: number) => Promise<void>
   /** Ends a process tree right away, without waiting. */
   terminateTree?: (pid: number) => void
+  now?: () => number
 }
+
+/** A shell as the agents monitor sees it. */
+export interface ShellInfo {
+  id: string
+  ownerId: number
+  pid: number
+  cwd: string
+  /** When it last printed something. */
+  lastOutputAt: number
+  /** An approval question printed since the last key typed, if any. */
+  question: string | null
+}
+
+/** Output kept per shell to spot an agent's approval question. */
+const SCAN_LIMIT = 6000
+
+// Focus and mouse reports the terminal sends on its own: not someone typing.
+// eslint-disable-next-line no-control-regex
+const REPORT = /^(?:\x1b\[[IO]|\x1b\[<[\d;]+[mM]|\x1b\[M[\s\S]{3})+$/
 
 /** A shell to type in, or a shell running one command (a dev server). */
 export interface CreateRequest extends PtyCreateOptions {
@@ -49,6 +70,11 @@ interface Session {
   /** Commands (dev servers) end with their children; shells get a hangup. */
   runsCommand: boolean
   exited: Promise<void>
+  cwd: string
+  lastOutputAt: number
+  /** Output since the last key typed, for {@link ShellInfo.question}. */
+  scan: string
+  question: string | null
   buffer: string
   timer: ReturnType<typeof setTimeout> | null
   disposables: { dispose(): void }[]
@@ -76,13 +102,14 @@ export class PtyManager {
 
   create(ownerId: number, { cols, rows, cwd, command }: CreateRequest): PtyCreated {
     const { shell } = this.#options
+    const folder = cwd ?? this.#options.defaultCwd()
     const pty = this.#options.spawn({
       file: shell.file,
       // A login shell runs the command, so it sees the same PATH as a tab.
       args: command === undefined ? shell.args : [...shell.args, '-c', command],
       cols,
       rows,
-      cwd: cwd ?? this.#options.defaultCwd(),
+      cwd: folder,
       env: this.#options.env()
     })
     const id = randomUUID()
@@ -95,6 +122,10 @@ export class PtyManager {
       pty,
       runsCommand: command !== undefined,
       exited,
+      cwd: folder,
+      lastOutputAt: this.#now(),
+      scan: '',
+      question: null,
       buffer: '',
       timer: null,
       disposables: []
@@ -115,7 +146,35 @@ export class PtyManager {
   }
 
   write(ownerId: number, id: string, data: string): void {
-    this.#owned(ownerId, id)?.pty.write(data)
+    const session = this.#owned(ownerId, id)
+    if (!session) return
+    if (!REPORT.test(data)) {
+      // Whatever was asked has been answered, or the person moved on.
+      session.scan = ''
+      session.question = null
+    }
+    session.pty.write(data)
+  }
+
+  /** The shells people type in (not dev servers), for the agents monitor. */
+  shells(): ShellInfo[] {
+    const list: ShellInfo[] = []
+    for (const [id, session] of this.#sessions) {
+      if (session.runsCommand) continue
+      list.push({
+        id,
+        ownerId: session.ownerId,
+        pid: session.pty.pid,
+        cwd: session.cwd,
+        lastOutputAt: session.lastOutputAt,
+        question: session.question
+      })
+    }
+    return list
+  }
+
+  #now(): number {
+    return (this.#options.now ?? Date.now)()
   }
 
   resize(ownerId: number, id: string, cols: number, rows: number): void {
@@ -170,6 +229,9 @@ export class PtyManager {
   }
 
   #queue(id: string, session: Session, data: string): void {
+    session.lastOutputAt = this.#now()
+    session.scan = (session.scan + data).slice(-SCAN_LIMIT)
+    session.question = findQuestion(session.scan)
     session.buffer += data
     session.timer ??= setTimeout(() => {
       this.#flush(id, session)
