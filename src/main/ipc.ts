@@ -25,10 +25,12 @@ import type { SessionStore } from './session-store'
 import type { SettingsStore } from './settings-store'
 import { processCwd } from './shell-cwd'
 import type { UsageControls } from './usage/controls'
+import type { UpdateControls } from './update-controls'
 
 interface IpcDeps {
   agents: AgentMonitor
   usage: UsageControls
+  update: UpdateControls
   store: SettingsStore
   projects: ProjectsStore
   session: SessionStore
@@ -65,6 +67,7 @@ export async function suggestServerFor(folder: string): Promise<string | null> {
 export function registerIpcHandlers({
   agents,
   usage,
+  update,
   store,
   projects,
   session,
@@ -258,6 +261,26 @@ export function registerIpcHandlers({
   ipcMain.handle(IpcChannel.UsageUnlinkClaude, (event) => {
     assertTrustedSender(event)
     return usage.unlink(event.sender.id)
+  })
+
+  ipcMain.handle(IpcChannel.UpdateGet, (event) => {
+    assertTrustedSender(event)
+    return update.current()
+  })
+
+  ipcMain.handle(IpcChannel.UpdateDownload, async (event) => {
+    assertTrustedSender(event)
+    await update.download()
+  })
+
+  ipcMain.handle(IpcChannel.UpdateRestart, (event) => {
+    assertTrustedSender(event)
+    update.restart()
+  })
+
+  ipcMain.handle(IpcChannel.UpdateOpenPage, async (event) => {
+    assertTrustedSender(event)
+    await update.openPage()
   })
 
   ipcMain.handle(IpcChannel.OpenExternal, async (event, url: unknown) => {

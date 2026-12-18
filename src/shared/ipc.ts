@@ -5,6 +5,7 @@ import type { AgentAnswer, AgentsSnapshot } from './agents'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent, PtySize } from './pty'
 import type { SavedSession, Session } from './session'
 import type { Settings, SettingsPatch } from './settings'
+import type { UpdateState } from './update'
 import type { UsageLinkResult, UsageSnapshot } from './usage'
 
 /** Every IPC channel name lives here so main and preload can't drift apart. */
@@ -39,6 +40,11 @@ export const IpcChannel = {
   UsageChanged: 'usage:changed',
   UsageLinkClaude: 'usage:link-claude',
   UsageUnlinkClaude: 'usage:unlink-claude',
+  UpdateGet: 'update:get',
+  UpdateChanged: 'update:changed',
+  UpdateDownload: 'update:download',
+  UpdateRestart: 'update:restart',
+  UpdateOpenPage: 'update:open-page',
   AppFlush: 'app:flush',
   AppFlushed: 'app:flushed',
   OpenExternal: 'shell:open-external',
@@ -146,6 +152,20 @@ export interface MeuTerminalApi {
     linkClaude(): Promise<UsageLinkResult>
     /** Asks the user to confirm, then puts their own status line back. */
     unlinkClaude(): Promise<UsageLinkResult>
+  }
+  /**
+   * New versions from the project's GitHub releases. The state arrives
+   * whenever it changes.
+   */
+  readonly update: {
+    get(): Promise<UpdateState>
+    onChanged(listener: (state: UpdateState) => void): Unsubscribe
+    /** Downloads the available version, checks it and gets it ready. */
+    download(): Promise<void>
+    /** Quits and opens the new version, once it's ready. */
+    restart(): Promise<void>
+    /** Opens the new version's release page, for downloading by hand. */
+    openPage(): Promise<void>
   }
   /** Opens an http(s) link in the default browser. */
   openExternal(url: string): Promise<void>

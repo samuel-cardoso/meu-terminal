@@ -24,13 +24,18 @@ asarUnpack:
 # node-pty ships N-API prebuilds for macOS, which work with any Electron.
 npmRebuild: false
 
-# No auto-update yet, so no update feed either.
+# The app updates itself from GitHub's latest release (src/main/updater.ts),
+# not from an electron-builder feed.
 publish: null
 
 mac:
   target:
     - target: dmg
       arch: [arm64, x64]
+    # The zipped app is what the in-app updater downloads.
+    - target: zip
+      arch: [arm64, x64]
+  artifactName: Meu-Terminal-${arch}.${ext}
   category: public.app-category.developer-tools
   icon: build/icon.png
   darkModeSupport: true

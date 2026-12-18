@@ -5,6 +5,7 @@ import { COMMAND_KEYS, platformAccelerator, type AppCommand } from '@shared/comm
 const LABELS = {
   en: {
     about: 'About Meu Terminal',
+    checkForUpdates: 'Check for Updates…',
     services: 'Services',
     hide: 'Hide Meu Terminal',
     hideOthers: 'Hide Others',
@@ -50,6 +51,7 @@ const LABELS = {
   },
   'pt-BR': {
     about: 'Sobre o Meu Terminal',
+    checkForUpdates: 'Procurar atualizações…',
     services: 'Serviços',
     hide: 'Ocultar Meu Terminal',
     hideOthers: 'Ocultar outros',
@@ -101,7 +103,13 @@ export function menuLocale(languages: readonly string[]): keyof typeof LABELS {
 
 export function buildMenuTemplate(
   send: (command: AppCommand) => void,
-  options: { platform: NodeJS.Platform; isDev: boolean; locale: keyof typeof LABELS }
+  options: {
+    platform: NodeJS.Platform
+    isDev: boolean
+    locale: keyof typeof LABELS
+    /** Shown in the app menu when the app can look for new versions. */
+    onCheckForUpdates?: () => void
+  }
 ): MenuItemConstructorOptions[] {
   const t = LABELS[options.locale]
   const isMac = options.platform === 'darwin'
@@ -130,6 +138,15 @@ export function buildMenuTemplate(
       label: app.name,
       submenu: [
         { role: 'about', label: t.about },
+        ...(options.onCheckForUpdates
+          ? [
+              {
+                id: 'app.checkForUpdates',
+                label: t.checkForUpdates,
+                click: options.onCheckForUpdates
+              }
+            ]
+          : []),
         { type: 'separator' },
         { role: 'services', label: t.services },
         { type: 'separator' },
@@ -222,7 +239,8 @@ export function buildMenuTemplate(
 
 export function installAppMenu(
   getWindow: () => BrowserWindow | null,
-  sendCommand: (window: BrowserWindow, command: AppCommand) => void
+  sendCommand: (window: BrowserWindow, command: AppCommand) => void,
+  onCheckForUpdates?: () => void
 ): void {
   const template = buildMenuTemplate(
     (command) => {
@@ -232,7 +250,8 @@ export function installAppMenu(
     {
       platform: process.platform,
       isDev: !app.isPackaged,
-      locale: menuLocale(app.getPreferredSystemLanguages())
+      locale: menuLocale(app.getPreferredSystemLanguages()),
+      ...(onCheckForUpdates ? { onCheckForUpdates } : {})
     }
   )
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
