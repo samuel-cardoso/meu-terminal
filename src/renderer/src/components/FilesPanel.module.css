@@ -245,6 +245,13 @@
   color: var(--color-success);
 }
 
+/* "by Claude Code": who changed the file, when an agent did. */
+.by {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
 .removed {
   color: var(--color-danger);
 }

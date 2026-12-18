@@ -30,7 +30,6 @@ export const IpcChannel = {
   FilesOriginal: 'files:original',
   AgentsChanged: 'agents:changed',
   AgentsAnswer: 'agents:answer',
-  AgentsPause: 'agents:pause',
   AppFlush: 'app:flush',
   AppFlushed: 'app:flushed',
   OpenExternal: 'shell:open-external',
@@ -116,8 +115,6 @@ export interface MeuTerminalApi {
     onChanged(listener: (snapshot: AgentsSnapshot) => void): Unsubscribe
     /** Answers the question an agent is asking; false when it isn't asking one. */
     answer(ptyId: string, answer: AgentAnswer): Promise<boolean>
-    /** Stops what the agent is doing, like pressing Esc in its terminal. */
-    pause(ptyId: string): Promise<boolean>
   }
   /** Opens an http(s) link in the default browser. */
   openExternal(url: string): Promise<void>

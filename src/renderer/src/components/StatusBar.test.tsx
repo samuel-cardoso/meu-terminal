@@ -9,7 +9,7 @@ describe('StatusBar', () => {
         name="aurora-api"
         path="~/code/aurora-api"
         files={undefined}
-        editor={{ mode: 'code', line: 12, column: 4, save: 'saved' }}
+        editor={{ mode: 'code', line: 12, column: 4, save: 'saved', origin: null }}
       />
     )
     expect(screen.getByText('Ln 12, Col 4')).toBeInTheDocument()
@@ -22,7 +22,7 @@ describe('StatusBar', () => {
         name="aurora-api"
         path="~/code/aurora-api"
         files={undefined}
-        editor={{ mode: 'code', line: 1, column: 1, save: 'failed' }}
+        editor={{ mode: 'code', line: 1, column: 1, save: 'failed', origin: null }}
       />
     )
     expect(screen.getByRole('alert')).toHaveTextContent('Could not save')

@@ -221,12 +221,6 @@ export function registerIpcHandlers({
     return agents.answer(event.sender.id, ptyId, answer)
   })
 
-  ipcMain.handle(IpcChannel.AgentsPause, (event, ptyId: unknown) => {
-    assertTrustedSender(event)
-    if (!isPtyId(ptyId)) throw new Error('Invalid terminal id')
-    return agents.pause(event.sender.id, ptyId)
-  })
-
   ipcMain.handle(IpcChannel.OpenExternal, async (event, url: unknown) => {
     assertTrustedSender(event)
     if (typeof url !== 'string' || !isExternalWebUrl(url)) throw new Error('Invalid link')

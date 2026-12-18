@@ -147,6 +147,10 @@ describe('runAppCommand', () => {
     expect(viewOf(ctx.servers.getState(), id)).toBe('split')
     runAppCommand('view.split', ctx)
     expect(viewOf(ctx.servers.getState(), id)).toBe('terminal')
+    runAppCommand('view.agents', ctx)
+    expect(viewOf(ctx.servers.getState(), id)).toBe('agents')
+    runAppCommand('view.agents', ctx)
+    expect(viewOf(ctx.servers.getState(), id)).toBe('terminal')
 
     const run = ctx.servers.getState().begin(id)
     ctx.servers.getState().started(id, run, 'pty-7')

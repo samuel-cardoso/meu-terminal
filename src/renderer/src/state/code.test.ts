@@ -32,4 +32,12 @@ describe('code store', () => {
     store.getState().forget('tab-1')
     expect(store.getState().views).toEqual({})
   })
+
+  it('remembers which agent a file was opened for', () => {
+    const store = createCodeStore()
+    store.getState().setOrigin('tab-1', { agent: 'Codex', team: 'g1' })
+    expect(viewOfCode(store.getState(), 'tab-1').origin).toEqual({ agent: 'Codex', team: 'g1' })
+    store.getState().setOrigin('tab-1', null)
+    expect(viewOfCode(store.getState(), 'tab-1').origin).toBeNull()
+  })
 })

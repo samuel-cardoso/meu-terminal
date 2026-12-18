@@ -27,6 +27,7 @@ const LABELS = {
     showServer: 'Show Server',
     showTerminal: 'Show Terminal',
     showSplit: 'Show Server and Terminal',
+    showAgents: 'Show Agents',
     toggleFiles: 'Show/Hide Files',
     toggleChanged: 'Show Only Changed Files',
     toggleChanges: 'Show Code/Changes'
@@ -55,6 +56,7 @@ const LABELS = {
     showServer: 'Mostrar servidor',
     showTerminal: 'Mostrar terminal',
     showSplit: 'Mostrar servidor e terminal',
+    showAgents: 'Mostrar agentes',
     toggleFiles: 'Mostrar/ocultar arquivos',
     toggleChanged: 'Mostrar só arquivos alterados',
     toggleChanges: 'Alternar código/mudanças'
@@ -141,6 +143,7 @@ export function buildMenuTemplate(
         item(t.showServer, 'view.server', 'CmdOrCtrl+Alt+1'),
         item(t.showTerminal, 'view.terminal', 'CmdOrCtrl+Alt+2'),
         item(t.showSplit, 'view.split', 'CmdOrCtrl+D'),
+        item(t.showAgents, 'view.agents', 'CmdOrCtrl+Alt+3'),
         { type: 'separator' },
         { role: 'togglefullscreen' },
         ...(options.isDev

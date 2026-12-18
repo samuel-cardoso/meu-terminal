@@ -108,8 +108,7 @@ const api: MeuTerminalApi = {
         listener(payload as AgentsSnapshot)
       }),
     answer: (ptyId, answer) =>
-      ipcRenderer.invoke(IpcChannel.AgentsAnswer, ptyId, answer) as Promise<boolean>,
-    pause: (ptyId) => ipcRenderer.invoke(IpcChannel.AgentsPause, ptyId) as Promise<boolean>
+      ipcRenderer.invoke(IpcChannel.AgentsAnswer, ptyId, answer) as Promise<boolean>
   },
   openExternal: (url) => ipcRenderer.invoke(IpcChannel.OpenExternal, url) as Promise<void>,
   onCommand: (listener) =>

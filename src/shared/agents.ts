@@ -26,6 +26,8 @@ export interface AgentInfo {
   task: string | null
   /** What it asks you right now, when waiting. */
   question: string | null
+  /** When it started asking, while waiting. */
+  waitingSince: number | null
   /** Files it changed, as absolute paths, most recent first. */
   files: string[]
   /** When it was first seen. */

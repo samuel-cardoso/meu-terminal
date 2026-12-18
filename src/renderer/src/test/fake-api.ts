@@ -77,8 +77,7 @@ export function installFakeApi(
           agentListeners.delete(listener)
         }
       }),
-      answer: vi.fn(() => Promise.resolve(true)),
-      pause: vi.fn(() => Promise.resolve(true))
+      answer: vi.fn(() => Promise.resolve(true))
     },
     openExternal: vi.fn(() => Promise.resolve()),
     onCommand: vi.fn(() => () => undefined),

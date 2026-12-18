@@ -4,6 +4,14 @@ import type { SaveState } from '@renderer/code/file-session'
 /** A code tab shows the file to edit, or how it differs from the last commit. */
 export type CodeMode = 'code' | 'changes'
 
+/** Where a file was opened from, when an agent changed it. */
+export interface CodeOrigin {
+  /** The agent's name, as in "by Claude Code". */
+  agent: string
+  /** The group whose team was on screen, or null for one project's agents. */
+  team: string | null
+}
+
 export interface CodeTabView {
   mode: CodeMode
   /** Cursor position, from 1, for the status bar. */
@@ -11,13 +19,16 @@ export interface CodeTabView {
   column: number
   /** Null until the file has loaded. */
   save: SaveState | null
+  /** Set when the file was opened from the Agents view. */
+  origin: CodeOrigin | null
 }
 
 export const DEFAULT_CODE_VIEW: Readonly<CodeTabView> = Object.freeze({
   mode: 'code',
   line: 1,
   column: 1,
-  save: null
+  save: null,
+  origin: null
 })
 
 export interface CodeState {
@@ -27,6 +38,7 @@ export interface CodeState {
   toggleMode: (key: string) => void
   setCursor: (key: string, line: number, column: number) => void
   setSave: (key: string, save: SaveState) => void
+  setOrigin: (key: string, origin: CodeOrigin | null) => void
   /** Drops what was kept about a closed tab. */
   forget: (key: string) => void
 }
@@ -53,6 +65,9 @@ export const createCodeStore = () =>
       },
       setSave(key, save) {
         if (viewOfCode(get(), key).save !== save) patch(key, { save })
+      },
+      setOrigin(key, origin) {
+        patch(key, { origin })
       },
       forget(key) {
         set(({ views }) => ({

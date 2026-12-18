@@ -5,7 +5,12 @@ import type { MeuTerminalApi } from '@shared/ipc'
 import type { DiffLayout, Theme } from '@shared/settings'
 import { FileSession, track } from '@renderer/code/file-session'
 import { useMessages } from '@renderer/i18n/use-messages'
-import { viewOfCode, type CodeMode, type CodeStoreHook } from '@renderer/state/code'
+import {
+  viewOfCode,
+  type CodeMode,
+  type CodeOrigin,
+  type CodeStoreHook
+} from '@renderer/state/code'
 import styles from './CodeTab.module.css'
 
 // Monaco is big: it loads the first time a code tab opens.
@@ -30,6 +35,8 @@ export interface CodeTabProps {
   layout: DiffLayout
   onLayoutChange: (layout: DiffLayout) => void
   code: CodeStoreHook
+  /** Goes back to the Agents view the file was opened from. */
+  onBackToAgents?: (origin: CodeOrigin) => void
   api?: CodeFilesApi
 }
 
@@ -79,6 +86,7 @@ export function CodeTab({
   layout,
   onLayoutChange,
   code,
+  onBackToAgents,
   api = window.meuTerminal.files
 }: CodeTabProps) {
   const t = useMessages()
@@ -198,6 +206,19 @@ export function CodeTab({
       aria-labelledby={`tab-${tabKey}`}
     >
       <header className={styles.header}>
+        {view.origin && onBackToAgents && (
+          <button
+            type="button"
+            className={styles.back}
+            title={t.agentsBackLabel}
+            aria-label={t.agentsBackLabel}
+            onClick={() => {
+              if (view.origin) onBackToAgents(view.origin)
+            }}
+          >
+            {t.agentsBack}
+          </button>
+        )}
         <nav aria-label={t.codePathLabel} className={styles.crumbs}>
           {parts.map((part, index) => (
             <span key={`${String(index)}-${part}`} className={styles.crumb}>
@@ -233,6 +254,7 @@ export function CodeTab({
             )}
           </span>
         )}
+        {view.origin && <span className={styles.by}>{t.agentsBy(view.origin.agent)}</span>}
         <span className={styles.spacer} />
         {change && !deleted && (
           <Segmented

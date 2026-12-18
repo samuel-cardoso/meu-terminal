@@ -37,7 +37,8 @@ describe('buildMenuTemplate', () => {
       ['CmdOrCtrl+Shift+]', 'tabs.next'],
       ['CmdOrCtrl+R', 'server.restart'],
       ['CmdOrCtrl+Shift+R', 'server.startStop'],
-      ['CmdOrCtrl+D', 'view.split']
+      ['CmdOrCtrl+D', 'view.split'],
+      ['CmdOrCtrl+Alt+3', 'view.agents']
     ]
     for (const [accelerator, command] of shortcuts) {
       ;(byAccelerator(accelerator)?.click as () => void)()

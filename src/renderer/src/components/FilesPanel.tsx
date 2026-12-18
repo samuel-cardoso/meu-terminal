@@ -27,6 +27,8 @@ interface FilesPanelProps {
   fontSize: number
   /** Called when a file is chosen (click, Enter). */
   onOpenFile?: (path: string) => void
+  /** Files an agent changed, by path, with the agent's name. */
+  changedBy?: ReadonlyMap<string, string> | undefined
 }
 
 /**
@@ -34,7 +36,7 @@ interface FilesPanelProps {
  * only the changed ones, a search, and git's letters and line counts.
  * Big repositories stay fast because only the rows on screen are drawn.
  */
-export function FilesPanel({ projectId, store, fontSize, onOpenFile }: FilesPanelProps) {
+export function FilesPanel({ projectId, store, fontSize, onOpenFile, changedBy }: FilesPanelProps) {
   const t = useMessages()
   const snapshot = useStore(store, (state) => state.snapshots[projectId])
   const failed = useStore(store, (state) => state.failed[projectId] === true)
@@ -166,6 +168,7 @@ export function FilesPanel({ projectId, store, fontSize, onOpenFile }: FilesPane
           rows={rows}
           rowHeight={rowHeight}
           selected={view.selected}
+          changedBy={changedBy}
           onToggle={(path) => {
             actions.toggleFolder(projectId, path)
           }}
@@ -220,6 +223,7 @@ interface TreeListProps {
   rows: readonly TreeRow[]
   rowHeight: number
   selected: string | null
+  changedBy?: ReadonlyMap<string, string> | undefined
   onToggle: (path: string) => void
   onSetOpen: (path: string, open: boolean) => void
   onSelect: (path: string, open: boolean) => void
@@ -229,7 +233,15 @@ interface TreeListProps {
  * A WAI-ARIA tree with one tab stop: arrows move, Right/Left open and
  * close folders, Home/End jump, Enter opens.
  */
-function TreeList({ rows, rowHeight, selected, onToggle, onSetOpen, onSelect }: TreeListProps) {
+function TreeList({
+  rows,
+  rowHeight,
+  selected,
+  changedBy,
+  onToggle,
+  onSetOpen,
+  onSelect
+}: TreeListProps) {
   const t = useMessages()
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollTop, setScrollTop] = useState(0)
@@ -356,6 +368,7 @@ function TreeList({ rows, rowHeight, selected, onToggle, onSetOpen, onSelect }: 
               height={rowHeight}
               focusable={index === focusIndex}
               selected={row.path === selected}
+              by={row.kind === 'file' ? changedBy?.get(row.path) : undefined}
               onClick={() => {
                 setFocusPath(row.path)
                 if (row.kind === 'folder') onToggle(row.path)
@@ -376,10 +389,12 @@ interface RowProps {
   height: number
   focusable: boolean
   selected: boolean
+  /** The agent that changed this file, if one did. */
+  by?: string | undefined
   onClick: () => void
 }
 
-function Row({ row, index, top, height, focusable, selected, onClick }: RowProps) {
+function Row({ row, index, top, height, focusable, selected, by, onClick }: RowProps) {
   const t = useMessages()
   const change = row.change
   const lines =
@@ -390,7 +405,8 @@ function Row({ row, index, top, height, focusable, selected, onClick }: RowProps
     ? [
         row.path,
         t.filesChangeKind[change.kind],
-        lines ? `+${String(lines.added)} −${String(lines.removed)}` : null
+        lines ? `+${String(lines.added)} −${String(lines.removed)}` : null,
+        by ? t.agentsBy(by) : null
       ]
         .filter(Boolean)
         .join(' · ')
@@ -400,7 +416,8 @@ function Row({ row, index, top, height, focusable, selected, onClick }: RowProps
     row.name,
     row.kind === 'folder' && row.changes > 0 ? t.filesChangedCount(row.changes) : null,
     change ? t.filesChangeKind[change.kind] : null,
-    lines ? t.filesLines(lines.added, lines.removed) : null
+    lines ? t.filesLines(lines.added, lines.removed) : null,
+    by ? t.agentsBy(by) : null
   ]
     .filter(Boolean)
     .join(', ')
@@ -451,6 +468,7 @@ function Row({ row, index, top, height, focusable, selected, onClick }: RowProps
       )}
       {change && (
         <span className={styles.meta} aria-hidden="true">
+          {by && <span className={styles.by}>{t.agentsBy(by)}</span>}
           {lines && (
             <span className={styles.lines}>
               <span className={styles.added}>+{lines.added}</span>{' '}

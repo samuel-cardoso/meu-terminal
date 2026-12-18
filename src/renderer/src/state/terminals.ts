@@ -15,6 +15,8 @@ export interface TerminalTab {
   kind: TabKind
   /** For file tabs, the file's path relative to the project folder; otherwise null. */
   path: string | null
+  /** For terminal tabs, the shell process once it started; otherwise null. */
+  ptyId: string | null
 }
 
 export interface TerminalsState {
@@ -42,6 +44,8 @@ export interface TerminalsState {
   next: () => void
   previous: () => void
   setTitle: (key: string, title: string) => void
+  /** Notes the shell process a terminal tab runs, once it started. */
+  setPty: (key: string, ptyId: string) => void
 }
 
 const HOME_KEY = '~home'
@@ -107,7 +111,10 @@ export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOption
         const key = nextKey()
         const { projectId } = get()
         set(({ tabs }) => ({
-          tabs: [...tabs, { key, title: defaultTitle, projectId, kind: 'terminal', path: null }]
+          tabs: [
+            ...tabs,
+            { key, title: defaultTitle, projectId, kind: 'terminal', path: null, ptyId: null }
+          ]
         }))
         setActive(projectId, key)
         return key
@@ -123,7 +130,12 @@ export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOption
           return open.key
         }
         const key = nextKey()
-        set({ tabs: [...tabs, { key, title: baseName(path), projectId, kind: 'file', path }] })
+        set({
+          tabs: [
+            ...tabs,
+            { key, title: baseName(path), projectId, kind: 'file', path, ptyId: null }
+          ]
+        })
         setActive(projectId, key)
         return key
       },
@@ -178,6 +190,14 @@ export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOption
         set(({ tabs }) => ({
           tabs: tabs.map((tab) =>
             tab.key === key && tab.kind === 'terminal' ? { ...tab, title: clean } : tab
+          )
+        }))
+      },
+
+      setPty(key, ptyId) {
+        set(({ tabs }) => ({
+          tabs: tabs.map((tab) =>
+            tab.key === key && tab.kind === 'terminal' ? { ...tab, ptyId } : tab
           )
         }))
       }

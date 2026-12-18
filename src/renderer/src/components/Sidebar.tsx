@@ -14,6 +14,13 @@ interface SidebarProps {
   onEdit: (projectId: string) => void
   /** Projects whose dev server is up get a green dot. */
   runningServers?: ReadonlySet<string>
+  /** Agents waiting for an answer, by project id ('' for the home folder). */
+  agentsWaiting?: ReadonlyMap<string, number>
+  /** Agents running in each group's projects, by group id. */
+  agentsByGroup?: ReadonlyMap<string, { agents: number; waiting: number }>
+  /** The group whose team of agents is on screen. */
+  teamGroup?: string | null
+  onOpenTeam?: (groupId: string) => void
 }
 
 const Chevron = ({ open }: { open: boolean }) => (
@@ -57,7 +64,11 @@ export function Sidebar({
   terminals,
   onAdd,
   onEdit,
-  runningServers = new Set()
+  runningServers = new Set(),
+  agentsWaiting = new Map(),
+  agentsByGroup = new Map(),
+  teamGroup = null,
+  onOpenTeam
 }: SidebarProps) {
   const t = useMessages()
   const filterId = useId()
@@ -104,6 +115,7 @@ export function Sidebar({
     const current = id === activeId
     const name = project?.name ?? t.homeFolder
     const path = project ? displayPath(project.path, homeDir) : '~'
+    const waiting = agentsWaiting.get(id ?? '') ?? 0
     return (
       <li
         key={id ?? '~home'}
@@ -127,6 +139,12 @@ export function Sidebar({
               {id !== null && runningServers.has(id) && (
                 <span className={styles.running} title={t.serverRunningDot}>
                   <span className="visually-hidden">, {t.serverRunningDot}</span>
+                </span>
+              )}
+              {waiting > 0 && (
+                <span className={styles.waiting} title={t.agentsWaitingCount(waiting)}>
+                  <span aria-hidden="true">◆ {waiting}</span>
+                  <span className="visually-hidden">, {t.agentsWaitingCount(waiting)}</span>
                 </span>
               )}
             </span>
@@ -157,25 +175,45 @@ export function Sidebar({
     // While filtering, every group with a match stays open.
     const open = filtering || !group.collapsed
     const listId = `group-${group.id}`
+    const team = agentsByGroup.get(group.id)
     return (
       <div key={group.id} className={styles.section}>
-        <button
-          type="button"
-          className={styles.groupButton}
-          aria-expanded={open}
-          aria-controls={listId}
-          disabled={filtering}
-          onClick={() => {
-            toggleGroup(group.id)
-          }}
-        >
-          <Chevron open={open} />
-          <span className={styles.groupName}>{group.name}</span>
-          <span className={styles.count}>
-            <span aria-hidden="true">{items.length}</span>
-            <span className="visually-hidden">{t.projectCount(items.length)}</span>
-          </span>
-        </button>
+        <div className={styles.groupHeader}>
+          <button
+            type="button"
+            className={styles.groupButton}
+            aria-expanded={open}
+            aria-controls={listId}
+            disabled={filtering}
+            onClick={() => {
+              toggleGroup(group.id)
+            }}
+          >
+            <Chevron open={open} />
+            <span className={styles.groupName}>{group.name}</span>
+            <span className={styles.count}>
+              <span aria-hidden="true">{items.length}</span>
+              <span className="visually-hidden">{t.projectCount(items.length)}</span>
+            </span>
+          </button>
+          {team && team.agents > 0 && onOpenTeam && (
+            <button
+              type="button"
+              className={styles.team}
+              data-waiting={team.waiting > 0}
+              aria-pressed={teamGroup === group.id}
+              aria-label={`${t.agentsTeamButton(group.name)}${team.waiting > 0 ? `, ${t.agentsWaitingCount(team.waiting)}` : ''}`}
+              title={t.agentsTeamButton(group.name)}
+              onClick={() => {
+                onOpenTeam(group.id)
+              }}
+            >
+              <span aria-hidden="true">
+                {team.waiting > 0 ? `◆ ${String(team.waiting)}` : `● ${String(team.agents)}`}
+              </span>
+            </button>
+          )}
+        </div>
         {open && (
           <ul id={listId} className={styles.list} aria-label={group.name}>
             {items.map(row)}

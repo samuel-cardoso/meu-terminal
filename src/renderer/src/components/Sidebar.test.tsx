@@ -8,7 +8,7 @@ import { createTerminalsStore } from '@renderer/state/terminals'
 import { installFakeApi } from '@renderer/test/fake-api'
 import { Sidebar } from './Sidebar'
 
-function setup(running: string[] = []) {
+function setup(running: string[] = [], { withAgents = false }: { withAgents?: boolean } = {}) {
   const projects = createProjectsStore({ ...EMPTY_PROJECTS }, '/Users/ana')
   const terminals = createTerminalsStore()
   const group = projects.getState().addGroup('Nebula')
@@ -29,6 +29,7 @@ function setup(running: string[] = []) {
   act(() => {
     terminals.getState().showProject(null)
   })
+  const onOpenTeam = vi.fn()
   const runningServers = new Set(running.map((name) => (name === 'aurora' ? (aurora ?? '') : name)))
   render(
     <Sidebar
@@ -37,9 +38,12 @@ function setup(running: string[] = []) {
       onAdd={onAdd}
       onEdit={onEdit}
       runningServers={runningServers}
+      agentsWaiting={new Map(withAgents && aurora ? [[aurora, 1]] : [])}
+      agentsByGroup={new Map(withAgents && group ? [[group, { agents: 2, waiting: 1 }]] : [])}
+      onOpenTeam={onOpenTeam}
     />
   )
-  return { projects, terminals, aurora, onAdd, onEdit }
+  return { projects, terminals, aurora, group, onAdd, onEdit, onOpenTeam }
 }
 
 describe('Sidebar', () => {
@@ -53,6 +57,19 @@ describe('Sidebar', () => {
     expect(screen.getByRole('button', { name: /^nebula-web/ })).not.toHaveAccessibleName(
       /server running/
     )
+  })
+
+  it("shows who waits for you and opens a group's team of agents", async () => {
+    const { group, onOpenTeam } = setup([], { withAgents: true })
+    expect(
+      screen.getByRole('button', { name: /^aurora-api, 1 agent waiting for you/ })
+    ).toBeVisible()
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Agents of the Nebula team, 1 agent waiting for you'
+      })
+    )
+    expect(onOpenTeam).toHaveBeenCalledWith(group)
   })
 
   it('lists the home folder, the projects and their groups', () => {

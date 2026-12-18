@@ -31,6 +31,7 @@ export const APP_COMMANDS = [
   'view.server',
   'view.terminal',
   'view.split',
+  'view.agents',
   'files.toggle',
   'files.toggleChanged',
   'code.toggleChanges'

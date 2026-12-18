@@ -16,8 +16,11 @@ export interface ServerRun {
   tail: string
 }
 
-/** How the area of a project is split between its server and its terminals. */
-export type ProjectView = 'terminal' | 'server' | 'split'
+/**
+ * What a project shows: its terminals, its server, both, or the agents
+ * running in its terminals.
+ */
+export type ProjectView = 'terminal' | 'server' | 'split' | 'agents'
 
 export interface ServersState {
   /** Every project's server, by project id. Missing means never started. */

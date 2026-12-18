@@ -64,7 +64,8 @@ describe('AgentMonitor', () => {
     await monitor.tick()
     expect(sent.at(-1)?.[1].agents[0]).toMatchObject({
       status: 'waiting',
-      question: 'Do you want to proceed?'
+      question: 'Do you want to proceed?',
+      waitingSince: 110_000
     })
   })
 

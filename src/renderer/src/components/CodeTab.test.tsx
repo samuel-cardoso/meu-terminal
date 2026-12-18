@@ -39,6 +39,7 @@ function setup(options: { change?: FileChange; content?: FileContent } = {}) {
   const code = createCodeStore()
   const { api, touch } = fakeApi(options.content)
   const onLayoutChange = vi.fn()
+  const onBackToAgents = vi.fn()
   render(
     <CodeTab
       tabKey="t1"
@@ -52,10 +53,11 @@ function setup(options: { change?: FileChange; content?: FileContent } = {}) {
       layout="unified"
       onLayoutChange={onLayoutChange}
       code={code}
+      onBackToAgents={onBackToAgents}
       api={api}
     />
   )
-  return { code, api, touch, onLayoutChange, user: userEvent.setup() }
+  return { code, api, touch, onLayoutChange, onBackToAgents, user: userEvent.setup() }
 }
 
 describe('CodeTab', () => {
@@ -67,6 +69,17 @@ describe('CodeTab', () => {
     expect(await screen.findByTestId('editor')).toHaveAttribute('data-mode', 'code')
     // Nothing changed, so there's nothing to compare.
     expect(screen.queryByRole('group', { name: 'Code or changes' })).not.toBeInTheDocument()
+  })
+
+  it('says which agent changed the file and goes back to the agents', async () => {
+    const { code, onBackToAgents, user } = setup({ change: modified })
+    expect(screen.queryByRole('button', { name: 'Back to the agents' })).not.toBeInTheDocument()
+    act(() => {
+      code.getState().setOrigin('t1', { agent: 'Claude Code', team: null })
+    })
+    expect(screen.getByText('by Claude Code')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Back to the agents' }))
+    expect(onBackToAgents).toHaveBeenCalledWith({ agent: 'Claude Code', team: null })
   })
 
   it('switches a changed file to its changes, compared with the last commit', async () => {

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
+import type { AgentInfo } from '@shared/agents'
 import type { PickedFolder } from '@shared/ipc'
 import { projectColors } from '@shared/theme/tokens'
 import { displayPath } from '@shared/projects'
+import { AgentsView } from './agents/AgentsView'
+import { agentRows, changedByAgents, waitingByProject, type AgentRow } from './agents/rows'
 import { flushAll } from './code/file-session'
 import { CodeTab } from './components/CodeTab'
 import { EmptyProject } from './components/EmptyProject'
@@ -18,7 +21,7 @@ import { TitleBar } from './components/TitleBar'
 import { ViewSwitch } from './components/ViewSwitch'
 import { useProjectFiles } from './files/use-project-files'
 import { useMessages } from './i18n/use-messages'
-import { createCodeStore, viewOfCode } from './state/code'
+import { createCodeStore, viewOfCode, type CodeOrigin } from './state/code'
 import { createFilesStore, viewOfFiles } from './state/files'
 import { suggestColor, toSaved } from './state/projects'
 import { useProjectsStore } from './state/projects-context'
@@ -53,7 +56,25 @@ export function App() {
   )
   const [servers] = useState(() => createServersStore())
   const serverMap = useStore(servers, (state) => state.servers)
-  const view = useStore(servers, (state) => viewOf(state, activeId))
+  const projectView = useStore(servers, (state) => viewOf(state, activeId))
+  // A group's team of agents, opened from the sidebar, covers the project's view.
+  const [teamGroup, setTeamGroup] = useState<string | null>(null)
+  const view = teamGroup !== null ? 'agents' : projectView
+  const [agents, setAgents] = useState<readonly AgentInfo[]>([])
+  const agentList = useMemo(() => agentRows(agents, tabs, projectList), [agents, tabs, projectList])
+  const agentsWaiting = useMemo(() => waitingByProject(agentList), [agentList])
+  const agentsByGroup = useMemo(() => {
+    const result = new Map<string, { agents: number; waiting: number }>()
+    for (const row of agentList) {
+      const groupId = row.project?.groupId
+      if (!groupId) continue
+      const entry = result.get(groupId) ?? { agents: 0, waiting: 0 }
+      entry.agents += 1
+      if (row.info.status === 'waiting') entry.waiting += 1
+      result.set(groupId, entry)
+    }
+    return result
+  }, [agentList])
   const runningServers = useMemo(
     () =>
       new Set(
@@ -84,6 +105,23 @@ export function App() {
   useEffect(() => {
     terminals.getState().showProject(activeId)
   }, [terminals, activeId])
+
+  useEffect(
+    () =>
+      window.meuTerminal.agents.onChanged((snapshot) => {
+        setAgents(snapshot.agents)
+      }),
+    []
+  )
+
+  // Picking another project leaves the team view.
+  useEffect(
+    () =>
+      projects.subscribe((state, previous) => {
+        if (state.activeId !== previous.activeId) setTeamGroup(null)
+      }),
+    [projects]
+  )
 
   // Before the window closes, unsaved editor text goes to disk.
   useEffect(() => window.meuTerminal.onFlush(flushAll), [])
@@ -118,6 +156,50 @@ export function App() {
       })().catch(() => undefined)
     },
     [projects, servers]
+  )
+
+  /** Shows a project's tab: selects the project, then the tab. */
+  const showTab = (projectId: string | null, key: string): void => {
+    projects.getState().select(projectId)
+    terminals.getState().showProject(projectId)
+    terminals.getState().select(key)
+    if (projectId !== null) servers.getState().setView(projectId, 'terminal')
+    setTeamGroup(null)
+  }
+
+  const openAgentFile = (row: AgentRow, path: string): void => {
+    if (row.projectId === null) return
+    const origin: CodeOrigin = { agent: row.name, team: teamGroup }
+    projects.getState().select(row.projectId)
+    terminals.getState().showProject(row.projectId)
+    const key = terminals.getState().openFile(path)
+    code.getState().setMode(key, 'changes')
+    code.getState().setOrigin(key, origin)
+    files.getState().reveal(row.projectId, path)
+    if (!settings.getState().settings.filesOpen) {
+      void settings
+        .getState()
+        .toggleFiles()
+        .catch(() => undefined)
+    }
+    servers.getState().setView(row.projectId, 'terminal')
+    setTeamGroup(null)
+  }
+
+  const backToAgents = (projectId: string, origin: CodeOrigin): void => {
+    if (origin.team !== null) setTeamGroup(origin.team)
+    else servers.getState().setView(projectId, 'agents')
+  }
+
+  const shownAgents =
+    teamGroup !== null
+      ? agentList.filter((row) => row.project?.groupId === teamGroup)
+      : agentList.filter((row) => row.projectId === activeId)
+  const team = groups.find((group) => group.id === teamGroup)
+  const activeGroup = groups.find((group) => group.id === active?.groupId)
+  const changedBy = useMemo(
+    () => (active ? changedByAgents(agentList, active) : undefined),
+    [agentList, active]
   )
 
   useAppCommands({
@@ -181,6 +263,12 @@ export function App() {
               setDialog({ mode: 'edit', projectId })
             }}
             runningServers={runningServers}
+            agentsWaiting={agentsWaiting}
+            agentsByGroup={agentsByGroup}
+            teamGroup={teamGroup}
+            onOpenTeam={(groupId) => {
+              setTeamGroup((current) => (current === groupId ? null : groupId))
+            }}
           />
         )}
         <div className={styles.workspace}>
@@ -188,7 +276,9 @@ export function App() {
             <ViewSwitch
               view={view}
               serverUp={runningServers.has(active.id)}
+              agentsWaiting={agentsWaiting.get(active.id) ?? 0}
               onChange={(next) => {
+                setTeamGroup(null)
                 servers.getState().setView(active.id, next)
               }}
             />
@@ -196,7 +286,7 @@ export function App() {
           <div className={styles.content} data-view={view}>
             <section
               className={styles.serverArea}
-              hidden={view === 'terminal'}
+              hidden={view === 'terminal' || view === 'agents'}
               aria-label={t.viewServer}
             >
               {projectList.map((project) => (
@@ -204,7 +294,7 @@ export function App() {
                   key={project.id}
                   project={project}
                   server={serverMap[project.id]}
-                  active={project.id === activeId && view !== 'terminal'}
+                  active={project.id === activeId && (view === 'server' || view === 'split')}
                   theme={theme}
                   fontSize={fontSize}
                   onStart={(command) => {
@@ -242,13 +332,49 @@ export function App() {
                 />
               ))}
             </section>
-            <section className={styles.terminalArea} hidden={view === 'server'}>
+            {(view === 'agents' || agentList.length > 0) && (
+              <AgentsView
+                rows={shownAgents}
+                team={team !== undefined}
+                label={
+                  team ? t.agentsTeamLabel(team.name) : t.agentsLabel(active?.name ?? t.homeFolder)
+                }
+                active={view === 'agents'}
+                fontSize={fontSize}
+                teamButton={
+                  !team && activeGroup
+                    ? {
+                        label: t.agentsOpenTeam(activeGroup.name),
+                        onClick: () => {
+                          setTeamGroup(activeGroup.id)
+                        }
+                      }
+                    : undefined
+                }
+                onAnswer={(row, answer) => {
+                  void window.meuTerminal.agents
+                    .answer(row.info.ptyId, answer)
+                    .catch(() => undefined)
+                }}
+                onOpenFile={openAgentFile}
+                onOpenTerminal={(row) => {
+                  showTab(row.projectId, row.tabKey)
+                }}
+              />
+            )}
+            <section
+              className={styles.terminalArea}
+              hidden={view === 'server' || view === 'agents'}
+            >
               <TabBar store={terminals} />
               <main className={styles.main}>
                 {tabs.map((tab) => {
                   const project = projectById(tab.projectId)
                   const shown =
-                    tab.projectId === shownProject && tab.key === activeKey && view !== 'server'
+                    tab.projectId === shownProject &&
+                    tab.key === activeKey &&
+                    view !== 'server' &&
+                    view !== 'agents'
                   if (tab.kind === 'file') {
                     if (!project || tab.path === null) return null
                     const path = tab.path
@@ -273,6 +399,9 @@ export function App() {
                             .catch(() => undefined)
                         }}
                         code={code}
+                        onBackToAgents={(origin) => {
+                          backToAgents(project.id, origin)
+                        }}
                       />
                     )
                   }
@@ -287,6 +416,9 @@ export function App() {
                       cursorColor={project ? projectColors[project.color][theme] : undefined}
                       onTitleChange={setTitle}
                       onExit={closeTab}
+                      onStarted={(ptyId) => {
+                        terminals.getState().setPty(tab.key, ptyId)
+                      }}
                     />
                   )
                 })}
@@ -306,13 +438,17 @@ export function App() {
             projectId={active.id}
             store={files}
             fontSize={fontSize}
+            changedBy={changedBy}
             onOpenFile={(path) => {
               const key = terminals.getState().openFile(path)
               // From the changed files, show what changed.
               if (viewOfFiles(files.getState(), active.id).mode === 'changed') {
                 code.getState().setMode(key, 'changes')
               }
-              if (view === 'server') servers.getState().setView(active.id, 'terminal')
+              if (view === 'server' || view === 'agents') {
+                servers.getState().setView(active.id, 'terminal')
+              }
+              setTeamGroup(null)
             }}
           />
         )}

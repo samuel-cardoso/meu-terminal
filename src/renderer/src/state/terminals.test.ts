@@ -149,4 +149,14 @@ describe('terminals store', () => {
       expect(store.getState().tabs.find((tab) => tab.key === file)?.title).toBe('launch-notes.md')
     })
   })
+
+  it('notes the shell process of terminal tabs only', () => {
+    const store = createTerminalsStore()
+    store.getState().showProject('p1')
+    const shell = store.getState().tabs[0]?.key ?? ''
+    const file = store.getState().openFile('README.md')
+    store.getState().setPty(shell, 'pty-7')
+    store.getState().setPty(file, 'pty-8')
+    expect(store.getState().tabs.map((tab) => tab.ptyId)).toEqual(['pty-7', null])
+  })
 })

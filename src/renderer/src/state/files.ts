@@ -31,6 +31,8 @@ export interface FilesState {
   setFolderOpen: (projectId: string, path: string, open: boolean) => void
   setExpanded: (projectId: string, paths: string[]) => void
   select: (projectId: string, path: string | null) => void
+  /** Selects a file and opens the folders it sits in. */
+  reveal: (projectId: string, path: string) => void
   forget: (projectId: string) => void
 }
 
@@ -98,6 +100,19 @@ export const createFilesStore = () =>
       },
       select(projectId, path) {
         patchView(projectId, () => ({ selected: path }))
+      },
+      reveal(projectId, path) {
+        patchView(projectId, (view) => {
+          const parts = path.split('/').slice(0, -1)
+          const parents = parts.map((_, index) => parts.slice(0, index + 1).join('/'))
+          return {
+            selected: path,
+            expanded: [
+              ...view.expanded,
+              ...parents.filter((parent) => !view.expanded.includes(parent))
+            ]
+          }
+        })
       },
       forget(projectId) {
         set((state) => ({

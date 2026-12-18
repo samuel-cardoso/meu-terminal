@@ -47,3 +47,16 @@
   border-radius: 50%;
   background: var(--color-success);
 }
+
+/* Agents waiting for you: an orange count, not only a color. */
+.waiting {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--color-warning);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-xs);
+  line-height: 18px;
+  text-align: center;
+}

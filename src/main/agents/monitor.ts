@@ -18,9 +18,6 @@ export const ANSWER_KEYS: Record<AgentKind, Record<AgentAnswer, string>> = {
   codex: { yes: 'y', no: '\x1b' }
 }
 
-/** Esc stops what either agent is doing, without ending the session. */
-export const PAUSE_KEY = '\x1b'
-
 /** Output within this long means the agent is busy. */
 const BUSY_MS = 4000
 
@@ -42,6 +39,8 @@ interface Tracked {
   startedAt: number
   follower: TranscriptFollower | null
   info: AgentInfo | null
+  /** When it started asking the question it asks now. */
+  waitingSince: number | null
 }
 
 /**
@@ -92,7 +91,8 @@ export class AgentMonitor {
           ownerId: shell.ownerId,
           startedAt: now,
           follower: null,
-          info: null
+          info: null,
+          waitingSince: null
         }
         this.#tracked.set(shell.id, tracked)
       }
@@ -105,6 +105,7 @@ export class AgentMonitor {
       const digest = tracked.follower?.digest ?? emptyDigest()
       const lastEvent = digest.events.at(-1)?.at ?? 0
       const lastActivityAt = Math.max(shell.lastOutputAt, lastEvent, tracked.startedAt)
+      tracked.waitingSince = shell.question ? (tracked.waitingSince ?? now) : null
       const info: AgentInfo = {
         ptyId: shell.id,
         kind: found.kind,
@@ -115,6 +116,7 @@ export class AgentMonitor {
             : 'idle',
         task: digest.task,
         question: shell.question,
+        waitingSince: tracked.waitingSince,
         files: digest.files.slice(0, 50),
         startedAt: tracked.startedAt,
         lastActivityAt,
@@ -145,14 +147,6 @@ export class AgentMonitor {
     const shell = this.#deps.shells().find((entry) => entry.id === ptyId)
     if (tracked?.ownerId !== ownerId || !shell?.question) return false
     this.#deps.write(ownerId, ptyId, ANSWER_KEYS[tracked.kind][answer])
-    return true
-  }
-
-  /** Stops what an agent is doing; it keeps its session and waits for you. */
-  pause(ownerId: number, ptyId: string): boolean {
-    const tracked = this.#tracked.get(ptyId)
-    if (tracked?.ownerId !== ownerId) return false
-    this.#deps.write(ownerId, ptyId, PAUSE_KEY)
     return true
   }
 

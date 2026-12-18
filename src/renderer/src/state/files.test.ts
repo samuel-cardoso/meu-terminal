@@ -46,4 +46,14 @@ describe('files store', () => {
     store.getState().forget('p-aurora')
     expect(store.getState()).toMatchObject({ snapshots: {}, views: {}, failed: {} })
   })
+
+  it('reveals a file by opening the folders above it', () => {
+    const store = createFilesStore()
+    store.getState().setFolderOpen('p1', 'src', true)
+    store.getState().reveal('p1', 'src/routes/orbits.ts')
+    expect(viewOfFiles(store.getState(), 'p1')).toMatchObject({
+      selected: 'src/routes/orbits.ts',
+      expanded: ['src', 'src/routes']
+    })
+  })
 })

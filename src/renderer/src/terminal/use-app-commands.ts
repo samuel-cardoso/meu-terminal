@@ -103,6 +103,7 @@ export function runAppCommand(command: AppCommand, context: CommandContext): voi
     case 'view.server':
     case 'view.terminal':
     case 'view.split':
+    case 'view.agents':
       runServerCommand(command, context)
       break
     default:
@@ -122,7 +123,7 @@ function runServerCommand(command: AppCommand, context: CommandContext): void {
   const ignore = (): undefined => undefined
   // Show the server when acting on it from the terminal view.
   const reveal = (): void => {
-    if (view === 'terminal') servers.setView(project.id, 'split')
+    if (view === 'terminal' || view === 'agents') servers.setView(project.id, 'split')
   }
 
   switch (command) {
@@ -132,6 +133,9 @@ function runServerCommand(command: AppCommand, context: CommandContext): void {
       break
     case 'view.split':
       servers.setView(project.id, view === 'split' ? 'terminal' : 'split')
+      break
+    case 'view.agents':
+      servers.setView(project.id, view === 'agents' ? 'terminal' : 'agents')
       break
     case 'server.open':
       if (server?.url) void window.meuTerminal.openExternal(server.url).catch(ignore)
