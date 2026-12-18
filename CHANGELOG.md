@@ -1,0 +1,49 @@
+# Changelog
+
+## 0.1.0 (2026-12-18)
+
+
+### Features
+
+* add a landing page published with GitHub Pages ([a83c7c3](https://github.com/samuel-cardoso/meu-terminal/commit/a83c7c3566e2f103bbd4b4f5bef6270b0a6cc024))
+* keep a saved session of tabs, views and open folders ([9f10f12](https://github.com/samuel-cardoso/meu-terminal/commit/9f10f12f3f677bad08610605262b2b0337f0c6cf))
+* **main:** detect coding agents running in terminal tabs ([f0d9334](https://github.com/samuel-cardoso/meu-terminal/commit/f0d933473db675a45f0c473cf34fb2005059973e))
+* **main:** persist settings and harden the main window ([68c74dd](https://github.com/samuel-cardoso/meu-terminal/commit/68c74dd757630e270ff18d55e83da6d39eeb598c))
+* **main:** read each project's files and git changes and watch its folder ([1f5a602](https://github.com/samuel-cardoso/meu-terminal/commit/1f5a6029f0b53cebe66f7f5cec9eda6c6c362f66))
+* **main:** read, write and compare project files ([9f66002](https://github.com/samuel-cardoso/meu-terminal/commit/9f660029f0ea9af8f4c473462ac79b36a7a07ebc))
+* **main:** run each project's dev server and stop its whole process tree ([d13fb60](https://github.com/samuel-cardoso/meu-terminal/commit/d13fb6073cac9dd6a6de9a1e399e2f62612e9243))
+* **main:** run the user's shell with node-pty and add the app menu ([2707e08](https://github.com/samuel-cardoso/meu-terminal/commit/2707e08294386e05b39aaef3441d150d4b8426ae))
+* **main:** store the project list and start shells in a project folder ([086891d](https://github.com/samuel-cardoso/meu-terminal/commit/086891d73310f853533fed3b37995833d31074fe))
+* **menu:** add server and view shortcuts ([45593d3](https://github.com/samuel-cardoso/meu-terminal/commit/45593d364c743ba4f8ee0d7be2be48ef4262e57b))
+* Meu Terminal phases 0–9, a landing page and automated releases ([c652c5e](https://github.com/samuel-cardoso/meu-terminal/commit/c652c5efb3189c20c349e005bc516122d6fd4e46))
+* name the Mac menus File, Edit, View and Window in the system language ([c1e14dd](https://github.com/samuel-cardoso/meu-terminal/commit/c1e14ddbb77061088d64736eafd5da3bba58603b))
+* **renderer:** give each project its own terminals ([8c73202](https://github.com/samuel-cardoso/meu-terminal/commit/8c73202447fadecad6d3edba9a52bbbc3605b215))
+* **settings:** remember the terminal text size ([9f5c32c](https://github.com/samuel-cardoso/meu-terminal/commit/9f5c32c35aa2c98bdc76addbf1db368bf783bad1))
+* **shared:** describe projects, groups and their colors ([eb74aa3](https://github.com/samuel-cardoso/meu-terminal/commit/eb74aa362b94f72c7c6a8526c873591e81dbd2e6))
+* show Claude Code and Codex model and plan limits in the status bar ([1f8c37e](https://github.com/samuel-cardoso/meu-terminal/commit/1f8c37ed29eae13b877608a3f9b99a951f8f1154))
+* **terminal:** show terminals in tabs with xterm.js ([c415478](https://github.com/samuel-cardoso/meu-terminal/commit/c415478df47149e6db380742c9a0c1d551766019))
+* **theme:** add design tokens for the dark and light themes ([8323a89](https://github.com/samuel-cardoso/meu-terminal/commit/8323a89cb7f1a492e4ff2430621c4d3ce34d566d))
+* **theme:** add terminal colors for both themes ([ccd4e4c](https://github.com/samuel-cardoso/meu-terminal/commit/ccd4e4c8b46d172d962a3392228f7bba36cf06c2))
+* **ui:** add an Agents view to answer and review coding agents ([eb0c941](https://github.com/samuel-cardoso/meu-terminal/commit/eb0c941343f929806f1a6cd9a87eee2c50569154))
+* **ui:** add the command palette and the session box ([b2ea0bf](https://github.com/samuel-cardoso/meu-terminal/commit/b2ea0bf1e7d4068771d99da657bdebb5077fca3b))
+* **ui:** add the file panel with git letters, line counts and search ([64ba7e2](https://github.com/samuel-cardoso/meu-terminal/commit/64ba7e29d331182e1f8d2ec44a688ea775624218))
+* **ui:** add the project list, project dialog and quick switcher ([62973d1](https://github.com/samuel-cardoso/meu-terminal/commit/62973d19c0aa221afe0750ed686a5129424da43c))
+* **ui:** add the server pane with Server, Terminal and Split views ([c1c4599](https://github.com/samuel-cardoso/meu-terminal/commit/c1c4599e6e448cbae8b2283dc4bf8ba6295a09c3))
+* **ui:** add title bar with logo and theme toggle ([591000b](https://github.com/samuel-cardoso/meu-terminal/commit/591000b407930ea874853e1fba53db5d7116fdb8))
+* **ui:** open files in code tabs with autosave and diffs ([848e4bd](https://github.com/samuel-cardoso/meu-terminal/commit/848e4bdf7977b11d61ab9bde75cfdbc9419ce74b))
+
+
+### Bug fixes
+
+* make node-pty's spawn helper runnable on macOS ([4abf7ae](https://github.com/samuel-cardoso/meu-terminal/commit/4abf7aead694fe4d50275094e7d48c79f41ac4af))
+* match agents' files to projects opened through a symlinked path ([549325d](https://github.com/samuel-cardoso/meu-terminal/commit/549325d47a3610a0e9fad9291a28e55545e65d61))
+* meet WCAG AA on the main screens in both themes ([51567ea](https://github.com/samuel-cardoso/meu-terminal/commit/51567ea3098bdacd2c08473791c9c065f3286e3f))
+* **terminal:** match the prototype's line height and letter spacing ([b8e246f](https://github.com/samuel-cardoso/meu-terminal/commit/b8e246f65c40511fda94940b006d8a57adbf8dc7))
+* **ui:** show who changed a file beside it only in the changed list ([ecea92f](https://github.com/samuel-cardoso/meu-terminal/commit/ecea92f95eb84b12add85bfc2c82966fb8b5884d))
+
+
+### Packaging
+
+* add eslint, prettier and conventional commit hooks ([5af2e92](https://github.com/samuel-cardoso/meu-terminal/commit/5af2e92746849da21b9681bb99d987b912ba2019))
+* name the .dmg files without the version ([3794d5e](https://github.com/samuel-cardoso/meu-terminal/commit/3794d5ec9ddde424985b6ec99593e674573b54dc))
+* package the app as a .dmg with the m_ icon ([071dfae](https://github.com/samuel-cardoso/meu-terminal/commit/071dfaefd6b7f138e5dd178093133d44f7c49de3))
