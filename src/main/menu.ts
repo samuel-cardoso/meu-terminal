@@ -6,6 +6,7 @@ const LABELS = {
   en: {
     about: 'About Meu Terminal',
     checkForUpdates: 'Check for Updates…',
+    settings: 'Settings…',
     services: 'Services',
     hide: 'Hide Meu Terminal',
     hideOthers: 'Hide Others',
@@ -52,6 +53,7 @@ const LABELS = {
   'pt-BR': {
     about: 'Sobre o Meu Terminal',
     checkForUpdates: 'Procurar atualizações…',
+    settings: 'Configurações…',
     services: 'Serviços',
     hide: 'Ocultar Meu Terminal',
     hideOthers: 'Ocultar outros',
@@ -148,6 +150,8 @@ export function buildMenuTemplate(
             ]
           : []),
         { type: 'separator' },
+        item(t.settings, 'settings.open'),
+        { type: 'separator' },
         { role: 'services', label: t.services },
         { type: 'separator' },
         { role: 'hide', label: t.hide },
@@ -167,7 +171,13 @@ export function buildMenuTemplate(
         { type: 'separator' },
         item(t.addProject, 'projects.add'),
         item(t.commandPalette, 'palette.open'),
-        ...(isMac ? [] : [{ type: 'separator' } as const, { role: 'quit', label: t.quit } as const])
+        ...(isMac
+          ? []
+          : [
+              item(t.settings, 'settings.open'),
+              { type: 'separator' } as const,
+              { role: 'quit', label: t.quit } as const
+            ])
       ]
     },
     {

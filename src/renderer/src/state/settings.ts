@@ -1,17 +1,45 @@
 import { create } from 'zustand'
 import {
   clampTerminalFontSize,
+  DEFAULT_SETTINGS,
   type DiffLayout,
   TERMINAL_FONT_SIZE,
   type Settings,
   type SettingsPatch,
   type Theme
 } from '@shared/settings'
-import { applyTheme } from '@renderer/theme/apply-theme'
+import { applyAppearance } from '@renderer/theme/apply-theme'
+
+/** The theme as picked in Settings: one of the two, or the Mac's. */
+export type ThemeChoice = Theme | 'system'
+
+export const themeChoiceOf = (settings: Settings): ThemeChoice =>
+  settings.themeFollowsSystem ? 'system' : settings.theme
+
+/** What "Restore defaults" in Settings puts back. Panels stay as they are. */
+const LOOK_DEFAULTS: SettingsPatch = {
+  theme: DEFAULT_SETTINGS.theme,
+  themeFollowsSystem: DEFAULT_SETTINGS.themeFollowsSystem,
+  terminalFontSize: DEFAULT_SETTINGS.terminalFontSize,
+  fontFamily: DEFAULT_SETTINGS.fontFamily,
+  lineSpacing: DEFAULT_SETTINGS.lineSpacing,
+  cursorStyle: DEFAULT_SETTINGS.cursorStyle,
+  cursorBlink: DEFAULT_SETTINGS.cursorBlink,
+  diffLayout: DEFAULT_SETTINGS.diffLayout
+}
 
 export interface SettingsState {
   settings: Settings
+  /** Picks a theme; this stops following the Mac's appearance. */
   setTheme: (theme: Theme) => Promise<void>
+  /** Settings' theme choice; `system` needs the Mac's theme right now. */
+  setThemeChoice: (choice: ThemeChoice, systemTheme: Theme) => Promise<void>
+  /** The Mac switched between light and dark; followed only when asked to. */
+  followSystemTheme: (systemTheme: Theme) => Promise<void>
+  /** Any other change made in Settings. */
+  change: (patch: SettingsPatch) => Promise<void>
+  /** Settings' "Restore defaults". */
+  resetLook: () => Promise<void>
   toggleTheme: () => Promise<void>
   setTerminalFontSize: (size: number) => Promise<void>
   /** A+ / A−: one pixel at a time, within the allowed range. */
@@ -33,14 +61,14 @@ export const createSettingsStore = (initial: Settings) =>
       const previous = get().settings
       const next = { ...previous, ...patch }
       set({ settings: next })
-      applyTheme(next.theme)
+      applyAppearance(next)
       try {
         const saved = await window.meuTerminal.settings.update(patch)
         set({ settings: saved })
-        applyTheme(saved.theme)
+        applyAppearance(saved)
       } catch (error) {
         set({ settings: previous })
-        applyTheme(previous.theme)
+        applyAppearance(previous)
         throw error
       }
     }
@@ -49,7 +77,36 @@ export const createSettingsStore = (initial: Settings) =>
       settings: initial,
 
       async setTheme(theme) {
-        if (get().settings.theme !== theme) await save({ theme })
+        const { settings } = get()
+        if (settings.themeFollowsSystem) await save({ theme, themeFollowsSystem: false })
+        else if (settings.theme !== theme) await save({ theme })
+      },
+
+      async setThemeChoice(choice, systemTheme) {
+        if (choice === 'system') {
+          if (!get().settings.themeFollowsSystem)
+            await save({ theme: systemTheme, themeFollowsSystem: true })
+        } else {
+          await get().setTheme(choice)
+        }
+      },
+
+      async followSystemTheme(systemTheme) {
+        const { settings } = get()
+        if (settings.themeFollowsSystem && settings.theme !== systemTheme)
+          await save({ theme: systemTheme })
+      },
+
+      async change(patch) {
+        const { settings } = get()
+        const changed = Object.entries(patch).some(
+          ([key, value]) => settings[key as keyof Settings] !== value
+        )
+        if (changed) await save(patch)
+      },
+
+      async resetLook() {
+        await get().change(LOOK_DEFAULTS)
       },
 
       async toggleTheme() {

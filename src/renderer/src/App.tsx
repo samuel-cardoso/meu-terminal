@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 import type { AgentInfo } from '@shared/agents'
 import { APP_COMMANDS, type AppCommand } from '@shared/commands'
 import type { PickedFolder } from '@shared/ipc'
+import type { FontFamily } from '@shared/theme/fonts'
 import { projectColors } from '@shared/theme/tokens'
 import { displayPath } from '@shared/projects'
 import { EMPTY_SAVED_SESSION, type SavedSession } from '@shared/session'
@@ -15,6 +16,9 @@ import { EmptyProject } from './components/EmptyProject'
 import { FilesPanel } from './components/FilesPanel'
 import { HomeDialog } from './components/HomeDialog'
 import { ProjectDialog, type ProjectDialogResult } from './components/ProjectDialog'
+import { installedFonts } from './settings/installed-fonts'
+import { SettingsDialog } from './settings/SettingsDialog'
+import { systemTheme, useSystemTheme } from './settings/use-system-theme'
 import { CommandPalette } from './components/CommandPalette'
 import { ServerPane } from './components/ServerPane'
 import { Sidebar } from './components/Sidebar'
@@ -166,6 +170,14 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
   const activeAgentKind = agents.find((agent) => agent.ptyId === activeTab?.ptyId)?.kind ?? null
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  // The fonts on this computer, measured when Settings first opens.
+  const [fonts, setFonts] = useState<readonly FontFamily[] | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const openSettings = (): void => {
+    setFonts((known) => known ?? installedFonts())
+    setSettingsOpen(true)
+  }
+  useSystemTheme(settings)
   const isMac = window.meuTerminal.platform === 'darwin'
   const { setTitle, closeTab } = terminals.getState()
 
@@ -306,7 +318,8 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
     addProject,
     openPalette: () => {
       setPaletteOpen(true)
-    }
+    },
+    openSettings
   }
   useAppCommands(commandContext)
 
@@ -367,7 +380,11 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
 
   return (
     <div className={styles.app} style={style}>
-      <TitleBar title={active?.name ?? t.appName} hasFiles={active !== null} />
+      <TitleBar
+        title={active?.name ?? t.appName}
+        hasFiles={active !== null}
+        onOpenSettings={openSettings}
+      />
       <div className={styles.body}>
         {sidebarOpen && (
           <Sidebar
@@ -638,6 +655,15 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
           }}
           onClose={() => {
             setDialog(null)
+          }}
+        />
+      )}
+      {settingsOpen && (
+        <SettingsDialog
+          fonts={fonts ?? ['jetbrains-mono']}
+          systemTheme={systemTheme}
+          onClose={() => {
+            setSettingsOpen(false)
           }}
         />
       )}

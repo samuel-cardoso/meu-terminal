@@ -4,6 +4,7 @@
  * read from disk goes through {@link parseSettings} first, so a corrupt
  * or hand-edited file can never crash the app.
  */
+import { FONT_FAMILIES, type FontFamily } from './theme/fonts'
 import { typography } from './theme/tokens'
 
 export const THEMES = ['dark', 'light'] as const
@@ -12,6 +13,16 @@ export type Theme = (typeof THEMES)[number]
 /** How the editor shows a file's changes: one column, or old and new side by side. */
 export const DIFF_LAYOUTS = ['unified', 'split'] as const
 export type DiffLayout = (typeof DIFF_LAYOUTS)[number]
+
+/** How the text cursor looks in the terminal and the editor. */
+export const CURSOR_STYLES = ['bar', 'block', 'underline'] as const
+export type CursorStyle = (typeof CURSOR_STYLES)[number]
+
+/** Room between lines in the terminal and the editor. */
+export const LINE_SPACINGS = ['compact', 'normal', 'relaxed'] as const
+export type LineSpacing = (typeof LINE_SPACINGS)[number]
+
+export { FONT_FAMILIES, type FontFamily } from './theme/fonts'
 
 export const SETTINGS_VERSION = 1
 
@@ -28,6 +39,13 @@ export interface Settings {
   filesOpen: boolean
   /** How a code tab shows changes. */
   diffLayout: DiffLayout
+  /** The theme follows the Mac's light or dark appearance; `theme` is then kept in step. */
+  themeFollowsSystem: boolean
+  /** The font of the whole window: terminal, file tree and editor. */
+  fontFamily: FontFamily
+  lineSpacing: LineSpacing
+  cursorStyle: CursorStyle
+  cursorBlink: boolean
 }
 
 /** Fields the renderer is allowed to change. */
@@ -39,16 +57,25 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   terminalFontSize: TERMINAL_FONT_SIZE.default,
   sidebarOpen: true,
   filesOpen: true,
-  diffLayout: 'unified'
+  diffLayout: 'unified',
+  themeFollowsSystem: false,
+  fontFamily: 'jetbrains-mono',
+  lineSpacing: 'normal',
+  // A thin bar, like a text editor's, so it never hides a letter.
+  cursorStyle: 'bar',
+  cursorBlink: false
 })
 
-export function isTheme(value: unknown): value is Theme {
-  return typeof value === 'string' && (THEMES as readonly string[]).includes(value)
-}
+const oneOf =
+  <T extends string>(options: readonly T[]) =>
+  (value: unknown): value is T =>
+    typeof value === 'string' && (options as readonly string[]).includes(value)
 
-export function isDiffLayout(value: unknown): value is DiffLayout {
-  return typeof value === 'string' && (DIFF_LAYOUTS as readonly string[]).includes(value)
-}
+export const isTheme = oneOf(THEMES)
+export const isDiffLayout = oneOf(DIFF_LAYOUTS)
+export const isCursorStyle = oneOf(CURSOR_STYLES)
+export const isLineSpacing = oneOf(LINE_SPACINGS)
+export const isFontFamily = oneOf(FONT_FAMILIES)
 
 export function isTerminalFontSize(value: unknown): value is number {
   return (
@@ -63,6 +90,26 @@ export function clampTerminalFontSize(value: number): number {
   return Math.min(TERMINAL_FONT_SIZE.max, Math.max(TERMINAL_FONT_SIZE.min, Math.round(value)))
 }
 
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean'
+
+type Field = Exclude<keyof Settings, 'version'>
+
+/** How each field the renderer may change is checked. */
+const FIELDS: { readonly [K in Field]: (value: unknown) => value is Settings[K] } = {
+  theme: isTheme,
+  terminalFontSize: isTerminalFontSize,
+  sidebarOpen: isBoolean,
+  filesOpen: isBoolean,
+  diffLayout: isDiffLayout,
+  themeFollowsSystem: isBoolean,
+  fontFamily: isFontFamily,
+  lineSpacing: isLineSpacing,
+  cursorStyle: isCursorStyle,
+  cursorBlink: isBoolean
+}
+
+const isField = (key: string): key is Field => Object.hasOwn(FIELDS, key)
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -73,18 +120,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  */
 export function parseSettings(input: unknown): Settings {
   const source = isRecord(input) ? input : {}
-  return {
-    version: SETTINGS_VERSION,
-    theme: isTheme(source.theme) ? source.theme : DEFAULT_SETTINGS.theme,
-    terminalFontSize: isTerminalFontSize(source.terminalFontSize)
-      ? source.terminalFontSize
-      : DEFAULT_SETTINGS.terminalFontSize,
-    sidebarOpen:
-      typeof source.sidebarOpen === 'boolean' ? source.sidebarOpen : DEFAULT_SETTINGS.sidebarOpen,
-    filesOpen:
-      typeof source.filesOpen === 'boolean' ? source.filesOpen : DEFAULT_SETTINGS.filesOpen,
-    diffLayout: isDiffLayout(source.diffLayout) ? source.diffLayout : DEFAULT_SETTINGS.diffLayout
+  const settings: Settings = { ...DEFAULT_SETTINGS }
+  for (const key of Object.keys(FIELDS) as Field[]) {
+    const value = source[key]
+    if (FIELDS[key](value)) Object.assign(settings, { [key]: value })
   }
+  return settings
 }
 
 /**
@@ -95,30 +136,8 @@ export function parseSettingsPatch(input: unknown): SettingsPatch | null {
   if (!isRecord(input)) return null
   const patch: SettingsPatch = {}
   for (const [key, value] of Object.entries(input)) {
-    switch (key) {
-      case 'theme':
-        if (!isTheme(value)) return null
-        patch.theme = value
-        break
-      case 'terminalFontSize':
-        if (!isTerminalFontSize(value)) return null
-        patch.terminalFontSize = value
-        break
-      case 'sidebarOpen':
-        if (typeof value !== 'boolean') return null
-        patch.sidebarOpen = value
-        break
-      case 'filesOpen':
-        if (typeof value !== 'boolean') return null
-        patch.filesOpen = value
-        break
-      case 'diffLayout':
-        if (!isDiffLayout(value)) return null
-        patch.diffLayout = value
-        break
-      default:
-        return null
-    }
+    if (!isField(key) || !FIELDS[key](value)) return null
+    Object.assign(patch, { [key]: value })
   }
   return patch
 }

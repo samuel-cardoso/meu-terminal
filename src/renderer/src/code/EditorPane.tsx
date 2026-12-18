@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { DiffLayout, Theme } from '@shared/settings'
 import { typography } from '@shared/theme/tokens'
 import type { CodeMode } from '@renderer/state/code'
+import { type TextLook, useTextLook } from '@renderer/state/text-look'
 import { editorTheme, editorThemeName } from './editor-theme'
 import type { FileSession } from './file-session'
 import { monaco } from './monaco'
@@ -65,11 +66,15 @@ function useTheme(theme: Theme, cursor: string, active: boolean): void {
   }, [theme, cursor, active])
 }
 
-const editorOptions = (fontSize: number) => ({
-  fontFamily: typography.fontFamily,
+const MONACO_CURSOR = { bar: 'line', block: 'block', underline: 'underline' } as const
+
+const editorOptions = (fontSize: number, look: TextLook) => ({
+  fontFamily: look.fontFamily,
   fontWeight: String(typography.fontWeight.regular),
   fontSize,
-  lineHeight: Math.round(fontSize * typography.lineHeight),
+  lineHeight: Math.round(fontSize * look.lineHeight),
+  cursorStyle: MONACO_CURSOR[look.cursorStyle],
+  cursorBlinking: look.cursorBlink ? ('blink' as const) : ('solid' as const),
   letterSpacing: Math.round(fontSize * typography.terminalLetterSpacingEm * 10) / 10,
   fontLigatures: false
 })
@@ -87,9 +92,10 @@ export default function EditorPane(props: EditorPaneProps) {
   const originalModel = useRef<Model | null>(null)
   const widget = useRef<Parameters<typeof disposeWidget>[0] | null>(null)
   const applying = useRef(false)
-  const latest = useRef({ onCursor, fontSize, label, diffLabel, readOnly, layout })
+  const look = useTextLook()
+  const latest = useRef({ onCursor, fontSize, look, label, diffLabel, readOnly, layout })
   useLayoutEffect(() => {
-    latest.current = { onCursor, fontSize, label, diffLabel, readOnly, layout }
+    latest.current = { onCursor, fontSize, look, label, diffLabel, readOnly, layout }
   })
 
   useTheme(theme, cursorColor, active)
@@ -154,17 +160,22 @@ export default function EditorPane(props: EditorPaneProps) {
     const text = model.current
     const old = originalModel.current
     if (!container || !text || !old) return
-    const { fontSize: size, label: name, diffLabel: diffName, readOnly: locked } = latest.current
+    const {
+      fontSize: size,
+      look: start,
+      label: name,
+      diffLabel: diffName,
+      readOnly: locked
+    } = latest.current
     const shared = {
-      ...editorOptions(size),
+      ...editorOptions(size, start),
       automaticLayout: true,
       readOnly: locked,
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
       smoothScrolling: false,
-      cursorBlinking: 'solid' as const,
       cursorSmoothCaretAnimation: 'off' as const,
-      cursorWidth: 3,
+      cursorWidth: 2,
       renderLineHighlight: 'line' as const,
       padding: { top: 8, bottom: 8 },
       fixedOverflowWidgets: true,
@@ -223,10 +234,20 @@ export default function EditorPane(props: EditorPaneProps) {
   useEffect(() => {
     const current = widget.current
     if (!current) return
-    const options = editorOptions(fontSize)
+    const options = editorOptions(fontSize, look)
     if (current.diff) current.diff.updateOptions(options)
     else current.editor.updateOptions(options)
-  }, [fontSize, mode])
+  }, [fontSize, mode, look])
+
+  // A font picked in Settings may load after the editor measured it.
+  useEffect(() => {
+    void document.fonts
+      .load(`${String(typography.fontWeight.regular)} 16px ${look.fontFamily}`)
+      .then(() => {
+        monaco.editor.remeasureFonts()
+      })
+      .catch(() => undefined)
+  }, [look.fontFamily])
 
   useEffect(() => {
     widget.current?.diff?.updateOptions({ renderSideBySide: layout === 'split' })

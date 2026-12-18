@@ -44,6 +44,41 @@ describe('parseSettings', () => {
     expect(parseSettingsPatch({ diffLayout: 1 })).toBeNull()
   })
 
+  it('starts with a thin bar cursor and JetBrains Mono', () => {
+    const settings = parseSettings({})
+    expect(settings.cursorStyle).toBe('bar')
+    expect(settings.cursorBlink).toBe(false)
+    expect(settings.fontFamily).toBe('jetbrains-mono')
+    expect(settings.lineSpacing).toBe('normal')
+    expect(settings.themeFollowsSystem).toBe(false)
+  })
+
+  it('keeps the look picked in Settings and drops anything unknown', () => {
+    const settings = parseSettings({
+      cursorStyle: 'block',
+      cursorBlink: true,
+      fontFamily: 'menlo',
+      lineSpacing: 'compact',
+      themeFollowsSystem: true
+    })
+    expect(settings).toMatchObject({
+      cursorStyle: 'block',
+      cursorBlink: true,
+      fontFamily: 'menlo',
+      lineSpacing: 'compact',
+      themeFollowsSystem: true
+    })
+    expect(parseSettings({ fontFamily: 'Comic Sans' }).fontFamily).toBe('jetbrains-mono')
+    expect(parseSettings({ cursorStyle: 'beam' }).cursorStyle).toBe('bar')
+    expect(parseSettingsPatch({ fontFamily: 'fira-code', cursorStyle: 'underline' })).toEqual({
+      fontFamily: 'fira-code',
+      cursorStyle: 'underline'
+    })
+    expect(parseSettingsPatch({ fontFamily: "x'; }" })).toBeNull()
+    expect(parseSettingsPatch({ cursorBlink: 'yes' })).toBeNull()
+    expect(parseSettingsPatch({ lineSpacing: 2 })).toBeNull()
+  })
+
   it('falls back per field and drops unknown keys', () => {
     const parsed = parseSettings({ theme: 'sepia', extra: true })
     expect(parsed).toEqual(DEFAULT_SETTINGS)
@@ -60,6 +95,7 @@ describe('parseSettingsPatch', () => {
     expect(parseSettingsPatch({ theme: 'sepia' })).toBeNull()
     expect(parseSettingsPatch({ terminalFontSize: 12 })).toBeNull()
     expect(parseSettingsPatch({ version: 2 })).toBeNull()
+    expect(parseSettingsPatch({ toString: 'x' })).toBeNull()
     expect(parseSettingsPatch('light')).toBeNull()
     expect(parseSettingsPatch(null)).toBeNull()
   })

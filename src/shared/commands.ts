@@ -34,7 +34,8 @@ export const APP_COMMANDS = [
   'files.toggle',
   'files.toggleChanged',
   'code.toggleChanges',
-  'palette.open'
+  'palette.open',
+  'settings.open'
 ] as const
 
 export type AppCommand = (typeof APP_COMMANDS)[number]
@@ -64,6 +65,7 @@ export const COMMAND_KEYS: Readonly<Partial<Record<AppCommand, string>>> = {
   'projects.add': 'CmdOrCtrl+O',
   'projects.previous': 'Ctrl+Tab',
   'palette.open': 'CmdOrCtrl+K',
+  'settings.open': 'CmdOrCtrl+,',
   'sidebar.toggle': 'CmdOrCtrl+B',
   'server.startStop': 'CmdOrCtrl+Shift+R',
   'server.restart': 'CmdOrCtrl+R',

@@ -1,4 +1,5 @@
 import type { Theme } from '../settings'
+import { fontStack } from './fonts'
 
 /**
  * Design tokens for both themes, taken from the visual prototype.
@@ -98,9 +99,9 @@ export const colors: Record<Theme, ColorTokens> = {
 export interface TerminalColorTokens {
   background: string
   foreground: string
-  /** Thick block cursor. */
+  /** The text cursor. */
   cursor: string
-  /** Character under the block cursor. */
+  /** Character under a block cursor. */
   cursorAccent: string
   selectionBackground: string
   selectionForeground: string
@@ -252,12 +253,12 @@ export const projectColors: Record<ProjectColor, Record<Theme, string>> = {
 
 export const typography = {
   /** JetBrains Mono everywhere: 0/O and 1/l/I stay distinct. */
-  fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace",
+  fontFamily: fontStack('jetbrains-mono'),
   /** Never thinner than medium. */
   fontWeight: { regular: 500, semibold: 600, bold: 700 },
   lineHeight: 1.6,
-  /** Rows in the terminal, as roomy as in the prototype and the plan (about 1.6). */
-  terminalLineHeight: 1.6,
+  /** Line height of the terminal and the editor for each Settings choice; normal is the prototype's. */
+  lineSpacing: { compact: 1.3, normal: 1.6, relaxed: 1.9 },
   /** A little room between letters in the terminal, as a share of the font size. */
   terminalLetterSpacingEm: 0.03,
   letterSpacing: '0.02em',

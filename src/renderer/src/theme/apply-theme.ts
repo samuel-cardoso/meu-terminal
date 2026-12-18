@@ -1,4 +1,5 @@
-import type { Theme } from '@shared/settings'
+import type { Settings, Theme } from '@shared/settings'
+import { fontStack } from '@shared/theme/fonts'
 import {
   colors,
   layout,
@@ -50,4 +51,13 @@ export function applyTheme(theme: Theme, root: HTMLElement = document.documentEl
   for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value)
   root.dataset.theme = theme
   root.style.colorScheme = theme
+}
+
+/** Applies the theme and the font picked in Settings. */
+export function applyAppearance(
+  settings: Pick<Settings, 'theme' | 'fontFamily'>,
+  root: HTMLElement = document.documentElement
+): void {
+  applyTheme(settings.theme, root)
+  root.style.setProperty('--font-family', fontStack(settings.fontFamily))
 }
