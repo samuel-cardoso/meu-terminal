@@ -25,7 +25,8 @@ const LOOK_DEFAULTS: SettingsPatch = {
   lineSpacing: DEFAULT_SETTINGS.lineSpacing,
   cursorStyle: DEFAULT_SETTINGS.cursorStyle,
   cursorBlink: DEFAULT_SETTINGS.cursorBlink,
-  diffLayout: DEFAULT_SETTINGS.diffLayout
+  diffLayout: DEFAULT_SETTINGS.diffLayout,
+  shellSuggestions: DEFAULT_SETTINGS.shellSuggestions
 }
 
 export interface SettingsState {

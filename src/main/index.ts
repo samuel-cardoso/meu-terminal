@@ -21,6 +21,7 @@ import { hardenApp } from './security'
 import { SessionStore } from './session-store'
 import { SettingsStore } from './settings-store'
 import { buildShellEnv, resolveShell } from './shell-env'
+import { isZsh, writeZshIntegration, zshIntegrationEnv } from './shell-integration'
 import { checkFromMenu } from './update-dialogs'
 import { updateControls } from './update-controls'
 import { electronUpdaterDeps } from './update-deps'
@@ -39,6 +40,17 @@ const appUrl = (): string => devServerUrl ?? pathToFileURL(rendererFile).href
 /** Where Claude Code's status line bridge leaves its latest details. */
 const statusDir = (): string => join(app.getPath('userData'), 'agent-status')
 
+const shellCommand = resolveShell(process.env, process.platform)
+/** Where zsh finds Meu Terminal's startup files; null when they couldn't be written. */
+let zshDir: string | null = null
+let shellSuggestions = (): boolean => true
+
+function shellEnv(): Record<string, string> {
+  const env = buildShellEnv(process.env, { appVersion: app.getVersion(), statusDir: statusDir() })
+  if (zshDir === null || !isZsh(shellCommand.file)) return env
+  return zshIntegrationEnv(env, { dir: zshDir, suggestions: shellSuggestions() })
+}
+
 let mainWindow: BrowserWindow | null = null
 let quitting = false
 /** Windows, by id, whose page already finished its writes (editor text, session) before closing. */
@@ -47,8 +59,8 @@ const flushedWindows = new Set<number>()
 const ptys = new PtyManager({
   spawn: ({ file, args, cols, rows, cwd, env }) =>
     spawn(file, args, { name: 'xterm-256color', cols, rows, cwd, env }),
-  shell: resolveShell(process.env, process.platform),
-  env: () => buildShellEnv(process.env, { appVersion: app.getVersion(), statusDir: statusDir() }),
+  shell: shellCommand,
+  env: shellEnv,
   defaultCwd: homedir,
   onData: (ownerId, id, data) => {
     sendTo(ownerId, IpcChannel.PtyData, { id, data })
@@ -199,6 +211,16 @@ async function main(): Promise<void> {
     // Open in the Mac's appearance; the page keeps following it from there.
     const theme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
     if (theme !== settings.theme) settings = await store.update({ theme }).catch(() => settings)
+  }
+
+  shellSuggestions = () => store.current.shellSuggestions
+  if (isZsh(shellCommand.file)) {
+    const dir = join(app.getPath('userData'), 'shell-integration', 'zsh')
+    // Without the files, zsh simply starts as it always did.
+    zshDir = await writeZshIntegration(dir).then(
+      () => dir,
+      () => null
+    )
   }
 
   const projects = new ProjectsStore(join(app.getPath('userData'), 'projects.json'))

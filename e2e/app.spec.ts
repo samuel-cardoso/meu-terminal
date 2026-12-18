@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { connect } from 'node:net'
 import { chmod, mkdir, mkdtemp, readFile, realpath, rm, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -12,14 +13,14 @@ import { _electron as electron, expect, test, type ElectronApplication } from '@
 let userData: string
 let home: string
 
-async function launch(): Promise<ElectronApplication> {
+async function launch(shell = '/bin/sh'): Promise<ElectronApplication> {
   const args = ['.', `--user-data-dir=${userData}`]
   // Containers and CI runners often can't use Chromium's sandbox.
   if (process.env.ELECTRON_DISABLE_SANDBOX === '1') args.push('--no-sandbox')
   return electron.launch({
     args,
     // A plain shell in an empty home folder, so the user's own dotfiles never run.
-    env: { ...process.env, LANG: 'en_US.UTF-8', HOME: home, SHELL: '/bin/sh' }
+    env: { ...process.env, LANG: 'en_US.UTF-8', HOME: home, SHELL: shell }
   })
 }
 
@@ -742,5 +743,93 @@ test('shows Codex and Claude Code plan limits in the status bar', async () => {
   await panel.getByRole('button', { name: 'Undo setup' }).click()
   await expect(panel.getByRole('button', { name: 'Set up' })).toBeVisible()
   expect(JSON.parse(await readFile(settingsFile, 'utf8'))).toEqual({})
+  await app.close()
+})
+
+const ZSH = ['/bin/zsh', '/usr/bin/zsh'].find((path) => existsSync(path))
+
+test('suggests from history and edits the command line with the mouse in zsh', async () => {
+  test.skip(!ZSH, 'Needs zsh')
+  await writeFile(
+    join(home, '.zshrc'),
+    "HISTFILE=~/.zsh_history\nHISTSIZE=100\nSAVEHIST=100\nPROMPT='$ '\n"
+  )
+  await writeFile(join(home, '.zsh_history'), 'printf suggested > suggested.txt\n')
+  const app = await launch(ZSH)
+  const page = await app.firstWindow()
+  await expect(page.getByRole('tab', { name: /zsh/ })).toHaveAttribute('aria-selected', 'true')
+  const input = page.locator('.xterm-helper-textarea').first()
+  await input.focus()
+  const run = async (command: string): Promise<void> => {
+    await page.keyboard.type(command)
+    await page.keyboard.press('Enter')
+  }
+  const fileText = (name: string) => () => readFile(join(home, name), 'utf8').catch(() => '')
+
+  // The rest of a command from history shows in grey and → takes it.
+  await page.keyboard.type('printf sug')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Enter')
+  await expect.poll(fileText('suggested.txt')).toBe('suggested')
+
+  // Find the cell size, then start from the top of a clear screen.
+  await run('stty size > size.txt')
+  await expect.poll(fileText('size.txt')).toMatch(/^\d+ \d+/)
+  const [rows, cols] = (await fileText('size.txt')()).trim().split(' ').map(Number)
+  const clear = async (mark: string): Promise<void> => {
+    await run(`clear && printf ok > ${mark}`)
+    await expect.poll(fileText(mark)).toBe('ok')
+  }
+  await clear('cleared-1')
+  const screen = page.locator('.xterm-screen').first()
+  const box = await screen.boundingBox()
+  if (!box || !rows || !cols) throw new Error('No terminal on screen')
+  const cell = { width: box.width / cols, height: box.height / rows }
+  const at = (column: number) => ({
+    x: box.x + column * cell.width,
+    y: box.y + cell.height / 2
+  })
+
+  // A click puts the cursor between "b" and "c" ("$ printf " is 9 cells).
+  await page.keyboard.type('printf abcdef > edit.txt')
+  const between = at(11)
+  await page.mouse.click(between.x + 1, between.y)
+  await page.keyboard.type('X')
+  await page.keyboard.press('Enter')
+  await expect.poll(fileText('edit.txt')).toBe('abXcdef')
+  await clear('cleared-2')
+
+  // Backspace deletes the text selected with the mouse: "ell" of "hello".
+  await page.keyboard.type('printf hello > selected.txt')
+  const from = at(10)
+  const to = at(13)
+  await page.mouse.move(from.x + 1, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x - 1, to.y, { steps: 5 })
+  await page.mouse.up()
+  await input.focus()
+  await page.keyboard.press('Backspace')
+  await page.keyboard.press('Enter')
+  await expect.poll(fileText('selected.txt')).toBe('ho')
+  await clear('cleared-3')
+
+  // Typing replaces the selection: "ell" becomes "ipp", as in "hippo".
+  await page.keyboard.type('printf hello > typed.txt')
+  await page.mouse.move(from.x + 1, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x - 1, to.y, { steps: 5 })
+  await page.mouse.up()
+  await input.focus()
+  await page.keyboard.type('ipp')
+  await page.keyboard.press('Enter')
+  await expect.poll(fileText('typed.txt')).toBe('hippo')
+
+  // Shift+Enter adds a line instead of running the command.
+  await page.keyboard.type('printf one > lines.txt')
+  await page.keyboard.press('Shift+Enter')
+  await page.waitForTimeout(300)
+  expect(await fileText('lines.txt')()).toBe('')
+  await run('printf two >> lines.txt')
+  await expect.poll(fileText('lines.txt')).toBe('onetwo')
   await app.close()
 })
