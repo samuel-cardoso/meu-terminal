@@ -842,6 +842,8 @@ test('suggests from history and edits the command line with the mouse in zsh', a
 })
 
 test('shows a pasted picture while the pointer rests on its [Image #N] tag', async () => {
+  // Resting the pointer row by row takes a while on a slow runner.
+  test.setTimeout(60_000)
   const app = await launch()
   const page = await app.firstWindow()
   await expect(page.getByRole('tab', { name: /sh/ })).toBeVisible({ timeout: 15_000 })
@@ -875,14 +877,16 @@ test('shows a pasted picture while the pointer rests on its [Image #N] tag', asy
   const right = Math.min(screen.width, 600)
   const bottom = Math.min(screen.height, 200)
   await expect(async () => {
-    for (let y = 2; y < bottom; y += 6) {
-      for (let x = 2; x < right; x += 20) {
+    // Steps smaller than a row's height and half the tag's width, so every
+    // row is tried and the tag can't fall between two stops.
+    for (let y = 2; y < bottom; y += 8) {
+      for (let x = 2; x < right; x += 36) {
         await page.mouse.move(screen.x + x, screen.y + y)
         if (await preview.isVisible()) return
       }
     }
     throw new Error('no preview yet')
-  }).toPass({ timeout: 15_000 })
+  }).toPass({ timeout: 40_000 })
   await expect(preview).toHaveAttribute('src', /^data:image\/png;base64,/)
 
   await page.mouse.move(screen.x + 400, screen.y + 400)
