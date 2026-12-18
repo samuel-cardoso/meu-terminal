@@ -418,6 +418,16 @@ layout has stopped moving for a moment (`settled-resize.ts`), so programs that
 redraw their whole screen, like Claude Code, don't leave half-drawn copies
 behind while views switch.
 
+A program that redraws its whole screen after a resize, like Claude Code in
+its classic mode, clears only the visible rows and prints its content again.
+Rows that had already scrolled into the scrollback stay there, so the text
+would show twice. `redraw-copies.ts` watches the output after a resize for
+that full redraw, marks where it starts and, once the output goes quiet,
+compares the scrollback just above with the redrawn text (ignoring spaces and
+drawing characters, which change with the width). When the redraw repeats the
+end of the scrollback, that copy is taken out. Text the redraw does not
+repeat is never touched.
+
 ## Theme and design tokens
 
 `src/shared/theme/tokens.ts` is the single source of truth for colors, type,
