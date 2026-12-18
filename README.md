@@ -65,12 +65,12 @@ editor and a view of the AI coding agents working in it.
   with <kbd>⌘</kbd> <kbd>E</kbd>. The branch shows in the status bar.
 - 📝 **Code tabs.** Click a file to open it in a tab with
   [Monaco](https://microsoft.github.io/monaco-editor/), VS Code's editor, in
-  the app's own colors. Edits save on their own half a second after you stop
-  typing. Changed files show their **diff against the last commit**, unified or
-  side by side (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd> switches). If another
-  program (git, an agent) changes the file, the tab follows; if you were
-  typing, it asks which version to keep. Unsaved text is written before the
-  app quits.
+  the app's own colors. Long lines wrap at the edge of the tab, as in an IDE.
+  Edits save on their own half a second after you stop typing. Changed files
+  show their **diff against the last commit**, unified or side by side
+  (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd> switches). If another program (git,
+  an agent) changes the file, the tab follows; if you were typing, it asks
+  which version to keep. Unsaved text is written before the app quits.
 - 🤖 **Agents view.** See the AI coding agents (Claude Code and Codex) running
   in your tabs: what each is doing, which files it changed and when it last
   moved, as a table or a 10-minute timeline. An agent that asks for a yes turns
