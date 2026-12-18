@@ -121,6 +121,7 @@ export function installFakeApi(
       openPage: vi.fn(() => Promise.resolve())
     },
     openExternal: vi.fn(() => Promise.resolve()),
+    clipboard: { image: vi.fn(() => Promise.resolve(null)) },
     onCommand: vi.fn(() => () => undefined),
     onFlush: vi.fn(() => () => undefined)
   }

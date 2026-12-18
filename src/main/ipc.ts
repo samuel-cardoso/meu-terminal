@@ -2,19 +2,27 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import {
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
+  nativeImage,
   shell,
   type IpcMainEvent,
   type IpcMainInvokeEvent
 } from 'electron'
-import { IpcChannel, type PickedFolder, type ProjectsSnapshot } from '@shared/ipc'
+import {
+  IpcChannel,
+  type ClipboardImage,
+  type PickedFolder,
+  type ProjectsSnapshot
+} from '@shared/ipc'
 import { isAgentAnswer } from '@shared/agents'
 import { isFileText, isProjectFilePath } from '@shared/files'
 import { folderName, isProjectId } from '@shared/projects'
 import { isPtyId, isPtyWrite, parsePtyCreateOptions, parsePtySize } from '@shared/pty'
 import { suggestServerCommand } from '@shared/server'
 import { parseSettingsPatch, type Settings } from '@shared/settings'
+import { clipboardImageBytes, previewOf } from './clipboard-image'
 import { readOriginal, readProjectFile, writeProjectFile } from './file-access'
 import { isAppUrl, isExternalWebUrl } from './navigation'
 import type { AgentMonitor } from './agents/monitor'
@@ -287,5 +295,13 @@ export function registerIpcHandlers({
     assertTrustedSender(event)
     if (typeof url !== 'string' || !isExternalWebUrl(url)) throw new Error('Invalid link')
     await shell.openExternal(url)
+  })
+
+  // Read only when the user pastes in a terminal, for the preview of the
+  // picture Claude Code shows as [Image #N]. Nothing is written to disk.
+  ipcMain.handle(IpcChannel.ClipboardImage, async (event): Promise<ClipboardImage | null> => {
+    assertTrustedSender(event)
+    const bytes = await clipboardImageBytes(() => clipboard.read())
+    return bytes ? previewOf(nativeImage.createFromBuffer(bytes)) : null
   })
 }

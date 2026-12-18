@@ -135,6 +135,18 @@ and end of the line, a word, and deleting back to either. Shift+Enter sends ESC 
 which zsh (bound in both emacs and vi mode) and Claude Code read as a line
 break, so a long prompt can span lines instead of being sent.
 
+### Previews of pasted pictures
+
+Claude Code reads a pasted picture from the clipboard itself (on ⌘V's empty
+paste or on Ctrl+V) and shows it as "[Image #N]". When either key reaches a
+terminal, `attach-image-preview.ts` notes the image tags already on screen
+and asks the main process for the clipboard's picture, scaled down to at
+most 720 × 480 (`clipboard-image.ts`). The first new tag that shows up within
+ten seconds gets the picture (`pasted-images.ts`), and a link provider
+underlines that tag and shows the picture beside the pointer while it rests
+there. A click on the tag still edits the prompt. Each terminal keeps its
+last 20 pictures in memory; nothing is written to disk.
+
 ## Projects
 
 A project is a folder with a name, a color and an optional group. The home

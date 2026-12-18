@@ -12,6 +12,7 @@ import { useMessages } from '@renderer/i18n/use-messages'
 import { useTextLook } from '@renderer/state/text-look'
 import { watchRedrawCopies } from './redraw-copies'
 import { settledResize } from './settled-resize'
+import { attachImagePreview } from './attach-image-preview'
 import { attachLineEditing } from './attach-line-editing'
 import { letterSpacingFor, xtermTheme } from './terminal-theme'
 import styles from './TerminalView.module.css'
@@ -250,6 +251,11 @@ export function TerminalView({
         isMac
       )
       cleanups.push(editing.dispose)
+      const previews = attachImagePreview(term, container, {
+        readImage: () => api.clipboard.image(),
+        label: (n) => latest.current.t.pastedImage(n)
+      })
+      cleanups.push(previews.dispose)
       const typed = term.onData(editing.type)
       const resized = term.onResize(resizePty)
       const titled = term.onTitleChange((title) => {

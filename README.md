@@ -56,6 +56,9 @@ editor and a view of the AI coding agents working in it.
   <kbd>←</kbd> / <kbd>→</kbd>, <kbd>⌥</kbd> <kbd>←</kbd> / <kbd>→</kbd>,
   <kbd>⌘</kbd> <kbd>⌫</kbd> and <kbd>⌥</kbd> <kbd>⌫</kbd> do what they do in
   other apps. <kbd>⇧</kbd> <kbd>↩</kbd> starts a new line instead of sending.
+- 🖼️ **See a pasted picture.** Paste a screenshot into Claude Code and rest
+  the pointer on its **[Image #1]** tag to see the picture again. It stays in
+  memory only and goes away with the tab.
 - 📁 **Projects.** Add a folder, give it a name and a color, and file it in a
   group. Each project keeps its own tabs, and its terminals start in its
   folder. Filter the list and hop back to the last one with <kbd>⌃</kbd>
