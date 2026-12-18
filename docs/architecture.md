@@ -29,6 +29,7 @@ src/
     ├── pty.ts        Terminal message shapes and validation
     ├── session.ts    Saved session shape and validation
     ├── settings.ts   Settings shape, defaults and validation
+    ├── usage.ts      Plan limit shapes, levels and validation
     └── theme/        Design tokens and contrast helpers
 e2e/            Playwright tests that launch the built app
 ```
@@ -255,6 +256,30 @@ file panel's filter and open folders, plus the panels and the project shown.
 - **Changed since.** `useSession` compares a fingerprint of what's on screen
   (`sessionShape`) with the saved one on every store change. The shells'
   folders are left out, since every `cd` would count.
+
+## Plan limits
+
+The status bar chip shows the model and the 5-hour and weekly limits of Claude
+Code and Codex, read without running `/usage`. Everything lives in
+`src/main/usage/`.
+
+- **Codex** writes `token_count` events with its `rate_limits` into its session
+  logs (`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, or `$CODEX_HOME`).
+  `readCodexUsage` reads the end of the newest few logs (`tail.ts`) and takes
+  the model from the newest `turn_context`. Nothing to set up.
+- **Claude Code** keeps its limits to itself and only hands them, as JSON on
+  stdin, to the command in `statusLine` in `~/.claude/settings.json` (or
+  `$CLAUDE_CONFIG_DIR`). `ClaudeBridge` installs a small `sh` script there, only
+  after the user clicks **Set up** and confirms a native dialog. The script
+  writes the JSON to `MEU_TERMINAL_STATUS_DIR`, which only shells opened by
+  Meu Terminal have (`shell-env.ts`), then runs the user's previous status line
+  so it keeps working. **Undo setup** puts the previous `statusLine` back, and
+  never touches one that isn't ours. Without the bridge the chip shows the
+  model of the newest transcript only. Limits only come on Pro and Max plans.
+- `UsageMonitor` polls both every 5 seconds and pushes a `UsageSnapshot`
+  (`src/shared/usage.ts`) over `usage:changed` only when it changed. The chip
+  (`UsageChip`) prefers the agent of the tab on screen, and turns orange at
+  70% and red at 90%.
 
 ## Settings
 

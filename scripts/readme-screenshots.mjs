@@ -1,5 +1,5 @@
 /**
- * Takes the README screenshots (docs/assets/screenshot-{dark,light,server,code,agents}.png)
+ * Takes the README screenshots (docs/assets/screenshot-{dark,light,server,code,agents,palette,limits}.png)
  * from the built app. Run `npm run screenshots`; on Linux wrap it in
  * `xvfb-run -a`. The session and the projects shown are fictional
  * (scripts/demo-session.sh, scripts/demo/agent.cjs and the list below).
@@ -108,6 +108,51 @@ const macKeys = () => {
   }
 }
 
+/**
+ * Made-up plan limits: a Codex session log, and what Claude Code would pass
+ * the status line bridge, with the bridge set up in its settings.
+ */
+function demoUsage(home, userData) {
+  const now = Math.round(Date.now() / 1000)
+  const day = join(home, '.codex', 'sessions', '2026', '12', '18')
+  mkdirSync(day, { recursive: true })
+  const codex = [
+    { type: 'turn_context', payload: { model: 'codex-demo' } },
+    {
+      timestamp: new Date(Date.now() - 20 * 60_000).toISOString(),
+      type: 'event_msg',
+      payload: {
+        type: 'token_count',
+        rate_limits: {
+          primary: { used_percent: 91, window_minutes: 300, resets_at: now + 47 * 60 },
+          secondary: { used_percent: 44, window_minutes: 10080, resets_at: now + 4 * 86_400 }
+        }
+      }
+    }
+  ]
+  writeFileSync(
+    join(day, 'rollout-limits.jsonl'),
+    codex.map((line) => JSON.stringify(line)).join('\n')
+  )
+  mkdirSync(join(userData, 'agent-status'))
+  writeFileSync(
+    join(userData, 'agent-status', 'claude.json'),
+    JSON.stringify({
+      model: { id: 'claude-lyra-3', display_name: 'Lyra' },
+      rate_limits: {
+        five_hour: { used_percentage: 38, resets_at: now + 2 * 3600 + 10 * 60 },
+        seven_day: { used_percentage: 72, resets_at: now + 2 * 86_400 + 5 * 3600 }
+      }
+    })
+  )
+  const script = join(userData, 'bin', 'claude-statusline.sh').replaceAll("'", `'\\''`)
+  mkdirSync(join(home, '.claude'))
+  writeFileSync(
+    join(home, '.claude', 'settings.json'),
+    JSON.stringify({ statusLine: { type: 'command', command: `'${script}'` } })
+  )
+}
+
 async function shoot(theme) {
   const userData = mkdtempSync(join(tmpdir(), 'meu-terminal-shot-'))
   const home = mkdtempSync(join(tmpdir(), 'meu-terminal-home-'))
@@ -121,6 +166,7 @@ async function shoot(theme) {
     chmodSync(join(home, 'bin', name), 0o755)
   }
   demoRepo(join(home, 'code', 'aurora-api'))
+  demoUsage(home, userData)
   const args = [root, `--user-data-dir=${userData}`]
   if (process.platform === 'linux') args.push('--no-sandbox')
   const app = await electron.launch({
@@ -224,6 +270,13 @@ async function shoot(theme) {
       await page.evaluate(macKeys)
       await page.waitForTimeout(400)
       await page.screenshot({ path: join(root, 'docs/assets/screenshot-palette.png') })
+
+      // The plan limits panel, open from the status bar.
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: /Show plan limits$/ }).click()
+      await page.getByRole('dialog', { name: 'Plan limits' }).waitFor()
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: join(root, 'docs/assets/screenshot-limits.png') })
     }
   } finally {
     await app.close()

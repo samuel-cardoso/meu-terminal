@@ -85,6 +85,11 @@ editor and a view of the AI coding agents working in it.
   the folder it was in. The box at the bottom of the project list says when you
   saved, and turns orange when something changed since. Dev servers wait for
   you to start them.
+- 📊 **Plan limits in the status bar.** The model in use and how much of the
+  5-hour session and the week Claude Code and Codex have used, green, orange
+  or red as you get close. Click it to see when each limit resets. Codex works
+  on its own; Claude Code needs a one-time setup in that panel, which you can
+  undo there.
 - 🗂️ **Tabs** that keep their output when hidden and close when you type
   `exit`. Full keyboard support, following the WAI-ARIA tabs pattern.
 - 🔠 **Text size A−/A+** from 13 to 22 px, remembered between launches.
@@ -101,9 +106,11 @@ editor and a view of the AI coding agents working in it.
 <img src="docs/assets/screenshot-agents.png" width="880" alt="The Agents view of a fictional project: Claude Code waits for a yes to run a lint fix, with Yes and Not now buttons, and Codex runs tests" />
 <br /><br />
 <img src="docs/assets/screenshot-palette.png" width="880" alt="The ⌘K palette over a fictional project: projects with their folder or group, then commands with their shortcuts, and the saved-session box under the project list" />
+<br /><br />
+<img src="docs/assets/screenshot-limits.png" width="880" alt="The plan limits panel over a fictional project: Claude Code and Codex, each with its 5-hour session and week, how much is used and when each resets" />
 </div>
 
-**Next** — model usage in the status bar and a `.dmg` installer. See the [roadmap](#roadmap).
+**Next** — a `.dmg` installer and a final polish. See the [roadmap](#roadmap).
 
 ## Keyboard shortcuts
 
@@ -202,7 +209,7 @@ organized and how the processes talk to each other.
 | 5     | Code tabs with autosave and diffs                                    |   ✅   |
 | 6     | Agents view: see and answer the AI agents working in each project    |   ✅   |
 | 7     | Command palette (⌘K) and saved sessions                              |   ✅   |
-| 8     | Model usage in the status bar                                        |        |
+| 8     | Model usage in the status bar                                        |   ✅   |
 | 9     | Polish, accessibility review and a signed `.dmg`                     |        |
 
 ## Contributing
