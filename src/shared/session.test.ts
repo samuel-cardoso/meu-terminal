@@ -92,13 +92,12 @@ describe('parseSession', () => {
 })
 
 describe('parseSavedSession', () => {
-  it('defaults to restoring, with nothing saved yet', () => {
-    expect(parseSavedSession(undefined)).toEqual({ restore: true, savedAt: null, session: null })
+  it('has nothing saved yet by default', () => {
+    expect(parseSavedSession(undefined)).toEqual({ savedAt: null, session: null })
   })
 
-  it('reads the saved session and the choice to open with it', () => {
+  it('reads the saved session and drops the old "Open like this" flag', () => {
     expect(parseSavedSession({ restore: false, savedAt: 1_700_000_000_000, session })).toEqual({
-      restore: false,
       savedAt: 1_700_000_000_000,
       session
     })

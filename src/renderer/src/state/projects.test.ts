@@ -65,6 +65,57 @@ describe('projects store', () => {
     expect(store.getState().previousId).toBeUndefined()
   })
 
+  it('takes the home folder off the list while a project can take its place', () => {
+    const store = make()
+    // With no project, the home folder stays: there would be nothing to show.
+    store.getState().hideHome()
+    expect(store.getState().homeHidden).toBe(false)
+    const a = add(store, 'a')
+    const b = add(store, 'b')
+    store.getState().select(b)
+    store.getState().select(null)
+    store.getState().hideHome()
+    expect(store.getState().homeHidden).toBe(true)
+    // The home folder was on screen: the first project takes its place.
+    expect(store.getState().activeId).toBe(a)
+    expect(store.getState().previousId).toBeUndefined()
+    expect(toSaved(store.getState()).homeHidden).toBe(true)
+  })
+
+  it('shows the next project when the one on screen leaves and the home folder is hidden', () => {
+    const store = make()
+    const a = add(store, 'a')
+    const b = add(store, 'b')
+    store.getState().hideHome()
+    store.getState().removeProject(a)
+    expect(store.getState().activeId).toBe(b)
+    expect(store.getState().homeHidden).toBe(true)
+    // The last project brings the home folder back, so the list is never empty.
+    store.getState().removeProject(b)
+    expect(store.getState().homeHidden).toBe(false)
+    expect(store.getState().activeId).toBeNull()
+  })
+
+  it('brings the home folder back when it is opened again', () => {
+    const store = make()
+    add(store, 'a')
+    store.getState().hideHome()
+    store.getState().select(null)
+    expect(store.getState().homeHidden).toBe(false)
+    expect(store.getState().activeId).toBeNull()
+  })
+
+  it('starts with the home folder hidden only when there is a project', () => {
+    const project = { id: 'p1', name: 'a', path: '/code/a', color: 'blue' as const, groupId: null }
+    const hidden = createProjectsStore(
+      { ...EMPTY_PROJECTS, projects: [project], activeProjectId: 'p1', homeHidden: true },
+      '/Users/ana'
+    )
+    expect(hidden.getState().homeHidden).toBe(true)
+    const empty = createProjectsStore({ ...EMPTY_PROJECTS, homeHidden: true }, '/Users/ana')
+    expect(empty.getState().homeHidden).toBe(false)
+  })
+
   it('sets, keeps and removes the server command', () => {
     const store = make()
     const id = add(store, 'web')

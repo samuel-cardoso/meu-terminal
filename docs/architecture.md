@@ -83,7 +83,10 @@ commands from `src/shared/commands.ts` to the focused window.
 ## Projects
 
 A project is a folder with a name, a color and an optional group. The home
-folder is always first in the list and is not saved.
+folder is first in the list and is not a saved project. It can leave the list
+(`homeHidden` in `projects.json`) while there is a project to show instead:
+removing the last project, or opening the home folder from ⌘K, brings it back,
+so the list is never empty.
 
 - The list lives in `projects.json` in `userData`, owned by `ProjectsStore`
   (`src/main/projects-store.ts`). Everything coming from the page is checked
@@ -247,18 +250,25 @@ A session is what's on screen, project by project: tabs (shells with the folder
 they're in, code tabs with Code or Changes), the selected tab, the view, the
 file panel's filter and open folders, plus the panels and the project shown.
 
-- **Saving** (⌥⌘S or the box under the project list). `captureSession`
+- **Saving.** There is no save button: `autoSaveSession`
+  (`src/renderer/src/state/use-session.ts`) watches the stores and saves a
+  second after something changes, and once more when the window closes
+  (through `app:flush`, along with unsaved editor text). `captureSession`
   (`src/renderer/src/state/session.ts`) reads the stores, `withShellFolders`
   asks the main process where each shell is (`pty:cwd`: `/proc/<pid>/cwd` on
   Linux, `lsof` on macOS), and `SessionStore` (`src/main/session-store.ts`)
   writes `session.json` in `userData` after validating it again.
-- **Opening.** With **Open like this** on, `main.tsx` reads the session before
-  the first paint, sets the panels and project, and `applySession` fills the
-  stores. Projects removed since are skipped, and dev servers aren't started:
-  their view waits for Start. A shell whose folder is gone starts at home.
-- **Changed since.** `useSession` compares a fingerprint of what's on screen
-  (`sessionShape`) with the saved one on every store change. The shells'
-  folders are left out, since every `cd` would count.
+- **What counts as a change.** A fingerprint of what's on screen
+  (`sessionShape`) is compared with the last one saved. The shells' folders
+  are left out, since every `cd` would count; they're written with every save
+  and with the one on closing.
+- **Opening.** The app always opens with the saved session: `main.tsx` reads
+  it before the first paint, sets the panels and project, and `applySession`
+  fills the stores. Projects removed since are skipped, and so are the home
+  folder's tabs while it's off the list. Dev servers aren't started: their
+  view waits for Start. A shell whose folder is gone starts at home. Files
+  from 0.1 may hold a `restore` flag from the old "Open like this" box; it's
+  ignored.
 
 ## Plan limits
 

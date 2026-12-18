@@ -26,8 +26,6 @@ export interface CommandContext {
   addProject: () => void
   /** ⌘K: the palette of projects, files and commands. */
   openPalette: () => void
-  /** ⌥⌘S: keep the tabs, views and open folders for the next launch. */
-  saveSession: () => void
 }
 
 /** Runs a menu command (or its shortcut) against the app's state. */
@@ -95,9 +93,6 @@ export function runAppCommand(command: AppCommand, context: CommandContext): voi
       break
     case 'palette.open':
       context.openPalette()
-      break
-    case 'session.save':
-      context.saveSession()
       break
     case 'projects.previous':
       context.projects.getState().back()

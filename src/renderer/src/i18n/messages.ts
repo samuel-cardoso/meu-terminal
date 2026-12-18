@@ -51,6 +51,7 @@ const en = {
     openTerminals === 0
       ? 'The folder stays on your Mac.'
       : `The folder stays on your Mac. Its ${openTerminals === 1 ? 'open terminal' : `${String(openTerminals)} open terminals`} will close.`,
+  homeBackNote: 'To bring it back, open Home folder from ⌘K.',
   colorNames: {
     blue: 'Blue',
     cyan: 'Cyan',
@@ -103,17 +104,8 @@ const en = {
     'files.toggle': 'Show/hide files',
     'files.toggleChanged': 'Show only changed files',
     'code.toggleChanges': 'Show code/changes',
-    'session.save': 'Save session',
     'palette.open': 'Commands and projects'
   } satisfies Record<AppCommand, string>,
-  sessionLabel: 'Session',
-  sessionNotSaved: 'Not saved yet',
-  sessionSavedAt: (time: string) => `Saved at ${time}`,
-  sessionChangedSince: (time: string) => `Changed since ${time}`,
-  sessionSaveFailed: "Couldn't save the session",
-  saveSession: 'Save session',
-  sessionRestore: 'Open like this',
-  sessionRestoreHint: 'Next time, the app opens with the saved tabs and folders.',
   closeDialog: 'Close',
   viewLabel: 'Show',
   viewServer: 'Server',
@@ -318,6 +310,7 @@ const ptBR: Messages = {
     openTerminals === 0
       ? 'A pasta continua no seu Mac.'
       : `A pasta continua no seu Mac. ${openTerminals === 1 ? 'O terminal aberto dele vai fechar' : `Os ${String(openTerminals)} terminais abertos dele vão fechar`}.`,
+  homeBackNote: 'Para trazer de volta, abra a Pasta pessoal pelo ⌘K.',
   colorNames: {
     blue: 'Azul',
     cyan: 'Ciano',
@@ -370,17 +363,8 @@ const ptBR: Messages = {
     'files.toggle': 'Mostrar/ocultar arquivos',
     'files.toggleChanged': 'Mostrar só arquivos alterados',
     'code.toggleChanges': 'Alternar código/mudanças',
-    'session.save': 'Salvar sessão',
     'palette.open': 'Comandos e projetos'
   },
-  sessionLabel: 'Sessão',
-  sessionNotSaved: 'Ainda não salva',
-  sessionSavedAt: (time: string) => `Salva às ${time}`,
-  sessionChangedSince: (time: string) => `Mudou desde as ${time}`,
-  sessionSaveFailed: 'Não deu para salvar a sessão',
-  saveSession: 'Salvar sessão',
-  sessionRestore: 'Abrir assim',
-  sessionRestoreHint: 'Na próxima vez, o app abre com as abas e pastas salvas.',
   closeDialog: 'Fechar',
   viewLabel: 'Mostrar',
   viewServer: 'Servidor',

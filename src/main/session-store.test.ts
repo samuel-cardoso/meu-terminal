@@ -33,12 +33,8 @@ describe('SessionStore', () => {
     await rm(dir, { recursive: true, force: true })
   })
 
-  it('starts empty, restoring by default', async () => {
-    expect(await new SessionStore(file).load()).toEqual({
-      restore: true,
-      savedAt: null,
-      session: null
-    })
+  it('starts empty', async () => {
+    expect(await new SessionStore(file).load()).toEqual({ savedAt: null, session: null })
   })
 
   it('treats a broken file as nothing saved', async () => {
@@ -46,18 +42,18 @@ describe('SessionStore', () => {
     expect((await new SessionStore(file).load()).session).toBeNull()
   })
 
-  it('saves a session with the time, and the choice to open with it', async () => {
+  it('saves a session with the time', async () => {
     const store = new SessionStore(file, () => 1_700_000_000_000)
     await store.load()
-    expect(await store.save(session)).toEqual({
-      restore: true,
-      savedAt: 1_700_000_000_000,
-      session
-    })
-    await store.setRestore(false)
+    expect(await store.save(session)).toEqual({ savedAt: 1_700_000_000_000, session })
     const again = new SessionStore(file)
-    expect(await again.load()).toEqual({ restore: false, savedAt: 1_700_000_000_000, session })
-    expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({ restore: false })
+    expect(await again.load()).toEqual({ savedAt: 1_700_000_000_000, session })
+    expect(JSON.parse(await readFile(file, 'utf8'))).not.toHaveProperty('restore')
+  })
+
+  it('opens a file saved with "Open like this" off, now that the app always opens with it', async () => {
+    await writeFile(file, JSON.stringify({ restore: false, savedAt: 1_700_000_000_000, session }))
+    expect(await new SessionStore(file).load()).toEqual({ savedAt: 1_700_000_000_000, session })
   })
 
   it('refuses something that is not a session', async () => {

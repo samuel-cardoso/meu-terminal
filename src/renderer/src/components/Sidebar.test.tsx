@@ -26,6 +26,7 @@ function setup(running: string[] = [], { withAgents = false }: { withAgents?: bo
   })
   const onAdd = vi.fn()
   const onEdit = vi.fn()
+  const onEditHome = vi.fn()
   act(() => {
     terminals.getState().showProject(null)
   })
@@ -37,13 +38,14 @@ function setup(running: string[] = [], { withAgents = false }: { withAgents?: bo
       terminals={terminals}
       onAdd={onAdd}
       onEdit={onEdit}
+      onEditHome={onEditHome}
       runningServers={runningServers}
       agentsWaiting={new Map(withAgents && aurora ? [[aurora, 1]] : [])}
       agentsByGroup={new Map(withAgents && group ? [[group, { agents: 2, waiting: 1 }]] : [])}
       onOpenTeam={onOpenTeam}
     />
   )
-  return { projects, terminals, aurora, group, onAdd, onEdit, onOpenTeam }
+  return { projects, terminals, aurora, group, onAdd, onEdit, onEditHome, onOpenTeam }
 }
 
 describe('Sidebar', () => {
@@ -75,7 +77,7 @@ describe('Sidebar', () => {
   it('lists the home folder, the projects and their groups', () => {
     setup()
     const nav = screen.getByRole('navigation', { name: 'Projects' })
-    expect(within(nav).getByRole('button', { name: /Home folder/ })).toHaveAttribute(
+    expect(within(nav).getByRole('button', { name: /^Home folder/ })).toHaveAttribute(
       'aria-current',
       'page'
     )
@@ -122,5 +124,19 @@ describe('Sidebar', () => {
     expect(onAdd).toHaveBeenCalledOnce()
     await userEvent.click(screen.getByRole('button', { name: 'Edit aurora-api' }))
     expect(onEdit).toHaveBeenCalledWith(aurora)
+  })
+
+  it('lets the home folder leave the list like a project', async () => {
+    const { projects, onEditHome } = setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Home folder' }))
+    expect(onEditHome).toHaveBeenCalledOnce()
+    act(() => {
+      projects.getState().hideHome()
+    })
+    expect(screen.queryByRole('button', { name: /^Home folder/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^aurora-api/ })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
   })
 })

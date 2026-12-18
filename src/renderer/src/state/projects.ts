@@ -32,9 +32,21 @@ export interface ProjectsStoreState {
   activeId: string | null
   /** Where ⌃Tab goes back to; undefined until the user switches once. */
   previousId: string | null | undefined
+  /** The home folder is off the list; picking it again (⌘K) brings it back. */
+  homeHidden: boolean
   addProject: (input: NewProject) => string | null
   updateProject: (id: string, patch: ProjectPatch) => void
+  /**
+   * Takes a project off the list. When it was on screen, the home folder
+   * shows, or the first project if the home folder is off the list too. The
+   * last project brings the home folder back, so the list is never empty.
+   */
   removeProject: (id: string) => void
+  /**
+   * Takes the home folder off the list, like any project. Only while there
+   * is a project to show instead; it shows the first one if needed.
+   */
+  hideHome: () => void
   /** Makes a group, or returns the one that already has this name. */
   addGroup: (name: string) => string | null
   toggleGroup: (id: string) => void
@@ -45,13 +57,15 @@ export interface ProjectsStoreState {
 
 /** The part of the state that is saved to disk. */
 export function toSaved(
-  state: Pick<ProjectsStoreState, 'projects' | 'groups' | 'activeId'>
+  state: Pick<ProjectsStoreState, 'projects' | 'groups' | 'activeId'> &
+    Partial<Pick<ProjectsStoreState, 'homeHidden'>>
 ): ProjectsState {
   return {
     version: PROJECTS_VERSION,
     projects: state.projects,
     groups: state.groups,
-    activeProjectId: state.activeId
+    activeProjectId: state.activeId,
+    homeHidden: state.homeHidden === true
   }
 }
 
@@ -89,6 +103,7 @@ export const createProjectsStore = (initial: ProjectsState, homeDir: string) =>
     groups: initial.groups,
     activeId: initial.activeProjectId,
     previousId: undefined,
+    homeHidden: initial.homeHidden === true && initial.projects.length > 0,
 
     addProject({ path, name, color, groupId }) {
       const clean = cleanName(name)
@@ -130,15 +145,31 @@ export const createProjectsStore = (initial: ProjectsState, homeDir: string) =>
 
     removeProject(id) {
       const { activeId, previousId } = get()
-      set(({ projects, groups }) => {
+      set(({ projects, groups, homeHidden }) => {
         const next = projects.filter((project) => project.id !== id)
-        return { projects: next, groups: pruneGroups(groups, next) }
+        return {
+          projects: next,
+          groups: pruneGroups(groups, next),
+          homeHidden: homeHidden && next.length > 0
+        }
       })
       if (activeId === id) {
-        set({ activeId: null, previousId: undefined })
+        const { homeHidden, projects } = get()
+        set({ activeId: homeHidden ? (projects[0]?.id ?? null) : null, previousId: undefined })
       } else if (previousId === id) {
         set({ previousId: undefined })
       }
+    },
+
+    hideHome() {
+      const { projects, activeId, previousId } = get()
+      const first = projects[0]
+      if (!first) return
+      set({
+        homeHidden: true,
+        activeId: activeId ?? first.id,
+        previousId: activeId === null || previousId === null ? undefined : previousId
+      })
     },
 
     addGroup(name) {
@@ -161,6 +192,8 @@ export const createProjectsStore = (initial: ProjectsState, homeDir: string) =>
 
     select(id) {
       const { activeId, projects } = get()
+      // Opening the home folder (from ⌘K) puts it back on the list.
+      if (id === null) set({ homeHidden: false })
       if (id === activeId) return
       if (id !== null && !projects.some((project) => project.id === id)) return
       set({ activeId: id, previousId: activeId })
@@ -190,7 +223,8 @@ export function autoSaveProjects(
       pending ||
       (state.projects === previous.projects &&
         state.groups === previous.groups &&
-        state.activeId === previous.activeId)
+        state.activeId === previous.activeId &&
+        state.homeHidden === previous.homeHidden)
     )
       return
     pending = true

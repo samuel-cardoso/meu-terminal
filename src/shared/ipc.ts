@@ -35,7 +35,6 @@ export const IpcChannel = {
   AgentsAnswer: 'agents:answer',
   SessionGet: 'session:get',
   SessionSave: 'session:save',
-  SessionSetRestore: 'session:set-restore',
   UsageGet: 'usage:get',
   UsageChanged: 'usage:changed',
   UsageLinkClaude: 'usage:link-claude',
@@ -129,13 +128,12 @@ export interface MeuTerminalApi {
     answer(ptyId: string, answer: AgentAnswer): Promise<boolean>
   }
   /**
-   * The saved session (each project's tabs, views and open folders) and
-   * whether the app opens with it.
+   * The saved session (each project's tabs, views and open folders). The
+   * page saves it as things change and the app always opens with it.
    */
   readonly session: {
     get(): Promise<SavedSession>
     save(session: Session): Promise<SavedSession>
-    setRestore(restore: boolean): Promise<SavedSession>
   }
   /**
    * The model and plan limits of Claude Code and Codex, read from what they

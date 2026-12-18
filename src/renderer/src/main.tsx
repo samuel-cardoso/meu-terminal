@@ -24,8 +24,9 @@ async function bootstrap(): Promise<void> {
       api.projects.get(),
       api.session.get().catch(() => EMPTY_SAVED_SESSION)
     ])
-    // "Open like this": the saved session's panels and project come back too.
-    const opening = session.restore ? session.session : null
+    // The app always opens as it was left: the saved session's panels and
+    // project come back too.
+    const opening = session.session
     const settings = opening
       ? await api.settings
           .update({ sidebarOpen: opening.panels.sidebar, filesOpen: opening.panels.files })
@@ -40,7 +41,10 @@ async function bootstrap(): Promise<void> {
             (project) => project.id === opening.activeProjectId
           )
             ? opening.activeProjectId
-            : null
+            : // With the home folder off the list, a project stays on screen.
+              saved.state.homeHidden
+              ? saved.state.activeProjectId
+              : null
         }
       : saved.state
     const projects = createProjectsStore(state, saved.homeDir)

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useId, useMemo, useState, type CSSProperties } from 'react'
 import { useStore } from 'zustand'
 import { displayPath, type Project, type ProjectGroup } from '@shared/projects'
 import { useMessages } from '@renderer/i18n/use-messages'
@@ -12,6 +12,8 @@ interface SidebarProps {
   terminals: TerminalsStoreHook
   onAdd: () => void
   onEdit: (projectId: string) => void
+  /** The home folder's ⋯, which offers taking it off the list. */
+  onEditHome?: () => void
   /** Projects whose dev server is up get a green dot. */
   runningServers?: ReadonlySet<string>
   /** Agents waiting for an answer, by project id ('' for the home folder). */
@@ -21,8 +23,6 @@ interface SidebarProps {
   /** The group whose team of agents is on screen. */
   teamGroup?: string | null
   onOpenTeam?: (groupId: string) => void
-  /** Shown at the bottom, above the way back: the session box. */
-  footer?: ReactNode
 }
 
 const Chevron = ({ open }: { open: boolean }) => (
@@ -66,12 +66,12 @@ export function Sidebar({
   terminals,
   onAdd,
   onEdit,
+  onEditHome,
   runningServers = new Set(),
   agentsWaiting = new Map(),
   agentsByGroup = new Map(),
   teamGroup = null,
-  onOpenTeam,
-  footer
+  onOpenTeam
 }: SidebarProps) {
   const t = useMessages()
   const filterId = useId()
@@ -81,6 +81,7 @@ export function Sidebar({
   const activeId = useStore(projects, (state) => state.activeId)
   const previousId = useStore(projects, (state) => state.previousId)
   const homeDir = useStore(projects, (state) => state.homeDir)
+  const homeHidden = useStore(projects, (state) => state.homeHidden)
   const tabs = useStore(terminals, (state) => state.tabs)
   const { select, back, toggleGroup } = projects.getState()
 
@@ -93,7 +94,12 @@ export function Sidebar({
   const filtering = query.trim().length > 0
   const visible = list.filter((project) => matchesQuery(project, query))
   const showHome =
-    !filtering || normalize(t.homeFolder).includes(normalize(query.trim())) || query.trim() === '~'
+    !homeHidden &&
+    (!filtering ||
+      normalize(t.homeFolder).includes(normalize(query.trim())) ||
+      query.trim() === '~')
+  // The home folder can leave the list only while a project can take its place.
+  const homeEditable = onEditHome !== undefined && list.length > 0
   const ungrouped = visible.filter((project) => project.groupId === null)
   const sections = groups
     .map((group) => ({
@@ -157,14 +163,15 @@ export function Sidebar({
             </span>
           </span>
         </button>
-        {project && (
+        {(project !== null || homeEditable) && (
           <button
             type="button"
             className={styles.edit}
-            aria-label={t.editProject(project.name)}
-            title={t.editProject(project.name)}
+            aria-label={t.editProject(name)}
+            title={t.editProject(name)}
             onClick={() => {
-              onEdit(project.id)
+              if (project) onEdit(project.id)
+              else onEditHome?.()
             }}
           >
             <MoreIcon />
@@ -273,7 +280,6 @@ export function Sidebar({
         {sections.map(section)}
         {nothing && <p className={styles.empty}>{t.noProjectMatch}</p>}
       </div>
-      {footer}
       {previous && (
         <button
           type="button"

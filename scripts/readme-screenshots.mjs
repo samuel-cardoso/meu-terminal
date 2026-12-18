@@ -201,9 +201,6 @@ async function shoot(theme) {
     await page.locator('.xterm-helper-textarea').first().focus()
     await run(`printf '\\033]0;aurora-api\\007'; clear; sh ~/demo.sh`)
     await page.waitForTimeout(1200)
-    // Save the session, so its box under the project list shows the time.
-    await page.getByRole('button', { name: /^Save session/ }).click()
-    await page.getByText(/Saved at/).waitFor()
 
     // Show the macOS layout (traffic lights on the left) whatever the host OS.
     await page.evaluate(() => {

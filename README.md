@@ -48,7 +48,8 @@ editor and a view of the AI coding agents working in it.
 - 📁 **Projects.** Add a folder, give it a name and a color, and file it in a
   group. Each project keeps its own tabs, and its terminals start in its
   folder. Filter the list and hop back to the last one with <kbd>⌃</kbd>
-  <kbd>Tab</kbd>.
+  <kbd>Tab</kbd>. The home folder can leave the list too, and comes back when
+  you open it from <kbd>⌘</kbd> <kbd>K</kbd>.
 - ▶️ **A dev server per project.** The command comes from `package.json`
   (npm, pnpm, yarn or bun, by lockfile). Start, stop and restart it with a
   click or <kbd>⌘</kbd> <kbd>R</kbd>; stopping ends every process it started,
@@ -64,12 +65,12 @@ editor and a view of the AI coding agents working in it.
   with <kbd>⌘</kbd> <kbd>E</kbd>. The branch shows in the status bar.
 - 📝 **Code tabs.** Click a file to open it in a tab with
   [Monaco](https://microsoft.github.io/monaco-editor/), VS Code's editor, in
-  the app's own colors. Edits save on their own half a second after you stop
-  typing. Changed files show their **diff against the last commit**, unified or
-  side by side (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd> switches). If another
-  program (git, an agent) changes the file, the tab follows; if you were
-  typing, it asks which version to keep. Unsaved text is written before the
-  app quits.
+  the app's own colors. Long lines wrap at the edge of the tab, as in an IDE.
+  Edits save on their own half a second after you stop typing. Changed files
+  show their **diff against the last commit**, unified or side by side
+  (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd> switches). If another program (git,
+  an agent) changes the file, the tab follows; if you were typing, it asks
+  which version to keep. Unsaved text is written before the app quits.
 - 🤖 **Agents view.** See the AI coding agents (Claude Code and Codex) running
   in your tabs: what each is doing, which files it changed and when it last
   moved, as a table or a 10-minute timeline. An agent that asks for a yes turns
@@ -80,12 +81,10 @@ editor and a view of the AI coding agents working in it.
 - 🔎 **One palette for everything.** <kbd>⌘</kbd> <kbd>K</kbd> finds a
   project, a file of the project on screen or any command, each with its
   shortcut beside it. Start with `>` to see only commands.
-- 💾 **Saved sessions.** <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>S</kbd> keeps each
-  project's tabs, view and open folders, the panels and the project on screen.
-  With **Open like this** on, the app opens just as you left it, each shell in
-  the folder it was in. The box at the bottom of the project list says when you
-  saved, and turns orange when something changed since. Dev servers wait for
-  you to start them.
+- 💾 **Opens as you left it.** The app saves each project's tabs, view and
+  open folders, the panels and the project on screen by itself as they change,
+  and opens just like that next time, each shell in the folder it was in.
+  Nothing to save by hand. Dev servers wait for you to start them.
 - 📊 **Plan limits in the status bar.** The model in use and how much of the
   5-hour session and the week Claude Code and Codex have used, green, orange
   or red as you get close. Click it to see when each limit resets. Codex works
@@ -108,7 +107,7 @@ editor and a view of the AI coding agents working in it.
 <br /><br />
 <img src="docs/assets/screenshot-agents.png" width="880" alt="The Agents view of a fictional project: Claude Code waits for a yes to run a lint fix, with Yes and Not now buttons, and Codex runs tests" />
 <br /><br />
-<img src="docs/assets/screenshot-palette.png" width="880" alt="The ⌘K palette over a fictional project: projects with their folder or group, then commands with their shortcuts, and the saved-session box under the project list" />
+<img src="docs/assets/screenshot-palette.png" width="880" alt="The ⌘K palette over a fictional project: projects with their folder or group, then commands with their shortcuts" />
 <br /><br />
 <img src="docs/assets/screenshot-limits.png" width="880" alt="The plan limits panel over a fictional project: Claude Code and Codex, each with its 5-hour session and week, how much is used and when each resets" />
 </div>
@@ -131,7 +130,6 @@ Settings › Privacy & Security; [docs/packaging.md](docs/packaging.md) explains
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>]</kbd> / <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>[</kbd> | Next / previous tab           |
 | <kbd>⌘</kbd> <kbd>O</kbd>                                                       | Add a project                 |
 | <kbd>⌘</kbd> <kbd>K</kbd>                                                       | Projects, files and commands  |
-| <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>S</kbd>                                          | Save the session              |
 | <kbd>⌃</kbd> <kbd>Tab</kbd>                                                     | Back to the previous project  |
 | <kbd>⌘</kbd> <kbd>B</kbd>                                                       | Show / hide the project list  |
 | <kbd>⌘</kbd> <kbd>E</kbd>                                                       | Show / hide the file panel    |

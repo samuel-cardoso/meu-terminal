@@ -173,6 +173,9 @@ export default function EditorPane(props: EditorPaneProps) {
       stickyScroll: { enabled: false },
       bracketPairColorization: { enabled: false },
       renderWhitespace: 'selection' as const,
+      // Long lines wrap at the edge of the pane, as in IDEs, keeping their indent.
+      wordWrap: 'on' as const,
+      wrappingIndent: 'same' as const,
       accessibilitySupport: 'auto' as const
     }
     let editor: Editor
