@@ -37,6 +37,8 @@ const statusDir = (): string => join(app.getPath('userData'), 'agent-status')
 
 let mainWindow: BrowserWindow | null = null
 let quitting = false
+/** Windows, by id, whose page already finished its writes (editor text, session) before closing. */
+const flushedWindows = new Set<number>()
 
 const ptys = new PtyManager({
   spawn: ({ file, args, cols, rows, cwd, env }) =>
@@ -118,13 +120,12 @@ function createMainWindow(settings: Settings): BrowserWindow {
     agents.forgetOwner(ownerId)
   })
 
-  // Let the page save editor text before the window (or the app) closes.
-  let flushed = false
+  // Let the page save editor text and the session before the window (or the app) closes.
   window.on('close', (event) => {
-    if (flushed || window.webContents.isDestroyed()) return
+    if (flushedWindows.has(window.id) || window.webContents.isDestroyed()) return
     event.preventDefault()
     void requestFlush(window.webContents).finally(() => {
-      flushed = true
+      flushedWindows.add(window.id)
       // A close stopped during quit cancels the quit, so start it again.
       if (quitting) app.quit()
       else window.close()
@@ -250,20 +251,39 @@ async function main(): Promise<void> {
     }
   })
 
-  // Let the last settings and project list writes land before the app exits.
+  // Before the app exits: the page saves editor text and the session while
+  // the shells still run (so each one's folder can be read), then the shells
+  // end and the last settings, project list and session writes land.
   let writesDone = false
   app.on('before-quit', (event) => {
     quitting = true
     clearInterval(agentsTimer)
     clearInterval(usageTimer)
-    ptys.killAll()
-    files.closeAll()
-    if (writesDone) return
+    if (writesDone) {
+      ptys.killAll()
+      files.closeAll()
+      return
+    }
     event.preventDefault()
-    void Promise.all([store.whenIdle(), projects.whenIdle(), session.whenIdle()]).finally(() => {
-      writesDone = true
-      app.quit()
-    })
+    const pages = BrowserWindow.getAllWindows().filter(
+      (window) => !flushedWindows.has(window.id) && !window.webContents.isDestroyed()
+    )
+    void Promise.all(
+      pages.map((window) =>
+        requestFlush(window.webContents).finally(() => {
+          flushedWindows.add(window.id)
+        })
+      )
+    )
+      .then(() => {
+        ptys.killAll()
+        files.closeAll()
+        return Promise.all([store.whenIdle(), projects.whenIdle(), session.whenIdle()])
+      })
+      .finally(() => {
+        writesDone = true
+        app.quit()
+      })
   })
 
   app.on('window-all-closed', () => {

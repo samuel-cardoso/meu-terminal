@@ -34,7 +34,6 @@ export const APP_COMMANDS = [
   'files.toggle',
   'files.toggleChanged',
   'code.toggleChanges',
-  'session.save',
   'palette.open'
 ] as const
 
@@ -75,8 +74,7 @@ export const COMMAND_KEYS: Readonly<Partial<Record<AppCommand, string>>> = {
   'view.agents': 'CmdOrCtrl+Alt+3',
   'files.toggle': 'CmdOrCtrl+E',
   'files.toggleChanged': 'CmdOrCtrl+Shift+E',
-  'code.toggleChanges': 'CmdOrCtrl+Shift+D',
-  'session.save': 'CmdOrCtrl+Alt+S'
+  'code.toggleChanges': 'CmdOrCtrl+Shift+D'
 }
 
 /**

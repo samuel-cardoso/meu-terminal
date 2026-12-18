@@ -116,9 +116,7 @@ const api: MeuTerminalApi = {
   session: {
     get: () => ipcRenderer.invoke(IpcChannel.SessionGet) as Promise<SavedSession>,
     save: (session: Session) =>
-      ipcRenderer.invoke(IpcChannel.SessionSave, session) as Promise<SavedSession>,
-    setRestore: (restore: boolean) =>
-      ipcRenderer.invoke(IpcChannel.SessionSetRestore, restore) as Promise<SavedSession>
+      ipcRenderer.invoke(IpcChannel.SessionSave, session) as Promise<SavedSession>
   },
   usage: {
     get: () => ipcRenderer.invoke(IpcChannel.UsageGet) as Promise<UsageSnapshot>,

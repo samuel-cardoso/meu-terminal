@@ -90,10 +90,7 @@ export function installFakeApi(
     },
     session: {
       get: vi.fn(() => Promise.resolve({ ...EMPTY_SAVED_SESSION })),
-      save: vi.fn((session: Session) =>
-        Promise.resolve({ restore: true, savedAt: 1_700_000_000_000, session })
-      ),
-      setRestore: vi.fn((restore: boolean) => Promise.resolve({ ...EMPTY_SAVED_SESSION, restore }))
+      save: vi.fn((session: Session) => Promise.resolve({ savedAt: 1_700_000_000_000, session }))
     },
     usage: {
       get: vi.fn(() => Promise.resolve(overrides.usage ?? { ...EMPTY_USAGE })),

@@ -523,7 +523,7 @@ test('shows an agent at work and answers its question without leaving the view',
   await app.close()
 })
 
-test('saves the session and opens with it after a restart', async () => {
+test('saves the session by itself and opens with it after a restart', async () => {
   test.skip(process.platform === 'win32', 'Uses a POSIX shell')
   const folder = join(home, 'code', 'nebula-web')
   await mkdir(join(folder, 'src', 'pages'), { recursive: true })
@@ -547,12 +547,8 @@ test('saves the session and opens with it after a restart', async () => {
       Menu.getApplicationMenu()?.getMenuItemById(command)?.click()
     }, id)
   let page = await app.firstWindow()
-  const session = () =>
-    page
-      .getByRole('navigation', { name: 'Projects' })
-      .getByRole('region', { name: 'Session' })
-      .getByRole('status')
-  await expect(session()).toHaveText('Not saved yet')
+  // Nothing to set up: no session box, no "Open like this".
+  await expect(page.getByRole('region', { name: 'Session' })).toHaveCount(0)
 
   // A second shell that moves into src, an open folder, the split view and a
   // file opened from ⌘K.
@@ -572,21 +568,25 @@ test('saves the session and opens with it after a restart', async () => {
   await expect(palette.getByRole('option', { name: /^index\.ts/ })).toBeVisible()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('tab', { name: 'index.ts' })).toHaveAttribute('aria-selected', 'true')
-  // Commands show their shortcut and run from the palette too.
-  await menu('palette.open')
-  await palette.getByRole('combobox').fill('>save')
-  await expect(palette.getByRole('option', { name: /^Save session/ })).toContainText(
-    process.platform === 'darwin' ? '⌥⌘S' : 'Ctrl+Alt+S'
-  )
-  await page.keyboard.press('Enter')
-  await expect(session()).toHaveText(/^✓ Saved at /)
-
-  // Something new since the save shows, then saving again clears it.
-  await menu('files.toggleChanged')
-  await expect(session()).toHaveText(/^● Changed since /)
-  await menu('files.toggleChanged')
-  await menu('session.save')
-  await expect(session()).toHaveText(/^✓ Saved at /)
+  // The session saves itself a moment after things change, shells' folders
+  // included.
+  const sessionFile = join(userData, 'session.json')
+  const srcFolder = await realpath(join(folder, 'src'))
+  await expect
+    .poll(async () => {
+      const saved = JSON.parse(await readFile(sessionFile, 'utf8').catch(() => '{}')) as {
+        session?: {
+          projects?: { id: string | null; view: string; tabs: { kind: string; cwd?: string }[] }[]
+        }
+      }
+      const project = saved.session?.projects?.find((candidate) => candidate.id === 'p-nebula')
+      if (!project) return 'nothing saved'
+      const cwds = await Promise.all(
+        project.tabs.map(async (tab) => (tab.cwd ? realpath(tab.cwd).catch(() => tab.cwd) : null))
+      )
+      return `${project.view} ${project.tabs.map((tab) => tab.kind).join(',')} ${String(cwds.includes(srcFolder))}`
+    })
+    .toBe('split terminal,terminal,file true')
   await app.close()
 
   app = await launch()
@@ -597,8 +597,6 @@ test('saves the session and opens with it after a restart', async () => {
   await expect(
     page.getByRole('tree', { name: 'File tree' }).getByRole('treeitem', { name: 'pages' })
   ).toBeVisible()
-  // Nothing changed on the way back.
-  await expect(session()).toHaveText(/^✓ Saved at /)
 
   // The second shell opened in the folder it was in.
   await page.getByRole('tab').nth(1).click()
@@ -615,13 +613,6 @@ test('saves the session and opens with it after a restart', async () => {
     })
     .toBe(expected)
 
-  // With "Open like this" off, the next launch starts fresh.
-  await page.getByRole('checkbox', { name: 'Open like this' }).uncheck()
-  await app.close()
-  app = await launch()
-  page = await app.firstWindow()
-  await expect(page.getByRole('tab')).toHaveCount(1)
-  await expect(page.getByRole('checkbox', { name: 'Open like this' })).not.toBeChecked()
   await app.close()
 })
 

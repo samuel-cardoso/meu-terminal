@@ -32,12 +32,7 @@ export class SessionStore {
   async save(input: unknown): Promise<SavedSession> {
     const session = parseSession(input)
     if (!session) throw new Error('Invalid session')
-    return this.#write({ ...this.#saved, session, savedAt: this.now() })
-  }
-
-  /** "Open like this": whether the next launch restores the session. */
-  async setRestore(restore: boolean): Promise<SavedSession> {
-    return this.#write({ ...this.#saved, restore })
+    return this.#write({ session, savedAt: this.now() })
   }
 
   whenIdle(): Promise<void> {

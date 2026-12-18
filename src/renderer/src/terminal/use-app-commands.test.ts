@@ -22,8 +22,7 @@ function context(settings: Partial<Settings> = {}): CommandContext {
     code: createCodeStore(),
     startServer: vi.fn(),
     addProject: vi.fn(),
-    openPalette: vi.fn(),
-    saveSession: vi.fn()
+    openPalette: vi.fn()
   }
 }
 
@@ -69,10 +68,8 @@ describe('runAppCommand', () => {
     const ctx = context()
     runAppCommand('projects.add', ctx)
     runAppCommand('palette.open', ctx)
-    runAppCommand('session.save', ctx)
     expect(ctx.addProject).toHaveBeenCalledOnce()
     expect(ctx.openPalette).toHaveBeenCalledOnce()
-    expect(ctx.saveSession).toHaveBeenCalledOnce()
   })
 
   it('goes back to the previous project with ⌃Tab', () => {

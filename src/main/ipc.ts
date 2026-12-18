@@ -165,12 +165,6 @@ export function registerIpcHandlers({
     return session.save(input)
   })
 
-  ipcMain.handle(IpcChannel.SessionSetRestore, async (event, restore: unknown) => {
-    assertTrustedSender(event)
-    if (typeof restore !== 'boolean') throw new Error('Invalid choice')
-    return session.setRestore(restore)
-  })
-
   // The page names a saved project; the folder and command come from the saved
   // list, never from the message itself.
   ipcMain.handle(IpcChannel.ServerSuggest, async (event, projectId: unknown) => {

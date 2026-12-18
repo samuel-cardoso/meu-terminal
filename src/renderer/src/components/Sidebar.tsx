@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useId, useMemo, useState, type CSSProperties } from 'react'
 import { useStore } from 'zustand'
 import { displayPath, type Project, type ProjectGroup } from '@shared/projects'
 import { useMessages } from '@renderer/i18n/use-messages'
@@ -21,8 +21,6 @@ interface SidebarProps {
   /** The group whose team of agents is on screen. */
   teamGroup?: string | null
   onOpenTeam?: (groupId: string) => void
-  /** Shown at the bottom, above the way back: the session box. */
-  footer?: ReactNode
 }
 
 const Chevron = ({ open }: { open: boolean }) => (
@@ -70,8 +68,7 @@ export function Sidebar({
   agentsWaiting = new Map(),
   agentsByGroup = new Map(),
   teamGroup = null,
-  onOpenTeam,
-  footer
+  onOpenTeam
 }: SidebarProps) {
   const t = useMessages()
   const filterId = useId()
@@ -273,7 +270,6 @@ export function Sidebar({
         {sections.map(section)}
         {nothing && <p className={styles.empty}>{t.noProjectMatch}</p>}
       </div>
-      {footer}
       {previous && (
         <button
           type="button"

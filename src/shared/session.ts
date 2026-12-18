@@ -51,17 +51,18 @@ export interface Session {
   projects: SessionProject[]
 }
 
-/** What's kept on disk: the session itself and whether to open with it. */
+/**
+ * What's kept on disk. The app saves it by itself as things change and
+ * always opens with it. Files from before 0.2 may still hold a `restore`
+ * flag from the old "Open like this" box; it is ignored.
+ */
 export interface SavedSession {
-  /** "Open like this": restore the session when the app starts. */
-  restore: boolean
   /** When the session was saved, in ms since the epoch; null before the first save. */
   savedAt: number | null
   session: Session | null
 }
 
 export const EMPTY_SAVED_SESSION: Readonly<SavedSession> = Object.freeze({
-  restore: true,
   savedAt: null,
   session: null
 })
@@ -153,7 +154,6 @@ export function parseSavedSession(input: unknown): SavedSession {
       : null
   const session = parseSession(input.session)
   return {
-    restore: typeof input.restore === 'boolean' ? input.restore : true,
     savedAt: session ? savedAt : null,
     session
   }
@@ -161,7 +161,7 @@ export function parseSavedSession(input: unknown): SavedSession {
 
 /**
  * The parts of a session that tell whether anything changed since it was
- * saved. Where a shell happens to be is left out: it changes with every cd.
+ * last saved, so it is saved again. Where a shell happens to be is left out: it changes with every cd.
  */
 export function sessionShape(session: Session): string {
   return JSON.stringify({

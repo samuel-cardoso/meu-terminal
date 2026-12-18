@@ -22,7 +22,7 @@ const projects = [
   }
 ]
 
-const commands: AppCommand[] = ['tabs.new', 'session.save', 'view.agents']
+const commands: AppCommand[] = ['tabs.new', 'view.server', 'view.agents']
 
 function setup({ active = null as (typeof projects)[number] | null, isMac = true } = {}) {
   const onPickProject = vi.fn()
@@ -59,14 +59,14 @@ describe('CommandPalette', () => {
     expect(options[0]).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByText('Nebula')).toBeVisible()
     const commandGroup = screen.getByRole('group', { name: 'Commands' })
-    expect(within(commandGroup).getByRole('option', { name: /Save session/ })).toHaveTextContent(
-      '⌥⌘S'
+    expect(within(commandGroup).getByRole('option', { name: /Show server/ })).toHaveTextContent(
+      '⌥⌘1'
     )
   })
 
   it('spells shortcuts out off the Mac', () => {
     setup({ isMac: false })
-    expect(screen.getByRole('option', { name: /Save session/ })).toHaveTextContent('Ctrl+Alt+S')
+    expect(screen.getByRole('option', { name: /Show server/ })).toHaveTextContent('Ctrl+Alt+1')
   })
 
   it('filters projects as you type and picks with Enter', async () => {

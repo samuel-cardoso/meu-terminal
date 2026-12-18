@@ -35,7 +35,6 @@ const LABELS = {
     tab: (n: number) => `Tab ${String(n)}`,
     addProject: 'Add Project…',
     commandPalette: 'Commands and Projects…',
-    saveSession: 'Save Session',
     previousProject: 'Back to Previous Project',
     toggleSidebar: 'Show/Hide Projects',
     startStopServer: 'Start/Stop Server',
@@ -81,7 +80,6 @@ const LABELS = {
     tab: (n: number) => `Aba ${String(n)}`,
     addProject: 'Adicionar projeto…',
     commandPalette: 'Comandos e projetos…',
-    saveSession: 'Salvar sessão',
     previousProject: 'Voltar ao projeto anterior',
     toggleSidebar: 'Mostrar/ocultar projetos',
     startStopServer: 'Iniciar/parar servidor',
@@ -152,7 +150,6 @@ export function buildMenuTemplate(
         { type: 'separator' },
         item(t.addProject, 'projects.add'),
         item(t.commandPalette, 'palette.open'),
-        item(t.saveSession, 'session.save'),
         ...(isMac ? [] : [{ type: 'separator' } as const, { role: 'quit', label: t.quit } as const])
       ]
     },

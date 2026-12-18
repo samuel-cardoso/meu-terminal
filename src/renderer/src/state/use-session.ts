@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
-import { sessionShape, type SavedSession } from '@shared/session'
+import { sessionShape, type SavedSession, type Session } from '@shared/session'
 import type { CodeStoreHook } from './code'
 import type { FilesStoreHook } from './files'
 import type { ProjectsStoreHook } from './projects'
@@ -17,89 +16,112 @@ export interface SessionStores {
   projects: ProjectsStoreHook
 }
 
-/** Not saved yet, saved and unchanged since, changed since, or the last save failed. */
-export type SessionStatus = 'none' | 'saved' | 'changed' | 'failed'
+/** How long the app waits after a change before saving, so a burst of changes makes one write. */
+export const SESSION_SAVE_DELAY_MS = 1000
 
-export interface SessionControls {
-  status: SessionStatus
-  /** When the session was last saved, in ms since the epoch. */
-  savedAt: number | null
-  /** Whether the app opens with the saved session. */
-  restore: boolean
-  save: () => Promise<void>
-  setRestore: (restore: boolean) => Promise<void>
+export interface SessionAutoSaveOptions {
+  /** The session saved last time, so opening it doesn't count as a change. */
+  initial: SavedSession
+  save: (session: Session) => Promise<unknown>
+  /** The folder a shell is in, by its terminal id. */
+  cwdOf: (ptyId: string) => Promise<string | null>
+  delayMs?: number
+}
+
+export interface SessionAutoSave {
+  /**
+   * Saves right away, with the folder each shell is in now, and waits for
+   * the write. Used before the window closes.
+   */
+  flush: () => Promise<void>
+  stop: () => void
+}
+
+/** The session as things are on screen now; shells' folders are left out. */
+export function captureFrom(stores: SessionStores): Session {
+  const { terminals, servers, files, code, settings, projects } = stores
+  const { activeId, projects: list } = projects.getState()
+  const { sidebarOpen, filesOpen } = settings.getState().settings
+  return captureSession({
+    terminals: terminals.getState(),
+    servers: servers.getState(),
+    files: files.getState(),
+    code: code.getState(),
+    activeProjectId: activeId,
+    projectIds: list.map((project) => project.id),
+    panels: { sidebar: sidebarOpen, files: filesOpen }
+  })
 }
 
 /**
- * The saved session and whether things on screen still match it. The
- * comparison leaves out the folder each shell is in, which changes with
- * every `cd`.
+ * Keeps the session saved without anyone asking: a short while after the
+ * tabs, views, open folders or panels change, and again before the window
+ * closes. Where a shell happens to be doesn't count as a change, since it
+ * moves with every `cd`; it's written along with every save, and the save
+ * on closing catches the latest.
  */
-export function useSession(stores: SessionStores, initial: SavedSession): SessionControls {
-  const [saved, setSaved] = useState(initial)
-  const [failed, setFailed] = useState(false)
-  const { terminals, servers, files, code, settings, projects } = stores
+export function autoSaveSession(
+  stores: SessionStores,
+  { initial, save, cwdOf, delayMs = SESSION_SAVE_DELAY_MS }: SessionAutoSaveOptions
+): SessionAutoSave {
+  let savedShape = initial.session ? sessionShape(initial.session) : null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let queue: Promise<void> = Promise.resolve()
+  let stopped = false
+  // The last folder read for each shell, for when it can't be read any more
+  // (the shell already ended): better its last known place than home.
+  const lastCwd = new Map<string, string>()
+  const cwdOrLast = async (ptyId: string): Promise<string | null> => {
+    const cwd = await cwdOf(ptyId).catch(() => null)
+    if (cwd !== null) lastCwd.set(ptyId, cwd)
+    return cwd ?? lastCwd.get(ptyId) ?? null
+  }
 
-  const capture = useCallback(() => {
-    const { activeId, projects: list } = projects.getState()
-    const { sidebarOpen, filesOpen } = settings.getState().settings
-    return captureSession({
-      terminals: terminals.getState(),
-      servers: servers.getState(),
-      files: files.getState(),
-      code: code.getState(),
-      activeProjectId: activeId,
-      projectIds: list.map((project) => project.id),
-      panels: { sidebar: sidebarOpen, files: filesOpen }
-    })
-  }, [terminals, servers, files, code, settings, projects])
-
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      const stops = [terminals, servers, files, code, settings, projects].map((store) =>
-        store.subscribe(onChange)
-      )
-      return () => {
-        for (const stop of stops) stop()
+  const write = (): Promise<void> => {
+    clearTimeout(timer)
+    timer = undefined
+    // One save at a time, in order, so an older session never lands last.
+    queue = queue.then(async () => {
+      try {
+        const session = await withShellFolders(
+          captureFrom(stores),
+          stores.terminals.getState(),
+          cwdOrLast
+        )
+        await save(session)
+        savedShape = sessionShape(session)
+      } catch (error) {
+        console.error('Could not save the session', error)
       }
-    },
-    [terminals, servers, files, code, settings, projects]
-  )
-  const shape = useSyncExternalStore(subscribe, () => sessionShape(capture()))
-  const savedShape = useMemo(
-    () => (saved.session ? sessionShape(saved.session) : null),
-    [saved.session]
-  )
+    })
+    return queue
+  }
 
-  const save = useCallback(async () => {
-    const api = window.meuTerminal
-    try {
-      const session = await withShellFolders(capture(), terminals.getState(), (ptyId) =>
-        api.terminal.cwd(ptyId)
-      )
-      setSaved(await api.session.save(session))
-      setFailed(false)
-    } catch {
-      setFailed(true)
+  const onChange = (): void => {
+    if (stopped) return
+    if (sessionShape(captureFrom(stores)) === savedShape) {
+      // Changed and changed back before the save: nothing to write.
+      clearTimeout(timer)
+      timer = undefined
+      return
     }
-  }, [capture, terminals])
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      void write()
+    }, delayMs)
+  }
 
-  const setRestore = useCallback(async (restore: boolean) => {
-    // The box ticks at once; the main process keeps the choice.
-    setSaved((current) => ({ ...current, restore }))
-    try {
-      setSaved(await window.meuTerminal.session.setRestore(restore))
-    } catch {
-      setSaved((current) => ({ ...current, restore: !restore }))
+  const { terminals, servers, files, code, settings, projects } = stores
+  const unsubscribes = [terminals, servers, files, code, settings, projects].map((store) =>
+    store.subscribe(onChange)
+  )
+
+  return {
+    flush: () => (stopped ? queue : write()),
+    stop: () => {
+      stopped = true
+      clearTimeout(timer)
+      for (const unsubscribe of unsubscribes) unsubscribe()
     }
-  }, [])
-
-  const status: SessionStatus = failed
-    ? 'failed'
-    : savedShape === null
-      ? 'none'
-      : savedShape === shape
-        ? 'saved'
-        : 'changed'
-  return { status, savedAt: saved.savedAt, restore: saved.restore, save, setRestore }
+  }
 }

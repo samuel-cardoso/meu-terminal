@@ -32,7 +32,6 @@ describe('buildMenuTemplate', () => {
     const shortcuts: [string, string][] = [
       ['CmdOrCtrl+O', 'projects.add'],
       ['CmdOrCtrl+K', 'palette.open'],
-      ['CmdOrCtrl+Alt+S', 'session.save'],
       ['CmdOrCtrl+B', 'sidebar.toggle'],
       ['Ctrl+Tab', 'projects.previous'],
       ['CmdOrCtrl+Shift+]', 'tabs.next'],

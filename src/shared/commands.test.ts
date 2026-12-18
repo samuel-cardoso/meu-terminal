@@ -26,10 +26,11 @@ describe('shortcutLabel', () => {
     expect(shortcutLabel('CmdOrCtrl+Alt+S', false)).toBe('Ctrl+Alt+S')
   })
 
-  it('gives the palette and the session their keys', () => {
+  it('gives the palette its key', () => {
     expect(COMMAND_KEYS['palette.open']).toBe('CmdOrCtrl+K')
-    expect(COMMAND_KEYS['session.save']).toBe('CmdOrCtrl+Alt+S')
-    expect(isAppCommand('session.save')).toBe(true)
+    expect(isAppCommand('palette.open')).toBe(true)
+    // Saving the session by hand is gone: it saves by itself.
+    expect(isAppCommand('session.save')).toBe(false)
     expect(isAppCommand('projects.quickOpen')).toBe(false)
   })
 })

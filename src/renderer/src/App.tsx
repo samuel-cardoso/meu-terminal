@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'r
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import type { AgentInfo } from '@shared/agents'
-import { APP_COMMANDS, COMMAND_KEYS, shortcutLabel, type AppCommand } from '@shared/commands'
+import { APP_COMMANDS, type AppCommand } from '@shared/commands'
 import type { PickedFolder } from '@shared/ipc'
 import { projectColors } from '@shared/theme/tokens'
 import { displayPath } from '@shared/projects'
@@ -16,7 +16,6 @@ import { FilesPanel } from './components/FilesPanel'
 import { ProjectDialog, type ProjectDialogResult } from './components/ProjectDialog'
 import { CommandPalette } from './components/CommandPalette'
 import { ServerPane } from './components/ServerPane'
-import { SessionBox } from './components/SessionBox'
 import { Sidebar } from './components/Sidebar'
 import { StatusBar } from './components/StatusBar'
 import { UsageChip } from './components/UsageChip'
@@ -35,14 +34,14 @@ import { useSettingsStore } from './state/settings-context'
 import { activeKeyOf, createTerminalsStore, tabsOf, terminalsOf } from './state/terminals'
 import { TerminalView } from './terminal/TerminalView'
 import { runAppCommand, useAppCommands, type CommandContext } from './terminal/use-app-commands'
-import { useSession } from './state/use-session'
+import { autoSaveSession } from './state/use-session'
 import { useUsage } from './usage/use-usage'
 import styles from './App.module.css'
 
 type DialogState = { mode: 'add'; folder: PickedFolder } | { mode: 'edit'; projectId: string }
 
 interface AppProps {
-  /** The session saved last time; opened at once when "Open like this" is on. */
+  /** The session saved last time, which the app always opens with. */
   savedSession?: SavedSession
 }
 
@@ -83,7 +82,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
   const groups = useStore(projects, (state) => state.groups)
   const activeId = useStore(projects, (state) => state.activeId)
   const homeDir = useStore(projects, (state) => state.homeDir)
-  // The stores start with the saved session when "Open like this" is on.
+  // The stores start with the saved session.
   const [stores] = useState(() => {
     const created = {
       terminals: createTerminalsStore(),
@@ -91,7 +90,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
       files: createFilesStore(),
       code: createCodeStore()
     }
-    const session = savedSession.restore ? savedSession.session : null
+    const session = savedSession.session
     if (session) {
       const { projects: list, activeId: shown } = projects.getState()
       applySession(
@@ -157,9 +156,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
   const activeAgentKind = agents.find((agent) => agent.ptyId === activeTab?.ptyId)?.kind ?? null
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const session = useSession({ terminals, servers, files, code, settings, projects }, savedSession)
   const isMac = window.meuTerminal.platform === 'darwin'
-  const saveShortcut = shortcutLabel(COMMAND_KEYS['session.save'] ?? '', isMac)
   const { setTitle, closeTab } = terminals.getState()
 
   const active = projectList.find((project) => project.id === activeId) ?? null
@@ -190,8 +187,27 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
     [projects]
   )
 
-  // Before the window closes, unsaved editor text goes to disk.
-  useEffect(() => window.meuTerminal.onFlush(flushAll), [])
+  // The session saves itself as things change. Before the window closes,
+  // unsaved editor text goes to disk and the session is saved once more,
+  // with the folder each shell is in by then.
+  useEffect(() => {
+    const api = window.meuTerminal
+    const autoSave = autoSaveSession(
+      { terminals, servers, files, code, settings, projects },
+      {
+        initial: savedSession,
+        save: (session) => api.session.save(session),
+        cwdOf: (ptyId) => api.terminal.cwd(ptyId)
+      }
+    )
+    const stopFlush = api.onFlush(async () => {
+      await Promise.all([flushAll(), autoSave.flush()])
+    })
+    return () => {
+      stopFlush()
+      autoSave.stop()
+    }
+  }, [terminals, servers, files, code, settings, projects, savedSession])
 
   useEffect(() => {
     document.title = active ? `${active.name} · ${t.appName}` : t.appName
@@ -269,7 +285,6 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
     [agentList, active]
   )
 
-  const { save: saveSession } = session
   const commandContext: CommandContext = {
     terminals,
     settings,
@@ -281,9 +296,6 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
     addProject,
     openPalette: () => {
       setPaletteOpen(true)
-    },
-    saveSession: () => {
-      void saveSession()
     }
   }
   useAppCommands(commandContext)
@@ -362,20 +374,6 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
             onOpenTeam={(groupId) => {
               setTeamGroup((current) => (current === groupId ? null : groupId))
             }}
-            footer={
-              <SessionBox
-                status={session.status}
-                savedAt={session.savedAt}
-                restore={session.restore}
-                shortcut={saveShortcut}
-                onSave={() => {
-                  void saveSession()
-                }}
-                onRestoreChange={(restore) => {
-                  void session.setRestore(restore)
-                }}
-              />
-            }
           />
         )}
         <div className={styles.workspace}>
