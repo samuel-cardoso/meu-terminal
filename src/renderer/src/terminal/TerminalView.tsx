@@ -10,6 +10,7 @@ import type { CursorStyle, Theme } from '@shared/settings'
 import { typography } from '@shared/theme/tokens'
 import { useMessages } from '@renderer/i18n/use-messages'
 import { useTextLook } from '@renderer/state/text-look'
+import { settledResize } from './settled-resize'
 import { letterSpacingFor, xtermTheme } from './terminal-theme'
 import styles from './TerminalView.module.css'
 
@@ -174,14 +175,24 @@ export function TerminalView({
       })
     )
 
-    const resizePty = (): void => {
+    // The program hears of a new size once the layout stops moving.
+    const ptySize = settledResize(({ cols, rows }) => {
       const id = ptyIdRef.current
-      if (id) api.terminal.resize(id, term.cols, term.rows)
+      if (id) api.terminal.resize(id, cols, rows)
+    })
+    const resizePty = (): void => {
+      ptySize.changed({ cols: term.cols, rows: term.rows })
     }
 
     const fitNow = (): void => {
       if (isDisposed() || container.clientWidth === 0 || container.clientHeight === 0) return
       fit.fit()
+    }
+    // Several size changes in one frame (a view switch) make one fit.
+    let fitFrame = 0
+    const fitSoon = (): void => {
+      cancelAnimationFrame(fitFrame)
+      fitFrame = requestAnimationFrame(fitNow)
     }
 
     void (async () => {
@@ -251,9 +262,12 @@ export function TerminalView({
           return
         }
         ptyIdRef.current = created.id
+        ptySize.known(size)
         latest.current.onStarted?.(created.id)
         latest.current.onTitleChange?.(tabKey, created.shell.split('/').at(-1) ?? created.shell)
+        // The screen may have changed size while the shell was starting.
         resizePty()
+        ptySize.flush()
       } catch {
         if (isDisposed()) return
         const { failMessage: failed, t: words } = latest.current
@@ -262,14 +276,14 @@ export function TerminalView({
       }
     })()
 
-    const observer = new ResizeObserver(() => {
-      fitNow()
-    })
+    const observer = new ResizeObserver(fitSoon)
     observer.observe(container)
 
     return () => {
       life.disposed = true
       observer.disconnect()
+      cancelAnimationFrame(fitFrame)
+      ptySize.dispose()
       for (const cleanup of cleanups) cleanup()
       const id = ptyIdRef.current
       if (id) api.terminal.kill(id)
