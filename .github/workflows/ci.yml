@@ -48,6 +48,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Electron fetches its binary on first launch; do it here so the first
+      # test doesn't pay for the download.
+      - name: Download Electron
+        run: node node_modules/electron/install.js
       - name: Run Playwright against the built app
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run test:e2e

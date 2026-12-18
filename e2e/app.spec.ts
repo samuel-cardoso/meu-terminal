@@ -37,7 +37,8 @@ test('opens the window and keeps the chosen theme after a restart', async () => 
   let app = await launch()
   let page = await app.firstWindow()
 
-  await expect(page.getByRole('tab', { name: /sh/ })).toBeVisible()
+  // The first launch on a fresh machine is the slowest one.
+  await expect(page.getByRole('tab', { name: /sh/ })).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
   await page.getByRole('button', { name: /light theme/i }).click()
