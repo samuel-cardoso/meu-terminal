@@ -20,8 +20,7 @@ type Stores = ReturnType<typeof stores>
 const targets = (s: Stores) => ({
   terminals: s.terminals.getState(),
   servers: s.servers.getState(),
-  files: s.files.getState(),
-  code: s.code.getState()
+  files: s.files.getState()
 })
 
 const sources = (
@@ -31,7 +30,6 @@ const sources = (
   terminals: s.terminals.getState(),
   servers: s.servers.getState(),
   files: s.files.getState(),
-  code: s.code.getState(),
   activeProjectId: extra.activeProjectId ?? 'p-aurora',
   projectIds: ['p-aurora', 'p-nebula', 'p-orbit'],
   panels: extra.panels ?? { sidebar: true, files: true }
@@ -42,12 +40,10 @@ function arrange(s: Stores): void {
   s.terminals.getState().showProject(null)
   s.terminals.getState().showProject('p-aurora')
   s.terminals.getState().newTab()
-  const file = s.terminals.getState().openFile('src/app.ts')
-  s.code.getState().setMode(file, 'changes')
+  s.terminals.getState().openFile('src/app.ts')
   s.terminals.getState().selectIndex(2)
   s.servers.getState().setView('p-aurora', 'split')
   s.files.getState().reveal('p-aurora', 'src/lib/util.ts')
-  s.files.getState().setMode('p-aurora', 'changed')
 }
 
 describe('captureSession', () => {
@@ -61,18 +57,18 @@ describe('captureSession', () => {
         tabs: [{ kind: 'terminal', cwd: null }],
         active: 0,
         view: 'terminal',
-        files: { mode: 'all', expanded: [], selected: null }
+        files: { expanded: [], selected: null }
       },
       {
         id: 'p-aurora',
         tabs: [
           { kind: 'terminal', cwd: null },
           { kind: 'terminal', cwd: null },
-          { kind: 'file', path: 'src/app.ts', mode: 'changes' }
+          { kind: 'file', path: 'src/app.ts' }
         ],
         active: 1,
         view: 'split',
-        files: { mode: 'changed', expanded: ['src', 'src/lib'], selected: 'src/lib/util.ts' }
+        files: { expanded: ['src', 'src/lib'], selected: 'src/lib/util.ts' }
       }
     ])
     expect(session.activeProjectId).toBe('p-aurora')
@@ -111,14 +107,14 @@ describe('applySession', () => {
             tabs: [{ kind: 'terminal', cwd: null }],
             active: 0,
             view: 'server',
-            files: { mode: 'all', expanded: [], selected: null }
+            files: { expanded: [], selected: null }
           },
           {
             id: 'p-orbit',
             tabs: [{ kind: 'terminal', cwd: '/Users/demo/code/orbit-cli/src' }],
             active: 0,
             view: 'terminal',
-            files: { mode: 'all', expanded: [], selected: null }
+            files: { expanded: [], selected: null }
           }
         ]
       },

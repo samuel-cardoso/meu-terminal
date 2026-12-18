@@ -23,7 +23,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshot-light.png" />
-  <img src="docs/assets/screenshot-dark.png" width="880" alt="Meu Terminal on macOS: three tabs, git status and passing tests in a fictional project" />
+  <img src="docs/assets/screenshot-dark.png" width="880" alt="Meu Terminal on macOS: terminal and code tabs, git status and passing tests in a fictional project, with the view icons at the top" />
 </picture>
 
 <sub>The screenshot follows your GitHub theme. The project in it is made up.</sub>
@@ -61,34 +61,34 @@ editor and a view of the AI coding agents working in it.
   memory only and goes away with the tab.
 - 📁 **Projects.** Add a folder, give it a name and a color, and file it in a
   group. Each project keeps its own tabs, and its terminals start in its
-  folder. Filter the list and hop back to the last one with <kbd>⌃</kbd>
-  <kbd>Tab</kbd>. The home folder can leave the list too, and comes back when
-  you open it from <kbd>⌘</kbd> <kbd>K</kbd>.
+  folder. The home folder can leave the list too, and comes back when you open
+  it from <kbd>⌘</kbd> <kbd>K</kbd>.
 - ▶️ **A dev server per project.** The command comes from `package.json`
   (npm, pnpm, yarn or bun, by lockfile). Start, stop and restart it with a
   click or <kbd>⌘</kbd> <kbd>R</kbd>; stopping ends every process it started,
   so the port is free again. The address it prints shows up with an **Open**
-  button, a green dot marks running servers in the list, and **Server,
-  Terminal or Split** shows either one or both.
+  button, a green dot marks running servers in the list, and the **Server,
+  Terminal and Split** icons at the top show either one or both.
 - 🌳 **Files and git.** The project's files on the right, as git sees them
   (ignored files stay out), with guide lines and an icon per file type. Changed
   files get git's letter (**M**, **A**, **D**) and their **+added −removed**
   lines, folders count the changes inside, and the list updates on its own as
-  files change, whoever changes them. Show only the changed files with
-  <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd>, search by name, and hide the panel
-  with <kbd>⌘</kbd> <kbd>E</kbd>. The branch shows in the status bar.
+  files change, whoever changes them. Search by name, drag the panel's edge to
+  read long names, and hide it with <kbd>⌘</kbd> <kbd>E</kbd>. The branch
+  shows in the status bar.
 - 📝 **Code tabs.** Click a file to open it in a tab with
   [Monaco](https://microsoft.github.io/monaco-editor/), VS Code's editor, in
   the app's own colors. Long lines wrap at the edge of the tab, as in an IDE.
-  Edits save on their own half a second after you stop typing. Changed files
-  show their **diff against the last commit**, unified or side by side
-  (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd> switches). If another program (git,
+  Edits save on their own half a second after you stop typing. What differs
+  from the **last commit** is marked right in the code as you type, or shown
+  side by side (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd>). Markdown files open as
+  a formatted preview, one click from their text. If another program (git,
   an agent) changes the file, the tab follows; if you were typing, it asks
   which version to keep. Unsaved text is written before the app quits.
 - 🤖 **Agents view.** See the AI coding agents (Claude Code and Codex) running
   in your tabs: what each is doing, which files it changed and when it last
   moved, as a table or a 10-minute timeline. An agent that asks for a yes turns
-  orange, with a count on the **Agents** switch and in the project list, and
+  orange, with a count on the **Agents** icon and in the project list, and
   you answer it right there (<kbd>s</kbd> yes, <kbd>n</kbd> no). Its files open
   with their diff and a **by Claude Code** label, and **← Agents** takes you
   back. Click a group's **Team** to see every agent across its projects. Drag
@@ -104,7 +104,8 @@ editor and a view of the AI coding agents working in it.
   5-hour session and the week Claude Code and Codex have used, green, orange
   or red as you get close. Click it to see when each limit resets. Codex works
   on its own; Claude Code needs a one-time setup in that panel, which you can
-  undo there.
+  undo there. The chip shows the logo of the agent in use (Claude and Codex
+  are trademarks of Anthropic and OpenAI).
 - 🍎 **At home on the Mac.** The **m\_** icon in the Dock, and File, Edit,
   View and Window menus in your system language.
 - 🗂️ **Tabs** that keep their output when hidden and close when you type
@@ -113,9 +114,10 @@ editor and a view of the AI coding agents working in it.
   size, the space between lines and the cursor (a thin bar by default, or a
   block or underline), and history suggestions on or off, with a preview as
   you choose.
-- 🔠 **Text size A−/A+** from 13 to 22 px, remembered between launches.
-- 🌗 **Dark and light themes**, switched in one click and remembered, or
-  following the Mac's own setting.
+- 🔠 **Text size** from 13 to 22 px with <kbd>⌘</kbd> <kbd>=</kbd> /
+  <kbd>⌘</kbd> <kbd>−</kbd>, remembered between launches.
+- 🌗 **Dark and light themes**, switched with <kbd>⌘</kbd> <kbd>⇧</kbd>
+  <kbd>L</kbd> and remembered, or following the Mac's own setting.
 - 🌍 **Portuguese or English**, following your system language.
 - 🔒 **Secure by default.** A sandboxed page that reaches the rest of the app
   only through a small, typed, validated bridge.
@@ -123,7 +125,7 @@ editor and a view of the AI coding agents working in it.
 <div align="center">
 <img src="docs/assets/screenshot-server.png" width="880" alt="Split view: a fictional project's dev server running on top, with its address and Stop, Restart and Open buttons, and its terminal below" />
 <br /><br />
-<img src="docs/assets/screenshot-code.png" width="880" alt="A code tab showing a fictional file's changes side by side with the last commit, with Code and Changes switches in its header" />
+<img src="docs/assets/screenshot-code.png" width="880" alt="A code tab showing a fictional file side by side with the last commit, added and removed lines marked" />
 <br /><br />
 <img src="docs/assets/screenshot-agents.png" width="880" alt="The Agents view of a fictional project: Claude Code waits for a yes to run a lint fix, with Yes and Not now buttons, and Codex runs tests" />
 <br /><br />
@@ -155,8 +157,7 @@ of the window downloads it, and it goes in place when you restart.
 | <kbd>⌘</kbd> <kbd>,</kbd>                                                       | Settings                      |
 | <kbd>⌘</kbd> <kbd>B</kbd>                                                       | Show / hide the project list  |
 | <kbd>⌘</kbd> <kbd>E</kbd>                                                       | Show / hide the file panel    |
-| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd>                                          | Show only changed files       |
-| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd>                                          | Code / changes in a code tab  |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd>                                          | Changes side by side          |
 | <kbd>⌘</kbd> <kbd>S</kbd>                                                       | Save now (it saves anyway)    |
 | <kbd>⌘</kbd> <kbd>=</kbd> / <kbd>⌘</kbd> <kbd>−</kbd>                           | Bigger / smaller text         |
 | <kbd>⌘</kbd> <kbd>0</kbd>                                                       | Default text size             |

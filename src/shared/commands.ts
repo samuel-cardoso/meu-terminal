@@ -31,8 +31,7 @@ export const APP_COMMANDS = [
   'view.split',
   'view.agents',
   'files.toggle',
-  'files.toggleChanged',
-  'code.toggleChanges',
+  'code.toggleSideBySide',
   'palette.open',
   'settings.open'
 ] as const
@@ -73,8 +72,7 @@ export const COMMAND_KEYS: Readonly<Partial<Record<AppCommand, string>>> = {
   'view.split': 'CmdOrCtrl+D',
   'view.agents': 'CmdOrCtrl+Alt+3',
   'files.toggle': 'CmdOrCtrl+E',
-  'files.toggleChanged': 'CmdOrCtrl+Shift+E',
-  'code.toggleChanges': 'CmdOrCtrl+Shift+D'
+  'code.toggleSideBySide': 'CmdOrCtrl+Shift+D'
 }
 
 /**

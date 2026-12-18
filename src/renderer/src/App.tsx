@@ -6,7 +6,6 @@ import { APP_COMMANDS, type AppCommand } from '@shared/commands'
 import type { PickedFolder } from '@shared/ipc'
 import type { FontFamily } from '@shared/theme/fonts'
 import { projectColors } from '@shared/theme/tokens'
-import { displayPath } from '@shared/projects'
 import { EMPTY_SAVED_SESSION, type SavedSession } from '@shared/session'
 import { AgentsView } from './agents/AgentsView'
 import { agentRows, changedByAgents, waitingByProject, type AgentRow } from './agents/rows'
@@ -31,7 +30,7 @@ import { ViewSwitch } from './components/ViewSwitch'
 import { useProjectFiles } from './files/use-project-files'
 import { useMessages } from './i18n/use-messages'
 import { createCodeStore, viewOfCode, type CodeOrigin } from './state/code'
-import { createFilesStore, viewOfFiles } from './state/files'
+import { createFilesStore } from './state/files'
 import { suggestColor, toSaved } from './state/projects'
 import { useProjectsStore } from './state/projects-context'
 import { createServersStore, isServerUp, restartServer, stopServer, viewOf } from './state/servers'
@@ -74,8 +73,7 @@ const PROJECT_ONLY = new Set<AppCommand>([
   'view.terminal',
   'view.split',
   'view.agents',
-  'files.toggle',
-  'files.toggleChanged'
+  'files.toggle'
 ])
 
 export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
@@ -111,8 +109,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
         {
           terminals: created.terminals.getState(),
           servers: created.servers.getState(),
-          files: created.files.getState(),
-          code: created.code.getState()
+          files: created.files.getState()
         },
         list.map((project) => project.id)
       )
@@ -161,6 +158,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
     [serverMap]
   )
   const diffLayout = useStore(settings, (state) => state.settings.diffLayout)
+  const filesWidth = useStore(settings, (state) => state.settings.filesWidth)
   const activeTab = shownTabs.find((tab) => tab.key === activeKey)
   const activeCode = useStore(code, (state) =>
     activeTab?.kind === 'file' ? viewOfCode(state, activeTab.key) : null
@@ -215,7 +213,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
   useEffect(() => {
     const api = window.meuTerminal
     const autoSave = autoSaveSession(
-      { terminals, servers, files, code, settings, projects },
+      { terminals, servers, files, settings, projects },
       {
         initial: savedSession,
         save: (session) => api.session.save(session),
@@ -278,7 +276,6 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
     projects.getState().select(row.projectId)
     terminals.getState().showProject(row.projectId)
     const key = terminals.getState().openFile(path)
-    code.getState().setMode(key, 'changes')
     code.getState().setOrigin(key, origin)
     files.getState().reveal(row.projectId, path)
     if (!settings.getState().settings.filesOpen) {
@@ -325,11 +322,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
 
   /** Opens a file of the project on screen in a tab, from the panel or ⌘K. */
   const openProjectFile = (projectId: string, path: string): void => {
-    const key = terminals.getState().openFile(path)
-    // From the changed files, show what changed.
-    if (viewOfFiles(files.getState(), projectId).mode === 'changed') {
-      code.getState().setMode(key, 'changes')
-    }
+    terminals.getState().openFile(path)
     if (view === 'server' || view === 'agents') {
       servers.getState().setView(projectId, 'terminal')
     }
@@ -340,7 +333,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
     (command) =>
       !PALETTE_SKIPS.has(command) &&
       (active !== null || !PROJECT_ONLY.has(command)) &&
-      (command !== 'code.toggleChanges' || activeTab?.kind === 'file') &&
+      (command !== 'code.toggleSideBySide' || activeTab?.kind === 'file') &&
       (command !== 'server.open' || (active !== null && Boolean(serverMap[active.id]?.url)))
   )
 
@@ -383,6 +376,20 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
       <TitleBar
         title={active?.name ?? t.appName}
         hasFiles={active !== null}
+        views={
+          active && (
+            <ViewSwitch
+              view={view}
+              serverUp={runningServers.has(active.id)}
+              agentsWaiting={agentsWaiting.get(active.id) ?? 0}
+              onChange={(next) => {
+                setTeamGroup(null)
+                servers.getState().setView(active.id, next)
+              }}
+            />
+          )
+        }
+        onAddProject={addProject}
         onOpenSettings={openSettings}
       />
       <div className={styles.body}>
@@ -390,7 +397,6 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
           <Sidebar
             projects={projects}
             terminals={terminals}
-            onAdd={addProject}
             onEdit={(projectId) => {
               setDialog({ mode: 'edit', projectId })
             }}
@@ -407,17 +413,6 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
           />
         )}
         <div className={styles.workspace}>
-          {active && (
-            <ViewSwitch
-              view={view}
-              serverUp={runningServers.has(active.id)}
-              agentsWaiting={agentsWaiting.get(active.id) ?? 0}
-              onChange={(next) => {
-                setTeamGroup(null)
-                servers.getState().setView(active.id, next)
-              }}
-            />
-          )}
           <div className={styles.content} data-view={view}>
             <section
               className={styles.serverArea}
@@ -574,6 +569,13 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
             store={files}
             fontSize={fontSize}
             changedBy={changedBy}
+            width={filesWidth}
+            onWidthChange={(next) => {
+              void settings
+                .getState()
+                .change({ filesWidth: next })
+                .catch(() => undefined)
+            }}
             onOpenFile={(path) => {
               openProjectFile(active.id, path)
             }}
@@ -581,8 +583,6 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
         )}
       </div>
       <StatusBar
-        name={active?.name ?? t.homeFolder}
-        path={active ? displayPath(active.path, homeDir) : '~'}
         files={activeFiles}
         editor={activeCode}
         update={

@@ -1,5 +1,8 @@
 .panel {
+  position: relative;
   width: 320px;
+  /* A narrow window keeps room for the code. */
+  max-width: max(220px, calc(100vw - 360px));
   flex: none;
   display: flex;
   flex-direction: column;
@@ -14,69 +17,6 @@
   gap: 10px;
   padding: 14px 12px 10px;
   font-size: var(--font-size-sm);
-}
-
-.titleRow {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.heading {
-  flex: 1;
-  margin: 0;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.iconButton {
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--color-text-muted);
-}
-
-.iconButton:hover:not(:disabled) {
-  background: var(--color-control-hover);
-  color: var(--color-text);
-}
-
-.modes {
-  display: flex;
-  padding: 2px;
-  gap: 2px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-control-border);
-  background: var(--color-control);
-}
-
-.mode {
-  flex: 1;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-}
-
-.mode:hover {
-  color: var(--color-text);
-}
-
-/* The chosen mode is filled with the project color, as in the prototype. */
-.mode[aria-pressed='true'] {
-  background: var(--project-color, var(--color-accent));
-  color: var(--color-window);
 }
 
 .search input {

@@ -20,19 +20,15 @@ describe('files store', () => {
     s.toggleFolder('p-aurora', 'src')
     s.setFolderOpen('p-aurora', 'docs', true)
     s.setFolderOpen('p-aurora', 'docs', true)
-    s.toggleChangedOnly('p-aurora')
     s.setQuery('p-aurora', 'app')
     s.select('p-aurora', 'src/app.ts')
     expect(viewOfFiles(store.getState(), 'p-aurora')).toEqual({
-      mode: 'changed',
       query: 'app',
       expanded: ['src/lib', 'docs'],
       selected: 'src/app.ts'
     })
     expect(viewOfFiles(store.getState(), 'p-nebula')).toEqual(DEFAULT_FILES_VIEW)
     expect(viewOfFiles(store.getState(), null)).toEqual(DEFAULT_FILES_VIEW)
-    store.getState().toggleChangedOnly('p-aurora')
-    expect(viewOfFiles(store.getState(), 'p-aurora').mode).toBe('all')
   })
 
   it('stores snapshots, failures, and forgets a removed project', () => {

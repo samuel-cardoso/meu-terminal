@@ -71,23 +71,14 @@ export function runAppCommand(command: AppCommand, context: CommandContext): voi
     case 'files.toggle':
       void prefs.toggleFiles().catch(ignore)
       break
-    case 'files.toggleChanged': {
-      // Opens the panel on the changed files, or flips the filter if it's open.
-      const projectId = context.projects.getState().activeId
-      if (projectId === null) break
-      if (prefs.settings.filesOpen) {
-        context.files.getState().toggleChangedOnly(projectId)
-      } else {
-        context.files.getState().setMode(projectId, 'changed')
-        void prefs.toggleFiles().catch(ignore)
-      }
-      break
-    }
-    case 'code.toggleChanges': {
-      // Code tabs only; the header hides the switch when there's nothing to compare.
+    case 'code.toggleSideBySide': {
+      // Code tabs only: one column or two for the changes, for every file.
       const key = activeKeyOf(tabs)
       const tab = tabs.tabs.find((candidate) => candidate.key === key)
-      if (tab?.kind === 'file') context.code.getState().toggleMode(tab.key)
+      if (tab?.kind === 'file') {
+        const next = prefs.settings.diffLayout === 'split' ? 'unified' : 'split'
+        void prefs.setDiffLayout(next).catch(ignore)
+      }
       break
     }
     case 'projects.add':

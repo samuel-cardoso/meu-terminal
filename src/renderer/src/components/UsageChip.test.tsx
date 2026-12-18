@@ -55,12 +55,17 @@ describe('UsageChip', () => {
     )
     expect(within(chip).getByText('5h 23%')).toHaveAttribute('data-level', 'ok')
     expect(within(chip).getByText('7d 92%')).toHaveAttribute('data-level', 'high')
+    // The tool's own logo, hidden from screen readers since the name says it.
+    const logo = chip.querySelector('svg[data-tool]')
+    expect(logo).toHaveAttribute('data-tool', 'claude')
+    expect(logo).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('counts a window that already reset as unused', () => {
     setup(linked, 'codex')
     const chip = screen.getByRole('button', { name: /^Codex/ })
     expect(within(chip).getByText('5h 0%')).toHaveAttribute('data-level', 'ok')
+    expect(chip.querySelector('svg[data-tool]')).toHaveAttribute('data-tool', 'codex')
   })
 
   it('opens a panel with when each limit starts over, and closes with Escape', async () => {

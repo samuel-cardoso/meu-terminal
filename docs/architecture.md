@@ -264,6 +264,15 @@ path.
   (no TypeScript worker), so the app stays light. The editor's theme is built
   from the same tokens as the rest of the app, and its contrast, including on
   diff backgrounds, is checked in the tests.
+- The editor is always Monaco's diff editor, inline by default, so what
+  differs from `files:original` is marked as you type. A new file compares
+  with an empty text; a file git doesn't track compares with the text it had
+  when the tab opened. ⌘⇧D shows both sides next to each other
+  (`settings.diffLayout`).
+- Markdown files open in `MarkdownPreview` (react-markdown with GitHub's
+  extensions). Raw HTML is dropped, links open in the browser through the
+  bridge, and pictures show their alt text, since the page's content policy
+  blocks remote images.
 
 ## Agents
 

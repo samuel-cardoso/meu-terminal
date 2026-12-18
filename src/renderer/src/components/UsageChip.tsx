@@ -14,6 +14,7 @@ import {
   type UsageTool,
   type UsageWindow
 } from '@shared/usage'
+import { ToolLogo } from './ToolLogo'
 import styles from './UsageChip.module.css'
 
 interface UsageChipProps {
@@ -220,7 +221,11 @@ export function UsageChip({ snapshot, prefer, onLinkClaude, onUnlinkClaude }: Us
           setOpen((value) => !value)
         }}
       >
-        <span aria-hidden="true" className={styles.dot} data-level={level ?? 'none'} />
+        {shown ? (
+          <ToolLogo tool={shown.tool} className={styles.logo} />
+        ) : (
+          <span aria-hidden="true" className={styles.dot} data-level={level ?? 'none'} />
+        )}
         <span aria-hidden="true" className={styles.name}>
           {name}
         </span>

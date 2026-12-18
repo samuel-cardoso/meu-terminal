@@ -19,8 +19,6 @@ export interface TreeFile {
 
 export type TreeNode = TreeFolder | TreeFile
 
-export type FilesMode = 'all' | 'changed'
-
 /** One line of the tree as it shows on screen. */
 export interface TreeRow {
   kind: 'folder' | 'file'
@@ -88,37 +86,19 @@ export function buildTree(files: readonly string[], changes: readonly FileChange
   return root
 }
 
-/** Every folder path in the tree, for "open all folders". */
-export function folderPaths(root: TreeFolder): string[] {
-  const paths: string[] = []
-  const walk = (folder: TreeFolder): void => {
-    for (const child of folder.children) {
-      if (child.kind === 'folder') {
-        paths.push(child.path)
-        walk(child)
-      }
-    }
-  }
-  walk(root)
-  return paths
-}
-
 export interface RowOptions {
   expanded: ReadonlySet<string>
-  mode: FilesMode
   query: string
 }
 
 /**
- * The rows to show, in order. With a search or the changed-only filter,
- * only matching files and the folders around them show, all open, so
+ * The rows to show, in order. With a search, only matching files and the folders around them show, all open, so
  * nothing that matches hides behind a closed folder.
  */
-export function visibleRows(root: TreeFolder, { expanded, mode, query }: RowOptions): TreeRow[] {
+export function visibleRows(root: TreeFolder, { expanded, query }: RowOptions): TreeRow[] {
   const needle = query.trim().toLowerCase()
-  const filtering = mode === 'changed' || needle !== ''
+  const filtering = needle !== ''
   const matches = (file: TreeFile): boolean => {
-    if (mode === 'changed' && !file.change) return false
     if (needle === '') return true
     // "src/app" searches the path; a plain word searches the file name.
     const haystack = needle.includes('/') ? file.path : file.name

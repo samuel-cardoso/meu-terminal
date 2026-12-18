@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FileChange } from '@shared/files'
-import { buildTree, folderPaths, visibleRows } from './tree'
+import { buildTree, visibleRows } from './tree'
 
 const files = [
   'README.md',
@@ -38,7 +38,6 @@ describe('buildTree', () => {
       'file10.ts'
     ])
     expect(root.changes).toBe(2)
-    expect(folderPaths(root)).toEqual(['docs', 'src', 'src/components'])
   })
 })
 
@@ -46,7 +45,7 @@ describe('visibleRows', () => {
   const root = buildTree(files, changes)
 
   it('shows only open folders', () => {
-    const rows = visibleRows(root, { expanded: new Set(['src']), mode: 'all', query: '' })
+    const rows = visibleRows(root, { expanded: new Set(['src']), query: '' })
     expect(names(rows)).toEqual([
       'docs',
       'src',
@@ -61,22 +60,16 @@ describe('visibleRows', () => {
     expect(rows[3]).toMatchObject({ level: 2, parent: 'src', change: changes[0] })
   })
 
-  it('shows changed files inside open folders when filtering', () => {
-    const rows = visibleRows(root, { expanded: new Set(), mode: 'changed', query: '' })
-    expect(names(rows)).toEqual(['src', '  components', '    Card.tsx', '  app.tsx'])
-    expect(rows.every((row) => row.kind === 'file' || row.open)).toBe(true)
-  })
-
   it('searches file names, or paths when the search has a slash', () => {
-    expect(names(visibleRows(root, { expanded: new Set(), mode: 'all', query: 'CARD' }))).toEqual([
+    expect(names(visibleRows(root, { expanded: new Set(), query: 'CARD' }))).toEqual([
       'src',
       '  components',
       '    Card.tsx'
     ])
-    expect(names(visibleRows(root, { expanded: new Set(), mode: 'all', query: 'docs/' }))).toEqual([
+    expect(names(visibleRows(root, { expanded: new Set(), query: 'docs/' }))).toEqual([
       'docs',
       '  guide.md'
     ])
-    expect(visibleRows(root, { expanded: new Set(), mode: 'changed', query: 'readme' })).toEqual([])
+    expect(visibleRows(root, { expanded: new Set(), query: 'nothing-like-this' })).toEqual([])
   })
 })

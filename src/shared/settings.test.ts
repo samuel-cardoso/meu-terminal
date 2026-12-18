@@ -44,6 +44,16 @@ describe('parseSettings', () => {
     expect(parseSettingsPatch({ diffLayout: 1 })).toBeNull()
   })
 
+  it('remembers how wide the file panel is, within its limits', () => {
+    expect(parseSettings({}).filesWidth).toBe(320)
+    expect(parseSettings({ filesWidth: 480 }).filesWidth).toBe(480)
+    expect(parseSettings({ filesWidth: 100 }).filesWidth).toBe(320)
+    expect(parseSettings({ filesWidth: 2000 }).filesWidth).toBe(320)
+    expect(parseSettings({ filesWidth: 300.5 }).filesWidth).toBe(320)
+    expect(parseSettingsPatch({ filesWidth: 600 })).toEqual({ filesWidth: 600 })
+    expect(parseSettingsPatch({ filesWidth: '600' })).toBeNull()
+  })
+
   it('starts with a thin bar cursor and JetBrains Mono', () => {
     const settings = parseSettings({})
     expect(settings.cursorStyle).toBe('bar')

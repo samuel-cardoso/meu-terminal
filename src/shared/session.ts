@@ -26,7 +26,6 @@ export type SessionTab =
       kind: 'file'
       /** Relative to the project folder. */
       path: string
-      mode: 'code' | 'changes'
     }
 
 export interface SessionProject {
@@ -37,7 +36,6 @@ export interface SessionProject {
   active: number
   view: SessionView
   files: {
-    mode: 'all' | 'changed'
     /** Open folders in the file tree. */
     expanded: string[]
     selected: string | null
@@ -78,7 +76,7 @@ function parseTab(input: unknown): SessionTab | null {
     return { kind: 'terminal', cwd }
   }
   if (input.kind === 'file' && isProjectFilePath(input.path)) {
-    return { kind: 'file', path: input.path, mode: input.mode === 'changes' ? 'changes' : 'code' }
+    return { kind: 'file', path: input.path }
   }
   return null
 }
@@ -115,7 +113,6 @@ function parseProject(input: unknown): SessionProject | null {
     active,
     view,
     files: {
-      mode: files.mode === 'changed' ? 'changed' : 'all',
       expanded,
       selected: isProjectFilePath(files.selected) ? files.selected : null
     }

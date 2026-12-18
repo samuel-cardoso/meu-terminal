@@ -51,10 +51,8 @@ describe('FilesPanel', () => {
     ])
     expect(items[0]).toHaveAttribute('aria-expanded', 'false')
     expect(items[0]).toHaveAccessibleName(/2 changed files/)
-    expect(screen.getByRole('button', { name: 'Changed · 2' })).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    )
+    // The panel keeps only the search above the tree.
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('opens folders by click and marks changed files with letters and lines', async () => {
@@ -76,15 +74,8 @@ describe('FilesPanel', () => {
     expect(app).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('filters to changed files and searches', async () => {
+  it('searches files', async () => {
     const { user } = setup()
-    await user.click(screen.getByRole('button', { name: 'Changed · 2' }))
-    expect(itemNames().map((name) => name.split(' · ')[0])).toEqual([
-      'src',
-      'src/app.tsx',
-      'src/old.ts'
-    ])
-    await user.click(screen.getByRole('button', { name: 'All' }))
     await user.type(screen.getByRole('searchbox', { name: 'Search files' }), 'util')
     expect(itemNames()).toEqual(['src', 'src/lib', 'src/lib/util.ts'])
     await user.clear(screen.getByRole('searchbox'))
@@ -92,16 +83,12 @@ describe('FilesPanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent('No file with that name.')
   })
 
-  it('names the agent that changed a file, beside it only in the changed list', async () => {
+  it('names the agent that changed a file beside it', async () => {
     const { user } = setup(snapshot, new Map([['src/app.tsx', 'Claude Code']]))
     await user.click(screen.getByRole('treeitem', { name: /^src/ }))
     const app = screen.getByRole('treeitem', { name: /app\.tsx/ })
     expect(app).toHaveAccessibleName(/by Claude Code/)
-    expect(within(app).queryByText('by Claude Code')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Changed · 2' }))
-    expect(
-      within(screen.getByRole('treeitem', { name: /app\.tsx/ })).getByText('by Claude Code')
-    ).toBeInTheDocument()
+    expect(within(app).getByText('by Claude Code')).toBeInTheDocument()
   })
 
   it('moves through the tree with the keyboard', async () => {
@@ -123,12 +110,27 @@ describe('FilesPanel', () => {
     expect(document.activeElement).toHaveAttribute('title', 'README.md')
   })
 
-  it('opens and closes every folder at once', async () => {
-    const { user } = setup()
-    await user.click(screen.getByRole('button', { name: 'Open all folders' }))
-    expect(itemNames()).toContain('src/lib/util.ts')
-    await user.click(screen.getByRole('button', { name: 'Close all folders' }))
-    expect(itemNames()).toHaveLength(3)
+  it('can be made wider to read long file names', async () => {
+    const store = createFilesStore()
+    store.getState().received(snapshot)
+    const onWidthChange = vi.fn()
+    render(
+      <FilesPanel
+        projectId="p-aurora"
+        store={store}
+        fontSize={16}
+        onOpenFile={vi.fn()}
+        width={300}
+        onWidthChange={onWidthChange}
+      />
+    )
+    const handle = screen.getByRole('separator', { name: 'File panel width' })
+    const panel = screen.getByRole('complementary', { name: 'Project files' })
+    expect(panel.style.width).toBe('300px')
+    handle.focus()
+    await userEvent.setup().keyboard('{ArrowLeft}')
+    expect(onWidthChange).toHaveBeenCalledWith(324)
+    expect(panel.style.width).toBe('324px')
   })
 
   it('says when it is still reading', () => {
@@ -136,9 +138,8 @@ describe('FilesPanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Reading files…')
   })
 
-  it('explains an empty changed list', async () => {
-    const { user } = setup({ ...snapshot, changes: [], git: false, branch: null })
-    await user.click(screen.getByRole('button', { name: 'Changed · 0' }))
-    expect(screen.getByRole('status')).toHaveTextContent('not a git repository')
+  it('says when a project has no files', () => {
+    setup({ ...snapshot, files: [], changes: [] })
+    expect(screen.getByRole('status')).toHaveTextContent('This folder has no files yet.')
   })
 })

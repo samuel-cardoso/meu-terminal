@@ -8,15 +8,6 @@ describe('code store', () => {
     expect(viewOfCode(store.getState(), null)).toEqual(DEFAULT_CODE_VIEW)
   })
 
-  it('switches between code and changes per tab', () => {
-    const store = createCodeStore()
-    store.getState().toggleMode('tab-1')
-    expect(viewOfCode(store.getState(), 'tab-1').mode).toBe('changes')
-    expect(viewOfCode(store.getState(), 'tab-2').mode).toBe('code')
-    store.getState().setMode('tab-1', 'code')
-    expect(viewOfCode(store.getState(), 'tab-1').mode).toBe('code')
-  })
-
   it('keeps the cursor and save state, and forgets closed tabs', () => {
     const store = createCodeStore()
     store.getState().setCursor('tab-1', 12, 4)

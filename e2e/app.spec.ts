@@ -42,7 +42,10 @@ test('opens the window and keeps the chosen theme after a restart', async () => 
   await expect(page.getByRole('tab', { name: /sh/ })).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
-  await page.getByRole('button', { name: /light theme/i }).click()
+  // Theme lives in Settings and the menu now.
+  await app.evaluate(({ Menu }) => {
+    Menu.getApplicationMenu()?.getMenuItemById('theme.toggle')?.click()
+  })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await app.close()
 
@@ -296,28 +299,33 @@ test('shows the files and keeps git changes current as files change', async () =
   await writeFile(join(folder, 'src', 'index.ts'), 'export const run = () => 2\nexport {}\n')
   await writeFile(join(folder, 'src', 'commands', 'dock.ts'), 'a\nb\nc\n')
   await unlink(join(folder, 'README.md'))
-  await expect(panel.getByRole('button', { name: 'Changed · 3' })).toBeVisible({ timeout: 10_000 })
-  await panel.getByRole('button', { name: 'Changed · 3' }).click()
+  const src = tree.getByRole('treeitem', { name: /^src/ })
+  await expect(src).toHaveAccessibleName(/2 changed files/, { timeout: 10_000 })
+  await src.click()
+  await tree.getByRole('treeitem', { name: /^commands/ }).click()
   const expected = [
     /^src/,
     /^commands/,
     // The name is the visible file name, then the details kept for screen readers.
     /^dock\.ts ?, new, 3 lines added, 0 removed$/,
+    /^launch\.ts/,
     /^index\.ts ?, modified, 2 lines added, 1 removed$/,
+    /^\.gitignore/,
     /^README\.md ?, deleted, 0 lines added, 1 removed$/
   ]
   await expect(tree.getByRole('treeitem')).toHaveCount(expected.length)
   for (const [index, name] of expected.entries()) {
     await expect(tree.getByRole('treeitem').nth(index)).toHaveAccessibleName(name)
   }
-  await expect(page.getByRole('contentinfo', { name: 'Status' })).toContainText('3 changed files')
 
-  // Committing clears the list.
+  // Committing clears the marks, and the deleted file leaves the tree.
   git('add', '-A')
   git('commit', '-q', '-m', 'update')
-  await expect(panel.getByRole('status')).toHaveText(
-    'Nothing changed in this project. All in step with git.',
-    { timeout: 10_000 }
+  await expect(tree.getByRole('treeitem', { name: /^README\.md/ })).toHaveCount(0, {
+    timeout: 10_000
+  })
+  await expect(tree.getByRole('treeitem', { name: /^index\.ts/ })).toHaveAccessibleName(
+    /^index\.ts ?$/
   )
 
   // ⌘E hides and shows the panel.
@@ -372,7 +380,8 @@ test('opens a file in a code tab, saves edits on its own and follows the disk', 
     'aria-selected',
     'true'
   )
-  const lines = page.locator('.monaco-editor .view-lines').first()
+  // The code is always shown against the last commit; this is the side you type in.
+  const lines = page.locator('.modified-in-monaco-diff-editor .view-lines:not(.line-delete)')
   await expect(lines).toContainText('export const answer = 41', { timeout: 15_000 })
 
   // Typing saves on its own, a moment after the last key.
@@ -386,15 +395,13 @@ test('opens a file in a code tab, saves edits on its own and follows the disk', 
   await expect(status).toContainText('Saved automatically')
   await expect(status).toContainText('Ln 2, Col 23')
 
-  // The file now differs from the last commit, so its changes can be shown.
-  await expect(page.getByRole('group', { name: 'Code or changes' })).toBeVisible({
-    timeout: 10_000
-  })
-  await menu('code.toggleChanges')
-  await expect(page.locator('.monaco-diff-editor')).toBeVisible()
-  await page.getByRole('button', { name: 'Side by side' }).click()
-  await page.getByRole('button', { name: 'Code', exact: true }).click()
-  await expect(page.locator('.monaco-diff-editor')).toBeHidden()
+  // The file now differs from the last commit, so it can be shown side by side.
+  const sideBySide = page.getByRole('button', { name: 'Side by side' })
+  await expect(sideBySide).toHaveAttribute('aria-pressed', 'false', { timeout: 10_000 })
+  await sideBySide.click()
+  await expect(sideBySide).toHaveAttribute('aria-pressed', 'true')
+  await menu('code.toggleSideBySide')
+  await expect(sideBySide).toHaveAttribute('aria-pressed', 'false')
 
   // Another program changes the file: once typing has stopped, the tab follows.
   await page.waitForTimeout(2_500)

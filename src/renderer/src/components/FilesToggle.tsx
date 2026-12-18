@@ -2,7 +2,7 @@ import { useStore } from 'zustand'
 import { useMessages } from '@renderer/i18n/use-messages'
 import { useSettingsStore } from '@renderer/state/settings-context'
 import { FILES_PANEL_ID } from './files-panel-id'
-import styles from './ThemeToggle.module.css'
+import styles from './IconButton.module.css'
 
 const PanelIcon = () => (
   <svg
@@ -32,9 +32,10 @@ export function FilesToggle() {
   return (
     <button
       type="button"
-      className={styles.toggle}
+      className={`${styles.toggle} ${styles.tip}`}
       aria-label={label}
-      title={`${label} (⌘E)`}
+      data-tip={`${label} (⌘E)`}
+      data-tip-side="end"
       aria-expanded={open}
       aria-controls={open ? FILES_PANEL_ID : undefined}
       onClick={() => {

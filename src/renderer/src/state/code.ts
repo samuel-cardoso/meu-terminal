@@ -1,9 +1,6 @@
 import { create } from 'zustand'
 import type { SaveState } from '@renderer/code/file-session'
 
-/** A code tab shows the file to edit, or how it differs from the last commit. */
-export type CodeMode = 'code' | 'changes'
-
 /** Where a file was opened from, when an agent changed it. */
 export interface CodeOrigin {
   /** The agent's name, as in "by Claude Code". */
@@ -13,7 +10,6 @@ export interface CodeOrigin {
 }
 
 export interface CodeTabView {
-  mode: CodeMode
   /** Cursor position, from 1, for the status bar. */
   line: number
   column: number
@@ -21,24 +17,25 @@ export interface CodeTabView {
   save: SaveState | null
   /** Set when the file was opened from the Agents view. */
   origin: CodeOrigin | null
+  /** Markdown files: the formatted preview (true) or the text (false); null until chosen. */
+  preview: boolean | null
 }
 
 export const DEFAULT_CODE_VIEW: Readonly<CodeTabView> = Object.freeze({
-  mode: 'code',
   line: 1,
   column: 1,
   save: null,
-  origin: null
+  origin: null,
+  preview: null
 })
 
 export interface CodeState {
   /** By tab key. */
   views: Record<string, CodeTabView>
-  setMode: (key: string, mode: CodeMode) => void
-  toggleMode: (key: string) => void
   setCursor: (key: string, line: number, column: number) => void
   setSave: (key: string, save: SaveState) => void
   setOrigin: (key: string, origin: CodeOrigin | null) => void
+  setPreview: (key: string, preview: boolean) => void
   /** Drops what was kept about a closed tab. */
   forget: (key: string) => void
 }
@@ -53,12 +50,6 @@ export const createCodeStore = () =>
     }
     return {
       views: {},
-      setMode(key, mode) {
-        patch(key, { mode })
-      },
-      toggleMode(key) {
-        patch(key, { mode: viewOfCode(get(), key).mode === 'code' ? 'changes' : 'code' })
-      },
       setCursor(key, line, column) {
         const view = viewOfCode(get(), key)
         if (view.line !== line || view.column !== column) patch(key, { line, column })
@@ -68,6 +59,9 @@ export const createCodeStore = () =>
       },
       setOrigin(key, origin) {
         patch(key, { origin })
+      },
+      setPreview(key, preview) {
+        patch(key, { preview })
       },
       forget(key) {
         set(({ views }) => ({

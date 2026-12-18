@@ -159,6 +159,7 @@ async function shoot(theme) {
   copyFileSync(join(root, 'scripts/demo-session.sh'), join(home, 'demo.sh'))
   copyFileSync(join(root, 'scripts/demo-server.sh'), join(home, 'demo-server.sh'))
   writeFileSync(join(userData, 'projects.json'), JSON.stringify(demoProjects(home)))
+  writeFileSync(join(userData, 'settings.json'), JSON.stringify({ version: 1, theme }))
   // Stand-ins for Claude Code and Codex, for the Agents view.
   mkdirSync(join(home, 'bin'))
   for (const name of ['claude', 'codex']) {
@@ -178,7 +179,6 @@ async function shoot(theme) {
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 820)
     })
-    if (theme === 'light') await page.getByRole('button', { name: /light theme/i }).click()
     await page.waitForTimeout(800)
 
     const run = async (command) => {
@@ -193,9 +193,9 @@ async function shoot(theme) {
     }
     // Open the changed folders in the file panel.
     const tree = page.getByRole('tree', { name: 'File tree' })
-    await tree.getByRole('treeitem', { name: /^src,/ }).click()
-    await tree.getByRole('treeitem', { name: /^routes,/ }).click()
-    await tree.getByRole('treeitem', { name: /^orbits\.ts,/ }).click()
+    await tree.getByRole('treeitem', { name: /^src ?,/ }).click()
+    await tree.getByRole('treeitem', { name: /^routes ?,/ }).click()
+    await tree.getByRole('treeitem', { name: /^orbits\.ts ?,/ }).click()
     await page.getByRole('tab').first().click()
     await page.waitForTimeout(300)
     await page.locator('.xterm-helper-textarea').first().focus()
@@ -230,9 +230,10 @@ async function shoot(theme) {
       // The changed file, side by side with the last commit.
       await page.getByRole('button', { name: 'Terminal', exact: true }).click()
       await page.getByRole('tab', { name: 'orbits.ts' }).click()
-      await page.getByRole('button', { name: 'Changes', exact: true }).click()
       await page.getByRole('button', { name: 'Side by side' }).click()
       await page.locator('.monaco-diff-editor').waitFor()
+      // Move off the button so its tooltip stays out of the picture.
+      await page.mouse.move(700, 600)
       await page.waitForTimeout(1200)
       await page.screenshot({ path: join(root, 'docs/assets/screenshot-code.png') })
 
@@ -249,6 +250,7 @@ async function shoot(theme) {
       }
       await page.getByRole('button', { name: /^Agents ?, 1 agent waiting/ }).waitFor()
       await page.getByRole('button', { name: /^Agents/ }).click()
+      await page.mouse.move(700, 600)
       await page
         .getByRole('button', { name: /^Codex/ })
         .first()

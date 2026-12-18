@@ -27,6 +27,15 @@
   color: var(--color-text);
 }
 
+.logo {
+  flex: none;
+}
+
+/* Claude's own orange; Codex keeps the text color, like its plain mark. */
+.logo[data-tool='claude'] {
+  color: var(--project-orange);
+}
+
 .dot {
   width: 8px;
   height: 8px;

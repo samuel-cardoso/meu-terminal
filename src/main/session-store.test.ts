@@ -15,7 +15,7 @@ const session: Session = {
       tabs: [{ kind: 'terminal', cwd: null }],
       active: 0,
       view: 'terminal',
-      files: { mode: 'all', expanded: [], selected: null }
+      files: { expanded: [], selected: null }
     }
   ]
 }
