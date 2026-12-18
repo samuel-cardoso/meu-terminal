@@ -2,7 +2,8 @@ import type { Theme } from '../settings'
 import { fontStack } from './fonts'
 
 /**
- * Design tokens for both themes, taken from the visual prototype.
+ * Design tokens for both themes. The window and the terminal use Claude's
+ * own dark (#141413) and light (#FAF9F5).
  *
  * Accessibility rules (checked by tokens.test.ts):
  * - no pure black (#000000) or pure white (#FFFFFF);
@@ -46,51 +47,52 @@ export interface ColorTokens {
 
 export const colors: Record<Theme, ColorTokens> = {
   dark: {
-    window: '#161A21',
-    titleBar: '#1B2028',
-    sidebar: '#191E26',
-    surface: '#1E232C',
-    control: '#202631',
-    controlHover: '#29303D',
-    selected: '#262D39',
-    controlBorder: '#323B4B',
-    divider: '#272E3A',
-    windowBorder: '#2C3442',
-    text: '#ECEFF4',
-    textSecondary: '#D3D9E3',
-    textMuted: '#A3ABBB',
+    // Claude's own dark (#141413) and light (#FAF9F5), with warm grays between.
+    window: '#141413',
+    titleBar: '#1A1A18',
+    sidebar: '#171715',
+    surface: '#1E1D1B',
+    control: '#21201E',
+    controlHover: '#2B2A27',
+    selected: '#2A2926',
+    controlBorder: '#3A3935',
+    divider: '#292825',
+    windowBorder: '#34332F',
+    text: '#FAF9F5',
+    textSecondary: '#E8E6DC',
+    textMuted: '#B0AEA5',
     accent: '#8FB8FF',
-    onAccent: '#0B0E14',
+    onAccent: '#141413',
     success: '#7BD88F',
     warning: '#FF9B5E',
     danger: '#FF7A90',
     focusRing: '#8FB8FF',
-    logoTile: '#0B0F16',
-    logoMark: '#ECEFF4',
+    logoTile: '#0E0E0D',
+    logoMark: '#FAF9F5',
     logoCursor: '#FFB15C'
   },
   light: {
-    window: '#F7F3EA',
-    titleBar: '#EEE8DC',
-    sidebar: '#F1ECE2',
-    surface: '#FBF8F2',
-    control: '#FBF8F2',
-    controlHover: '#E9E2D5',
-    selected: '#E8E0D1',
-    controlBorder: '#CFC5B3',
-    divider: '#E0D8C8',
-    windowBorder: '#CFC5B3',
-    text: '#1A1A1F',
-    textSecondary: '#2C2C34',
-    textMuted: '#52525C',
+    window: '#FAF9F5',
+    titleBar: '#F0EEE6',
+    sidebar: '#F4F3EE',
+    surface: '#FDFCFA',
+    control: '#FDFCFA',
+    controlHover: '#E8E6DC',
+    selected: '#E3E1D7',
+    controlBorder: '#CCC9BE',
+    divider: '#E3E1D7',
+    windowBorder: '#CCC9BE',
+    text: '#141413',
+    textSecondary: '#2D2C29',
+    textMuted: '#5C5B56',
     accent: '#1F5FCC',
-    onAccent: '#FBF8F2',
+    onAccent: '#FAF9F5',
     success: '#1B7A3F',
     warning: '#A4470B',
     danger: '#C2264A',
     focusRing: '#1F5FCC',
-    logoTile: '#1B2028',
-    logoMark: '#F7F3EA',
+    logoTile: '#1A1A18',
+    logoMark: '#FAF9F5',
     logoCursor: '#FFB15C'
   }
 }
@@ -131,22 +133,22 @@ export const terminalColors: Record<Theme, TerminalColorTokens> = {
     cursorAccent: colors.dark.window,
     selectionBackground: colors.dark.accent,
     selectionForeground: colors.dark.onAccent,
-    black: '#2C3442',
+    black: '#3A3935',
     red: '#FF7A90',
     green: '#7BD88F',
     yellow: '#F2C66D',
     blue: '#8FB8FF',
     magenta: '#D7A6FF',
     cyan: '#7ED6E6',
-    white: '#D3D9E3',
-    brightBlack: '#8C95A8',
+    white: '#E8E6DC',
+    brightBlack: '#918F87',
     brightRed: '#FF9AAB',
     brightGreen: '#9BE6AB',
     brightYellow: '#FFD98A',
     brightBlue: '#B0CCFF',
     brightMagenta: '#E4C2FF',
     brightCyan: '#A3E6F0',
-    brightWhite: '#ECEFF4'
+    brightWhite: '#FAF9F5'
   },
   light: {
     background: colors.light.window,
@@ -155,22 +157,22 @@ export const terminalColors: Record<Theme, TerminalColorTokens> = {
     cursorAccent: colors.light.window,
     selectionBackground: colors.light.accent,
     selectionForeground: colors.light.onAccent,
-    black: '#1A1A1F',
+    black: '#141413',
     red: '#B3203F',
     green: '#1B7A3F',
     yellow: '#865700',
     blue: '#1F5FCC',
     magenta: '#8A3DAE',
     cyan: '#0E6B7A',
-    white: '#5C5C66',
-    brightBlack: '#62626C',
+    white: '#5C5B56',
+    brightBlack: '#64625D',
     brightRed: '#A51D3A',
     brightGreen: '#1A713A',
     brightYellow: '#7A5000',
     brightBlue: '#1C56B8',
     brightMagenta: '#7D379E',
     brightCyan: '#0C6170',
-    brightWhite: '#2C2C34'
+    brightWhite: '#2D2C29'
   }
 }
 
@@ -197,22 +199,22 @@ export const syntaxColors: Record<Theme, SyntaxColorTokens> = {
     keyword: '#C9A0FF',
     string: '#9FE0A8',
     number: '#FFB27A',
-    comment: '#8A93A6',
+    comment: '#918F87',
     function: '#8FB8FF',
     type: '#F2D27B',
-    punctuation: '#B2B9C7',
-    text: '#E3E8F0',
+    punctuation: '#BAB8AF',
+    text: '#E8E6DC',
     tag: '#FF8FA3'
   },
   light: {
     keyword: '#7A3FC8',
     string: '#166A36',
     number: '#9C4608',
-    comment: '#5E5E68',
+    comment: '#5E5D58',
     function: '#1C55B8',
     type: '#785400',
-    punctuation: '#46464F',
-    text: '#1A1A1F',
+    punctuation: '#46453F',
+    text: '#141413',
     tag: '#AE1F41'
   }
 }
