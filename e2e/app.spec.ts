@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { connect } from 'node:net'
-import { mkdir, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test'
@@ -413,4 +413,109 @@ test('opens a file in a code tab, saves edits on its own and follows the disk', 
   await page.keyboard.type('// last words')
   await app.close()
   expect(await readFile(file, 'utf8')).toBe('export const answer = 43\n// last words')
+})
+
+/**
+ * A stand-in for Claude Code: it logs a session where it edits a file, asks
+ * for approval like the real one, and writes down what it was answered.
+ */
+const FAKE_CLAUDE = String.raw`#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const cwd = fs.realpathSync(process.cwd())
+const home = process.env.HOME
+const dir = path.join(home, '.claude', 'projects', cwd.replace(/[^A-Za-z0-9]/g, '-'))
+fs.mkdirSync(dir, { recursive: true })
+const file = path.join(cwd, 'src', 'answer.ts')
+const at = new Date().toISOString()
+const lines = [
+  { type: 'user', timestamp: at, message: { role: 'user', content: 'Bump the answer to 42' } },
+  {
+    type: 'assistant',
+    timestamp: at,
+    message: {
+      role: 'assistant',
+      content: [{ type: 'tool_use', name: 'Edit', input: { file_path: file } }]
+    }
+  }
+]
+fs.writeFileSync(path.join(dir, 'session.jsonl'), lines.map((line) => JSON.stringify(line)).join('\n') + '\n')
+fs.writeFileSync(file, 'export const answer = 42\n')
+process.stdout.write('Edit src/answer.ts\r\nDo you want to make this edit to answer.ts?\r\n> 1. Yes\r\n')
+process.stdin.once('data', (data) => {
+  fs.writeFileSync(path.join(home, 'answer.txt'), JSON.stringify(data.toString()))
+  process.stdout.write('Done.\r\n')
+})
+setInterval(() => undefined, 1000)
+`
+
+test('shows an agent at work and answers its question without leaving the view', async () => {
+  test.skip(process.platform === 'win32', 'Uses a POSIX shell')
+  const folder = join(home, 'code', 'aurora-api')
+  await mkdir(join(folder, 'src'), { recursive: true })
+  const git = (...args: string[]): void => {
+    execFileSync('git', args, { cwd: folder, env: { ...process.env, LC_ALL: 'C' } })
+  }
+  git('init', '-q', '-b', 'main')
+  git('config', 'user.email', 'dev@example.com')
+  git('config', 'user.name', 'Example Dev')
+  git('config', 'commit.gpgsign', 'false')
+  await writeFile(join(folder, 'src', 'answer.ts'), 'export const answer = 41\n')
+  git('add', '.')
+  git('commit', '-q', '-m', 'init')
+  await mkdir(join(home, 'bin'))
+  await writeFile(join(home, 'bin', 'claude'), FAKE_CLAUDE)
+  await chmod(join(home, 'bin', 'claude'), 0o755)
+  await writeFile(
+    join(userData, 'projects.json'),
+    JSON.stringify({
+      version: 1,
+      projects: [
+        { id: 'p-aurora', name: 'aurora-api', path: folder, color: 'blue', groupId: null }
+      ],
+      groups: [],
+      activeProjectId: 'p-aurora'
+    })
+  )
+
+  const app = await launch()
+  const page = await app.firstWindow()
+  await page.locator('.xterm-helper-textarea:focus').waitFor()
+  // A login shell may set its own PATH, so call it by its full path.
+  await page.keyboard.type('"$HOME/bin/claude"')
+  await page.keyboard.press('Enter')
+
+  // The Agents button counts who waits for an answer.
+  const agentsButton = page.getByRole('button', { name: /^Agents ?, 1 agent waiting for you/ })
+  await expect(agentsButton).toBeVisible({ timeout: 15_000 })
+  await agentsButton.click()
+
+  const view = page.getByRole('region', { name: 'Agents of aurora-api' })
+  await expect(view.getByRole('button', { name: /Claude Code ?, waiting for you/ })).toBeVisible()
+  await expect(view).toContainText('Do you want to make this edit to answer.ts?')
+  await expect(view).toContainText('Bump the answer to 42')
+
+  // s says yes, right from the view: the agent gets Enter.
+  await page.keyboard.press('s')
+  await expect
+    .poll(() => readFile(join(home, 'answer.txt'), 'utf8').catch(() => ''), { timeout: 10_000 })
+    .toBe(JSON.stringify('\n'))
+  await expect(view.getByRole('button', { name: /Claude Code ?, (working|idle)/ })).toBeVisible({
+    timeout: 10_000
+  })
+
+  // The file it changed opens with its changes, and leads back to the view.
+  await view.getByRole('button', { name: 'src/answer.ts', exact: true }).click()
+  await expect(page.getByRole('tab', { name: 'answer.ts' })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  )
+  await expect(page.getByText('by Claude Code').first()).toBeVisible()
+  await expect(page.locator('.monaco-diff-editor')).toBeVisible({ timeout: 15_000 })
+  await expect(
+    page.getByRole('tree', { name: 'File tree' }).getByRole('treeitem', { name: /answer\.ts/ })
+  ).toHaveAccessibleName(/by Claude Code/)
+  await page.getByRole('button', { name: 'Back to the agents' }).click()
+  await expect(view).toBeVisible()
+  await app.close()
 })
