@@ -104,7 +104,8 @@ editor and a view of the AI coding agents working in it.
   5-hour session and the week Claude Code and Codex have used, green, orange
   or red as you get close. Click it to see when each limit resets. Codex works
   on its own; Claude Code needs a one-time setup in that panel, which you can
-  undo there.
+  undo there. The chip shows the logo of the agent in use (Claude and Codex
+  are trademarks of Anthropic and OpenAI).
 - 🍎 **At home on the Mac.** The **m\_** icon in the Dock, and File, Edit,
   View and Window menus in your system language.
 - 🗂️ **Tabs** that keep their output when hidden and close when you type

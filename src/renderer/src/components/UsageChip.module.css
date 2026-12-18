@@ -27,25 +27,13 @@
   color: var(--color-text);
 }
 
-.mark {
-  width: 15px;
-  height: 15px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  border: 1.5px solid currentColor;
-  font-size: 9px;
-  font-weight: var(--font-weight-bold);
-  line-height: 1;
+.logo {
+  flex: none;
 }
 
-.mark[data-tool='claude'] {
+/* Claude's own orange; Codex keeps the text color, like its plain mark. */
+.logo[data-tool='claude'] {
   color: var(--project-orange);
-}
-
-.mark[data-tool='codex'] {
-  color: var(--project-blue);
 }
 
 .dot {

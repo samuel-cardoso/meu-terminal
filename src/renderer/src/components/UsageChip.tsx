@@ -14,6 +14,7 @@ import {
   type UsageTool,
   type UsageWindow
 } from '@shared/usage'
+import { ToolLogo } from './ToolLogo'
 import styles from './UsageChip.module.css'
 
 interface UsageChipProps {
@@ -25,9 +26,6 @@ interface UsageChipProps {
 }
 
 const LEVELS: readonly UsageLevel[] = ['ok', 'warn', 'high']
-
-/** A small mark of the agent's own, in its color, before its model's name. */
-const TOOL_MARK: Record<UsageTool, string> = { claude: 'C', codex: 'X' }
 
 /** The worse of a tool's windows, which colors the dot. */
 function worstLevel(windows: readonly (UsageWindow | null)[]): UsageLevel | null {
@@ -224,9 +222,7 @@ export function UsageChip({ snapshot, prefer, onLinkClaude, onUnlinkClaude }: Us
         }}
       >
         {shown ? (
-          <span aria-hidden="true" className={styles.mark} data-tool={shown.tool}>
-            {TOOL_MARK[shown.tool]}
-          </span>
+          <ToolLogo tool={shown.tool} className={styles.logo} />
         ) : (
           <span aria-hidden="true" className={styles.dot} data-level={level ?? 'none'} />
         )}
