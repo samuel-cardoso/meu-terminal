@@ -870,10 +870,13 @@ test('shows a pasted picture while the pointer rests on its [Image #N] tag', asy
   const preview = page.locator('img[alt="Pasted image 1"]')
   const screen = await page.locator('.xterm-screen').first().boundingBox()
   if (!screen) throw new Error('no terminal on screen')
-  // The tag is on the second row; rest the pointer along it until the picture shows.
+  // The tag is near the top: on the second row, or lower when a narrow
+  // terminal wraps the command. Rest the pointer along the top rows until the picture shows.
+  const right = Math.min(screen.width, 600)
+  const bottom = Math.min(screen.height, 200)
   await expect(async () => {
-    for (let y = 2; y < 80; y += 6) {
-      for (let x = 2; x < 200; x += 8) {
+    for (let y = 2; y < bottom; y += 6) {
+      for (let x = 2; x < right; x += 20) {
         await page.mouse.move(screen.x + x, screen.y + y)
         if (await preview.isVisible()) return
       }
