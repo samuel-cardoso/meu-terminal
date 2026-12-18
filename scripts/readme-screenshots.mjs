@@ -1,11 +1,11 @@
 /**
- * Takes the README screenshots (docs/assets/screenshot-{dark,light,server}.png)
+ * Takes the README screenshots (docs/assets/screenshot-{dark,light,server,code}.png)
  * from the built app. Run `npm run screenshots`; on Linux wrap it in
  * `xvfb-run -a`. The session and the projects shown are fictional
  * (scripts/demo-session.sh and the list below).
  */
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron } from '@playwright/test'
@@ -37,6 +37,8 @@ function demoProjects(home) {
   }
 }
 
+const demoFile = (name) => readFileSync(join(root, 'scripts/demo', name), 'utf8')
+
 /** A small made-up repository with a few uncommitted changes, for the file panel. */
 function demoRepo(folder) {
   const write = (path, text) => {
@@ -52,7 +54,7 @@ function demoRepo(folder) {
   write('.env.example', 'PORT=5173\n')
   write('docs/api.md', lines(30))
   write('src/index.ts', lines(12))
-  write('src/routes/orbits.ts', lines(40))
+  write('src/routes/orbits.ts', demoFile('orbits.before.ts.txt'))
   write('src/routes/health.ts', lines(8))
   write('src/lib/telemetry.ts', lines(20))
   write('src/lib/telemetry.test.ts', lines(14))
@@ -73,7 +75,7 @@ function demoRepo(folder) {
     'init'
   )
   // The same changes the demo session's `git status` shows.
-  write('src/routes/orbits.ts', lines(52))
+  write('src/routes/orbits.ts', demoFile('orbits.after.ts.txt'))
   write('src/routes/orbits.test.ts', lines(24))
   write('docs/launch-notes.md', lines(9))
 }
@@ -143,6 +145,15 @@ async function shoot(theme) {
       await page.getByRole('button', { name: /^Open http/ }).waitFor()
       await page.waitForTimeout(600)
       await page.screenshot({ path: join(root, 'docs/assets/screenshot-server.png') })
+
+      // The changed file, side by side with the last commit.
+      await page.getByRole('button', { name: 'Terminal', exact: true }).click()
+      await page.getByRole('tab', { name: 'orbits.ts' }).click()
+      await page.getByRole('button', { name: 'Changes', exact: true }).click()
+      await page.getByRole('button', { name: 'Side by side' }).click()
+      await page.locator('.monaco-diff-editor').waitFor()
+      await page.waitForTimeout(1200)
+      await page.screenshot({ path: join(root, 'docs/assets/screenshot-code.png') })
     }
   } finally {
     await app.close()

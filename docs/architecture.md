@@ -158,6 +158,36 @@ the last commit.
   repository with 30,000 files stays smooth, and it follows the WAI-ARIA tree
   pattern with one tab stop and arrow keys.
 
+## Code tabs
+
+A file opens in a tab next to the project's terminals (`kind: 'file'` in the
+tabs store). The tab reads and writes through three IPC calls, `files:read`,
+`files:write` and `files:original`, each taking a project id and a relative
+path.
+
+- `src/main/file-access.ts` resolves the path inside the saved project folder
+  and checks it again after following symlinks, so a link can't reach outside
+  the project. It only edits files that exist; it never creates one. Text
+  must be UTF-8 without NUL bytes and at most 5 MB; anything else opens as a
+  note instead of the editor. A write carries the modification time the
+  editor last saw, and the main process refuses it if the file changed since,
+  so another program's edit is never overwritten by accident.
+  `files:original` is `git show HEAD:./path`, the text of the last commit.
+- `FileSession` (`src/renderer/src/code/file-session.ts`) holds one open file:
+  it saves 500 ms after the last keystroke and reports saved, saving, failed
+  or gone. When the watcher says the file changed (`files:touched`, which
+  names the paths, unlike the snapshot), the session reloads it if you
+  haven't typed for two seconds; otherwise it shows a choice between the
+  disk's version and yours.
+- Before the window closes, the main process asks the page to flush
+  (`app:flush` / `app:flushed`) and waits up to three seconds, so text typed
+  just before quitting still reaches the disk.
+- `EditorPane` loads Monaco lazily, with its core editor, syntax colors for
+  its languages and the diff editor, but without the language services
+  (no TypeScript worker), so the app stays light. The editor's theme is built
+  from the same tokens as the rest of the app, and its contrast, including on
+  diff backgrounds, is checked in the tests.
+
 ## Settings
 
 Settings live in `settings.json` in Electron's `userData` folder. The main

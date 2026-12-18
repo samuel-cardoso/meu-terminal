@@ -1,0 +1,21 @@
+import { Router } from './router'
+import { findOrbit, listOrbits } from '../lib/stars'
+import { track } from '../lib/telemetry'
+
+/** Orbits around the made-up stars of the demo catalog. */
+export const orbits = new Router('/orbits')
+
+const PAGE_SIZE = 20
+
+orbits.get('/', async (request) => {
+  const page = Math.max(1, Number(request.query.page ?? 1))
+  const items = await listOrbits({ page, size: PAGE_SIZE })
+  track('orbits.list', { page, count: items.length })
+  return { items, page, more: items.length === PAGE_SIZE }
+})
+
+orbits.get('/:id', async (request) => {
+  const orbit = await findOrbit(request.params.id)
+  if (!orbit) return { status: 404, error: 'No orbit with that id' }
+  return orbit
+})

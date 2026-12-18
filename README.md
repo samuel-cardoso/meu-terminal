@@ -61,6 +61,14 @@ editor and a view of the AI coding agents working in it.
   files change, whoever changes them. Show only the changed files with
   <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd>, search by name, and hide the panel
   with <kbd>⌘</kbd> <kbd>E</kbd>. The branch shows in the status bar.
+- 📝 **Code tabs.** Click a file to open it in a tab with
+  [Monaco](https://microsoft.github.io/monaco-editor/), VS Code's editor, in
+  the app's own colors. Edits save on their own half a second after you stop
+  typing. Changed files show their **diff against the last commit**, unified or
+  side by side (<kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd> switches). If another
+  program (git, an agent) changes the file, the tab follows; if you were
+  typing, it asks which version to keep. Unsaved text is written before the
+  app quits.
 - 🗂️ **Tabs** that keep their output when hidden and close when you type
   `exit`. Full keyboard support, following the WAI-ARIA tabs pattern.
 - 🔠 **Text size A−/A+** from 13 to 22 px, remembered between launches.
@@ -71,10 +79,12 @@ editor and a view of the AI coding agents working in it.
 
 <div align="center">
 <img src="docs/assets/screenshot-server.png" width="880" alt="Split view: a fictional project's dev server running on top, with its address and Stop, Restart and Open buttons, and its terminal below" />
+<br /><br />
+<img src="docs/assets/screenshot-code.png" width="880" alt="A code tab showing a fictional file's changes side by side with the last commit, with Code and Changes switches in its header" />
 </div>
 
-**Next** — code tabs with diffs,
-an agents view, a ⌘K palette and a signed `.dmg`. See the [roadmap](#roadmap).
+**Next** — an agents view, a ⌘K palette with saved sessions, model usage and a
+`.dmg` installer. See the [roadmap](#roadmap).
 
 ## Keyboard shortcuts
 
@@ -90,6 +100,8 @@ an agents view, a ⌘K palette and a signed `.dmg`. See the [roadmap](#roadmap).
 | <kbd>⌘</kbd> <kbd>B</kbd>                                                       | Show / hide the project list  |
 | <kbd>⌘</kbd> <kbd>E</kbd>                                                       | Show / hide the file panel    |
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>E</kbd>                                          | Show only changed files       |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>D</kbd>                                          | Code / changes in a code tab  |
+| <kbd>⌘</kbd> <kbd>S</kbd>                                                       | Save now (it saves anyway)    |
 | <kbd>⌘</kbd> <kbd>=</kbd> / <kbd>⌘</kbd> <kbd>−</kbd>                           | Bigger / smaller text         |
 | <kbd>⌘</kbd> <kbd>0</kbd>                                                       | Default text size             |
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>L</kbd>                                          | Switch light/dark theme       |
@@ -131,14 +143,14 @@ npm run dev
 
 ## How it's built
 
-| Piece         | Choice                                                                                                      |
-| ------------- | ----------------------------------------------------------------------------------------------------------- |
-| App shell     | [Electron](https://www.electronjs.org/) + [electron-vite](https://electron-vite.org/)                       |
-| Terminal      | [xterm.js](https://xtermjs.org/) (WebGL) + [node-pty](https://github.com/microsoft/node-pty), as in VS Code |
-| UI            | [React](https://react.dev/) + [Zustand](https://zustand.docs.pmnd.rs/)                                      |
-| Language      | TypeScript, strict                                                                                          |
-| Editor (soon) | [Monaco](https://microsoft.github.io/monaco-editor/)                                                        |
-| Quality       | Vitest, Testing Library, Playwright, ESLint, Prettier, commitlint                                           |
+| Piece     | Choice                                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------- |
+| App shell | [Electron](https://www.electronjs.org/) + [electron-vite](https://electron-vite.org/)                       |
+| Terminal  | [xterm.js](https://xtermjs.org/) (WebGL) + [node-pty](https://github.com/microsoft/node-pty), as in VS Code |
+| UI        | [React](https://react.dev/) + [Zustand](https://zustand.docs.pmnd.rs/)                                      |
+| Language  | TypeScript, strict                                                                                          |
+| Editor    | [Monaco](https://microsoft.github.io/monaco-editor/), loaded when the first code tab opens                  |
+| Quality   | Vitest, Testing Library, Playwright, ESLint, Prettier, commitlint                                           |
 
 Read [docs/architecture.md](docs/architecture.md) for how the code is
 organized and how the processes talk to each other.
@@ -162,7 +174,7 @@ organized and how the processes talk to each other.
 | 2     | Projects: add folders, groups, a project list with its own terminals |   ✅   |
 | 3     | Dev server tab: start, stop, restart, port detection                 |   ✅   |
 | 4     | File tree with git status                                            |   ✅   |
-| 5     | Code tabs with autosave and diffs                                    |        |
+| 5     | Code tabs with autosave and diffs                                    |   ✅   |
 | 6     | Agents view: see and answer the AI agents working in each project    |        |
 | 7     | Command palette (⌘K) and saved sessions                              |        |
 | 8     | Model usage in the status bar                                        |        |
