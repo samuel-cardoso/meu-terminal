@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.1.0...v0.2.0) (2026-12-18)
+
+
+### Features
+
+* auto-saved session, removable home folder, pointer cursor and line wrap ([93a6d86](https://github.com/samuel-cardoso/meu-terminal/commit/93a6d86693af7b5bd4204565edf18e5e814ed740))
+* **code:** wrap long lines at the edge of code tabs ([742fe7d](https://github.com/samuel-cardoso/meu-terminal/commit/742fe7d363290eacab375dfd97a766c8f158879b))
+* **files:** show the pointer cursor over the file tree's rows ([9172aae](https://github.com/samuel-cardoso/meu-terminal/commit/9172aae8d66654f31274056f95fdd3ae2440574a))
+* **projects:** let the home folder leave the project list ([77005b3](https://github.com/samuel-cardoso/meu-terminal/commit/77005b3c189a199565d1846ddff60e466ed18a98))
+* **session:** save the session by itself and always reopen it ([9a9ba90](https://github.com/samuel-cardoso/meu-terminal/commit/9a9ba907e340a6bb9453b1376560cbd6e05527fb))
+* **updates:** update the app from its GitHub releases ([706c945](https://github.com/samuel-cardoso/meu-terminal/commit/706c945ffde35e4638fdbbdf14f7b51ebfa20e7b))
+* **updates:** update the app from its GitHub releases ([2d8a7b8](https://github.com/samuel-cardoso/meu-terminal/commit/2d8a7b8e98927854de43c29f77b15eb7d9bd2eaf))
+
+
+### Packaging
+
+* **release:** attach zipped apps and their checksums to releases ([ab2be9f](https://github.com/samuel-cardoso/meu-terminal/commit/ab2be9f8566c26caad9bb09f8844fa042bb4c85d))
+
 ## 0.1.0 (2026-12-18)
 
 
