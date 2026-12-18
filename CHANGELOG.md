@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.2.0...v0.3.0) (2026-12-18)
+
+
+### Features
+
+* **agents:** show whole steps and let the details panel grow ([aec004d](https://github.com/samuel-cardoso/meu-terminal/commit/aec004d02838e9cb8aaa06e55c856d5e10be3f1d))
+* **projects:** drop the Control-Tab way back to the previous project ([1426302](https://github.com/samuel-cardoso/meu-terminal/commit/142630254b513e67b64eb24763cc8c643b9b48ea))
+* Settings window, thinner cursor and steadier Claude Code screens ([0766c45](https://github.com/samuel-cardoso/meu-terminal/commit/0766c45aeddffb3a32a5c024c58125e43d1a7f09))
+* **settings:** add a Settings window for theme, font and cursor ([40dd37e](https://github.com/samuel-cardoso/meu-terminal/commit/40dd37e71ec4803661851ece2c4cda9ef004f950))
+
+
+### Bug fixes
+
+* **terminal:** lower the default line height so block-drawn pictures keep their shape ([4aecc87](https://github.com/samuel-cardoso/meu-terminal/commit/4aecc875caa96e4e1a83132b58faea2619c6cd48))
+* **terminal:** tell programs the new size only once the layout settles ([a0d236d](https://github.com/samuel-cardoso/meu-terminal/commit/a0d236d553d0d86296a6075345888ad09ad195fd))
+
 ## [0.2.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.1.0...v0.2.0) (2026-12-18)
 
 
