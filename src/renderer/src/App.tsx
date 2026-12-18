@@ -13,6 +13,7 @@ import { flushAll } from './code/file-session'
 import { CodeTab } from './components/CodeTab'
 import { EmptyProject } from './components/EmptyProject'
 import { FilesPanel } from './components/FilesPanel'
+import { HomeDialog } from './components/HomeDialog'
 import { ProjectDialog, type ProjectDialogResult } from './components/ProjectDialog'
 import { CommandPalette } from './components/CommandPalette'
 import { ServerPane } from './components/ServerPane'
@@ -38,7 +39,8 @@ import { autoSaveSession } from './state/use-session'
 import { useUsage } from './usage/use-usage'
 import styles from './App.module.css'
 
-type DialogState = { mode: 'add'; folder: PickedFolder } | { mode: 'edit'; projectId: string }
+type DialogState =
+  { mode: 'add'; folder: PickedFolder } | { mode: 'edit'; projectId: string } | { mode: 'home' }
 
 interface AppProps {
   /** The session saved last time, which the app always opens with. */
@@ -90,9 +92,14 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
       files: createFilesStore(),
       code: createCodeStore()
     }
-    const session = savedSession.session
+    const { projects: list, activeId: shown, homeHidden } = projects.getState()
+    const saved = savedSession.session
+    // The home folder's tabs stay closed while it's off the list.
+    const session =
+      saved && homeHidden
+        ? { ...saved, projects: saved.projects.filter((project) => project.id !== null) }
+        : saved
     if (session) {
-      const { projects: list, activeId: shown } = projects.getState()
       applySession(
         session,
         {
@@ -338,7 +345,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
         store.updateProject(id, { serverCommand: result.serverCommand })
       }
       if (id) store.select(id)
-    } else {
+    } else if (dialog.mode === 'edit') {
       store.updateProject(dialog.projectId, {
         name: result.name,
         color: result.color,
@@ -366,6 +373,9 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
             onAdd={addProject}
             onEdit={(projectId) => {
               setDialog({ mode: 'edit', projectId })
+            }}
+            onEditHome={() => {
+              setDialog({ mode: 'home' })
             }}
             runningServers={runningServers}
             agentsWaiting={agentsWaiting}
@@ -593,6 +603,20 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
             files.getState().forget(editing.id)
             terminals.getState().closeProject(editing.id)
             projects.getState().removeProject(editing.id)
+            setDialog(null)
+          }}
+          onClose={() => {
+            setDialog(null)
+          }}
+        />
+      )}
+      {dialog?.mode === 'home' && (
+        <HomeDialog
+          openTerminals={terminalsOf(terminals.getState(), null).length}
+          onRemove={() => {
+            // A project takes the screen first, then the home folder's tabs close.
+            projects.getState().hideHome()
+            terminals.getState().closeProject(null)
             setDialog(null)
           }}
           onClose={() => {

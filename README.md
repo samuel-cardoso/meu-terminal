@@ -48,7 +48,8 @@ editor and a view of the AI coding agents working in it.
 - 📁 **Projects.** Add a folder, give it a name and a color, and file it in a
   group. Each project keeps its own tabs, and its terminals start in its
   folder. Filter the list and hop back to the last one with <kbd>⌃</kbd>
-  <kbd>Tab</kbd>.
+  <kbd>Tab</kbd>. The home folder can leave the list too, and comes back when
+  you open it from <kbd>⌘</kbd> <kbd>K</kbd>.
 - ▶️ **A dev server per project.** The command comes from `package.json`
   (npm, pnpm, yarn or bun, by lockfile). Start, stop and restart it with a
   click or <kbd>⌘</kbd> <kbd>R</kbd>; stopping ends every process it started,

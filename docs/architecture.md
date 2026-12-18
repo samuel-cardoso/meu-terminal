@@ -83,7 +83,10 @@ commands from `src/shared/commands.ts` to the focused window.
 ## Projects
 
 A project is a folder with a name, a color and an optional group. The home
-folder is always first in the list and is not saved.
+folder is first in the list and is not a saved project. It can leave the list
+(`homeHidden` in `projects.json`) while there is a project to show instead:
+removing the last project, or opening the home folder from ⌘K, brings it back,
+so the list is never empty.
 
 - The list lives in `projects.json` in `userData`, owned by `ProjectsStore`
   (`src/main/projects-store.ts`). Everything coming from the page is checked
@@ -261,7 +264,8 @@ file panel's filter and open folders, plus the panels and the project shown.
   and with the one on closing.
 - **Opening.** The app always opens with the saved session: `main.tsx` reads
   it before the first paint, sets the panels and project, and `applySession`
-  fills the stores. Projects removed since are skipped. Dev servers aren't started: their
+  fills the stores. Projects removed since are skipped, and so are the home
+  folder's tabs while it's off the list. Dev servers aren't started: their
   view waits for Start. A shell whose folder is gone starts at home. Files
   from 0.1 may hold a `restore` flag from the old "Open like this" box; it's
   ignored.

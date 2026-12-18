@@ -41,7 +41,10 @@ async function bootstrap(): Promise<void> {
             (project) => project.id === opening.activeProjectId
           )
             ? opening.activeProjectId
-            : null
+            : // With the home folder off the list, a project stays on screen.
+              saved.state.homeHidden
+              ? saved.state.activeProjectId
+              : null
         }
       : saved.state
     const projects = createProjectsStore(state, saved.homeDir)

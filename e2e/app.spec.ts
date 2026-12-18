@@ -616,6 +616,68 @@ test('saves the session by itself and opens with it after a restart', async () =
   await app.close()
 })
 
+test('takes the home folder off the list and brings it back from the palette', async () => {
+  test.skip(process.platform === 'win32', 'Uses a POSIX shell')
+  const folder = join(home, 'code', 'orbit')
+  await mkdir(folder, { recursive: true })
+  await writeFile(
+    join(userData, 'projects.json'),
+    JSON.stringify({
+      version: 1,
+      projects: [{ id: 'p-orbit', name: 'orbit', path: folder, color: 'teal', groupId: null }],
+      groups: [],
+      activeProjectId: null
+    })
+  )
+  let app = await launch()
+  let page = await app.firstWindow()
+  const list = () => page.getByRole('navigation', { name: 'Projects' })
+  await expect(list().getByRole('button', { name: /^Home folder/ })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  await list().getByRole('button', { name: 'Edit Home folder' }).click()
+  await page
+    .getByRole('dialog', { name: 'Home folder' })
+    .getByRole('button', { name: 'Remove from list' })
+    .click()
+  await expect(list().getByRole('button', { name: /^Home folder/ })).toHaveCount(0)
+  await expect(list().getByRole('button', { name: /^orbit/ })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  await expect
+    .poll(async () => {
+      const saved = JSON.parse(await readFile(join(userData, 'projects.json'), 'utf8')) as {
+        homeHidden?: boolean
+      }
+      return saved.homeHidden
+    })
+    .toBe(true)
+  await app.close()
+
+  // It stays off the list after a restart, until it's opened from ⌘K.
+  app = await launch()
+  page = await app.firstWindow()
+  await expect(list().getByRole('button', { name: /^orbit/ })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  await expect(list().getByRole('button', { name: /^Home folder/ })).toHaveCount(0)
+  await app.evaluate(({ Menu }) => {
+    Menu.getApplicationMenu()?.getMenuItemById('palette.open')?.click()
+  })
+  const palette = page.getByRole('dialog', { name: 'Commands and projects' })
+  await palette.getByRole('combobox').fill('Home')
+  await expect(palette.getByRole('option', { name: /^Home folder/ })).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(list().getByRole('button', { name: /^Home folder/ })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  await app.close()
+})
+
 test('shows Codex and Claude Code plan limits in the status bar', async () => {
   test.skip(process.platform === 'win32', 'Uses a POSIX shell')
   // A Codex session log, as Codex writes it.

@@ -15,9 +15,20 @@ describe('parseProjectsState', () => {
         version: 1,
         projects: [],
         groups: [],
-        activeProjectId: null
+        activeProjectId: null,
+        homeHidden: false
       })
     }
+  })
+
+  it('keeps the home folder hidden only while there is a project to show', () => {
+    const projects = [{ id: 'p1', name: 'aurora', path: '/srv/aurora' }]
+    const state = parseProjectsState({ projects, activeProjectId: null, homeHidden: true })
+    expect(state.homeHidden).toBe(true)
+    // A project is on screen in its place.
+    expect(state.activeProjectId).toBe('p1')
+    expect(parseProjectsState({ projects: [], homeHidden: true }).homeHidden).toBe(false)
+    expect(parseProjectsState({ projects }).homeHidden).toBe(false)
   })
 
   it('keeps valid projects and groups and drops the rest', () => {

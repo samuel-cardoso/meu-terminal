@@ -40,6 +40,11 @@ export interface ProjectsState {
   groups: ProjectGroup[]
   /** The selected project; null means the home folder. */
   activeProjectId: string | null
+  /**
+   * The home folder was taken off the list. Only while the list has a
+   * project, so there's always something to open.
+   */
+  homeHidden?: boolean
 }
 
 export const EMPTY_PROJECTS: Readonly<ProjectsState> = Object.freeze({
@@ -125,10 +130,13 @@ export function parseProjectsState(input: unknown): ProjectsState {
     rawProjects.map((project) => parseProject(project, groupIds)),
     PROJECT_LIMITS.maxProjects
   )
+  const homeHidden = source.homeHidden === true && projects.length > 0
   const activeProjectId = projects.some((project) => project.id === source.activeProjectId)
     ? (source.activeProjectId as string)
-    : null
-  return { version: PROJECTS_VERSION, projects, groups, activeProjectId }
+    : homeHidden
+      ? (projects[0]?.id ?? null)
+      : null
+  return { version: PROJECTS_VERSION, projects, groups, activeProjectId, homeHidden }
 }
 
 /** The last part of a path, used as a new project's name. */

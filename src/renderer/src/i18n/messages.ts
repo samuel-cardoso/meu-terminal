@@ -51,6 +51,7 @@ const en = {
     openTerminals === 0
       ? 'The folder stays on your Mac.'
       : `The folder stays on your Mac. Its ${openTerminals === 1 ? 'open terminal' : `${String(openTerminals)} open terminals`} will close.`,
+  homeBackNote: 'To bring it back, open Home folder from ⌘K.',
   colorNames: {
     blue: 'Blue',
     cyan: 'Cyan',
@@ -309,6 +310,7 @@ const ptBR: Messages = {
     openTerminals === 0
       ? 'A pasta continua no seu Mac.'
       : `A pasta continua no seu Mac. ${openTerminals === 1 ? 'O terminal aberto dele vai fechar' : `Os ${String(openTerminals)} terminais abertos dele vão fechar`}.`,
+  homeBackNote: 'Para trazer de volta, abra a Pasta pessoal pelo ⌘K.',
   colorNames: {
     blue: 'Azul',
     cyan: 'Ciano',
