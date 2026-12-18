@@ -4,17 +4,48 @@ import { baseName, type FileChange } from '@shared/files'
 import type { MeuTerminalApi } from '@shared/ipc'
 import type { DiffLayout, Theme } from '@shared/settings'
 import { FileSession, track } from '@renderer/code/file-session'
+import { MarkdownPreview } from '@renderer/code/MarkdownPreview'
 import { useMessages } from '@renderer/i18n/use-messages'
-import {
-  viewOfCode,
-  type CodeMode,
-  type CodeOrigin,
-  type CodeStoreHook
-} from '@renderer/state/code'
+import { viewOfCode, type CodeOrigin, type CodeStoreHook } from '@renderer/state/code'
+import buttons from './IconButton.module.css'
 import styles from './CodeTab.module.css'
 
 // Monaco is big: it loads the first time a code tab opens.
 const EditorPane = lazy(() => import('@renderer/code/EditorPane'))
+
+const MARKDOWN = /\.(md|markdown|mdx)$/i
+
+const Icon = ({ children }: { children: React.ReactNode }) => (
+  <svg
+    aria-hidden="true"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    {children}
+  </svg>
+)
+
+/** Two columns: the last commit on the left, your text on the right. */
+const SideBySideIcon = () => (
+  <Icon>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M12 4v16M6.5 9h3M14.5 9h3M14.5 13h3M6.5 13h2" />
+  </Icon>
+)
+
+/** An open eye: the formatted preview. */
+const PreviewIcon = () => (
+  <Icon>
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </Icon>
+)
 
 export type CodeFilesApi = Pick<
   MeuTerminalApi['files'],
@@ -40,39 +71,10 @@ export interface CodeTabProps {
   api?: CodeFilesApi
 }
 
-function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange
-}: {
-  label: string
-  value: T
-  options: readonly { value: T; label: string }[]
-  onChange: (value: T) => void
-}) {
-  return (
-    <div role="group" aria-label={label} className={styles.segmented}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          className={styles.segment}
-          aria-pressed={option.value === value}
-          onClick={() => {
-            onChange(option.value)
-          }}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 /**
  * One file in a tab: a header with where it lives and how it changed, and
- * the editor (or the changes view) below. Edits save on their own.
+ * the editor below, which shows every change in green or red as you type.
+ * Markdown files open as a formatted preview. Edits save on their own.
  */
 export function CodeTab({
   tabKey,
@@ -101,9 +103,12 @@ export function CodeTab({
   const [originalVersion, setOriginalVersion] = useState(0)
 
   const deleted = change?.kind === 'deleted' && state.status === 'missing'
-  // Only a changed file has changes to show.
-  const mode: CodeMode = deleted ? 'changes' : change ? view.mode : 'code'
   const editable = state.status === 'ready'
+  const markdown = MARKDOWN.test(path)
+  const previewing = markdown && editable && (view.preview ?? true)
+  // A file git has never seen is new in full; one it ignores is compared
+  // with the text it had when the tab opened.
+  const base = original ?? (change && change.kind !== 'deleted' ? '' : null)
 
   useEffect(() => {
     const stop = track(session)
@@ -144,7 +149,6 @@ export function CodeTab({
   }, [active, session])
 
   useEffect(() => {
-    if (mode !== 'changes') return
     let current = true
     api.original(projectId, path).then(
       (text) => {
@@ -157,7 +161,7 @@ export function CodeTab({
     return () => {
       current = false
     }
-  }, [api, projectId, path, mode, originalVersion, active, change?.added, change?.removed])
+  }, [api, projectId, path, originalVersion, active, change?.added, change?.removed])
 
   const parts = path.split('/')
   const megabytes = state.size === null ? '' : (state.size / 1024 / 1024).toFixed(1)
@@ -171,6 +175,8 @@ export function CodeTab({
     body = <p className={styles.note}>{t.codeTooLarge(megabytes)}</p>
   } else if (state.status === 'missing' && !deleted) {
     body = <p className={styles.note}>{t.codeMissing}</p>
+  } else if (previewing) {
+    body = <MarkdownPreview text={session.text} fontSize={fontSize} label={t.codePreviewOf(name)} />
   } else {
     body = (
       <Suspense fallback={<p className={styles.note}>{t.codeOpening}</p>}>
@@ -179,9 +185,8 @@ export function CodeTab({
           revision={state.revision}
           modelKey={tabKey}
           path={path}
-          mode={mode}
           layout={layout}
-          original={original}
+          original={base}
           readOnly={!editable}
           active={active}
           theme={theme}
@@ -237,8 +242,8 @@ export function CodeTab({
           ))}
         </nav>
         {change && (
-          <span className={styles.change} data-kind={change.kind}>
-            <span className={styles.badge}>{t.codeChangeKind[change.kind]}</span>
+          <span className={styles.change}>
+            <span className="visually-hidden">{t.codeChangeKind[change.kind]}</span>
             {change.added !== null && change.removed !== null && (
               <>
                 <span className={styles.added} aria-hidden="true">
@@ -256,30 +261,38 @@ export function CodeTab({
         )}
         {view.origin && <span className={styles.by}>{t.agentsBy(view.origin.agent)}</span>}
         <span className={styles.spacer} />
-        {change && !deleted && (
-          <Segmented
-            label={t.codeModeLabel}
-            value={mode}
-            options={[
-              { value: 'code', label: t.codeModeCode },
-              { value: 'changes', label: t.codeModeChanges }
-            ]}
-            onChange={(next) => {
-              code.getState().setMode(tabKey, next)
-            }}
-          />
-        )}
-        {mode === 'changes' && (
-          <Segmented
-            label={t.codeLayoutLabel}
-            value={layout}
-            options={[
-              { value: 'unified', label: t.codeLayoutUnified },
-              { value: 'split', label: t.codeLayoutSplit }
-            ]}
-            onChange={onLayoutChange}
-          />
-        )}
+        <div className={styles.tools}>
+          {markdown && editable && (
+            <button
+              type="button"
+              className={`${buttons.toggle} ${buttons.tip}`}
+              aria-pressed={previewing}
+              aria-label={t.codePreview}
+              data-tip={t.codePreview}
+              data-tip-side="end"
+              onClick={() => {
+                code.getState().setPreview(tabKey, !previewing)
+              }}
+            >
+              <PreviewIcon />
+            </button>
+          )}
+          {change && !previewing && (
+            <button
+              type="button"
+              className={`${buttons.toggle} ${buttons.tip}`}
+              aria-pressed={layout === 'split'}
+              aria-label={t.codeLayoutSplit}
+              data-tip={`${t.codeLayoutSplit} (⌘⇧D)`}
+              data-tip-side="end"
+              onClick={() => {
+                onLayoutChange(layout === 'split' ? 'unified' : 'split')
+              }}
+            >
+              <SideBySideIcon />
+            </button>
+          )}
+        </div>
       </header>
       {state.conflict && (
         <div className={styles.banner} role="alert">

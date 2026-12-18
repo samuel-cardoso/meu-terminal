@@ -7,8 +7,8 @@ import { CodeTab, type CodeFilesApi } from './CodeTab'
 
 // Monaco needs a real browser; the pane is checked by the end-to-end tests.
 vi.mock('@renderer/code/EditorPane', () => ({
-  default: (props: { mode: string; label: string; original: string | null }) => (
-    <div data-testid="editor" data-mode={props.mode} data-original={props.original ?? ''}>
+  default: (props: { label: string; original: string | null }) => (
+    <div data-testid="editor" data-original={props.original ?? 'as opened'}>
       {props.label}
     </div>
   )
@@ -19,7 +19,7 @@ function fakeApi(content: FileContent = { kind: 'text', content: 'export {}\n', 
   const api = {
     read: vi.fn(() => Promise.resolve(content)),
     write: vi.fn(() => Promise.resolve({ ok: true as const, mtimeMs: 2 })),
-    original: vi.fn(() => Promise.resolve('export const old = 1\n')),
+    original: vi.fn((): Promise<string | null> => Promise.resolve('export const old = 1\n')),
     onTouched: vi.fn((listener: (event: FilesTouched) => void) => {
       touched = listener
       return () => {
@@ -35,16 +35,24 @@ function fakeApi(content: FileContent = { kind: 'text', content: 'export {}\n', 
 
 const modified: FileChange = { path: 'src/orbits.ts', kind: 'modified', added: 3, removed: 1 }
 
-function setup(options: { change?: FileChange; content?: FileContent } = {}) {
+function setup(
+  options: {
+    change?: FileChange
+    content?: FileContent
+    path?: string
+    original?: string | null
+  } = {}
+) {
   const code = createCodeStore()
   const { api, touch } = fakeApi(options.content)
+  if (options.original !== undefined) api.original.mockResolvedValue(options.original)
   const onLayoutChange = vi.fn()
   const onBackToAgents = vi.fn()
   render(
     <CodeTab
       tabKey="t1"
       projectId="p-aurora"
-      path="src/orbits.ts"
+      path={options.path ?? 'src/orbits.ts'}
       active
       theme="dark"
       fontSize={16}
@@ -66,9 +74,9 @@ describe('CodeTab', () => {
     const crumbs = screen.getByRole('navigation', { name: 'File path' })
     expect(crumbs).toHaveTextContent('src›orbits.ts')
     expect(screen.getByText('orbits.ts')).toHaveAttribute('aria-current', 'page')
-    expect(await screen.findByTestId('editor')).toHaveAttribute('data-mode', 'code')
-    // Nothing changed, so there's nothing to compare.
-    expect(screen.queryByRole('group', { name: 'Code or changes' })).not.toBeInTheDocument()
+    expect(await screen.findByTestId('editor')).toBeInTheDocument()
+    // Nothing changed, so there's no side-by-side switch.
+    expect(screen.queryByRole('button', { name: 'Side by side' })).not.toBeInTheDocument()
   })
 
   it('says which agent changed the file and goes back to the agents', async () => {
@@ -82,21 +90,48 @@ describe('CodeTab', () => {
     expect(onBackToAgents).toHaveBeenCalledWith({ agent: 'Claude Code', team: null })
   })
 
-  it('switches a changed file to its changes, compared with the last commit', async () => {
-    const { user, code, api, onLayoutChange } = setup({ change: modified })
-    expect(screen.getByText('Modified')).toBeInTheDocument()
+  it('compares a changed file with the last commit right in the editor', async () => {
+    const { user, api, onLayoutChange } = setup({ change: modified })
     expect(screen.getByText('3 lines added, 1 removed')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Changes' })).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Changes' }))
-    expect(viewOfCode(code.getState(), 't1').mode).toBe('changes')
     const editor = await screen.findByTestId('editor')
     await waitFor(() => {
       expect(editor).toHaveAttribute('data-original', 'export const old = 1\n')
     })
     expect(api.original).toHaveBeenCalledWith('p-aurora', 'src/orbits.ts')
 
-    await user.click(screen.getByRole('button', { name: 'Side by side' }))
+    const sideBySide = screen.getByRole('button', { name: 'Side by side' })
+    expect(sideBySide).toHaveAttribute('aria-pressed', 'false')
+    await user.click(sideBySide)
     expect(onLayoutChange).toHaveBeenCalledWith('split')
+  })
+
+  it('shows a new file in full as added', async () => {
+    setup({ change: { ...modified, kind: 'added' }, original: null })
+    await waitFor(() => {
+      expect(screen.getByTestId('editor')).toHaveAttribute('data-original', '')
+    })
+  })
+
+  it('compares a file git ignores with the text it opened with', async () => {
+    setup({ original: null })
+    expect(await screen.findByTestId('editor')).toHaveAttribute('data-original', 'as opened')
+    expect(screen.queryByRole('button', { name: 'Side by side' })).toBeNull()
+  })
+
+  it('opens a Markdown file as a preview and switches to its text', async () => {
+    const { user, code } = setup({
+      path: 'docs/guide.md',
+      content: { kind: 'text', content: '# Guide\n\n| a | b |\n|---|---|\n| 1 | 2 |\n', mtimeMs: 1 }
+    })
+    expect(await screen.findByRole('heading', { name: 'Guide' })).toBeInTheDocument()
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    const preview = screen.getByRole('button', { name: 'Preview' })
+    expect(preview).toHaveAttribute('aria-pressed', 'true')
+    await user.click(preview)
+    expect(viewOfCode(code.getState(), 't1').preview).toBe(false)
+    expect(await screen.findByTestId('editor')).toBeInTheDocument()
   })
 
   it('says why a file does not open', async () => {

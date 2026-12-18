@@ -12,27 +12,6 @@
   white-space: nowrap;
 }
 
-.project {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-text);
-  font-weight: var(--font-weight-semibold);
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--project-color, var(--color-accent));
-}
-
-.path {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .spacer {
   flex: 1;
 }
@@ -41,11 +20,6 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
-
-.changed {
-  color: var(--color-warning);
-  font-weight: var(--font-weight-semibold);
 }
 
 .item[data-save='failed'],

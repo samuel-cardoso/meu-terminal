@@ -2,7 +2,7 @@ import { useStore } from 'zustand'
 import { useMessages } from '@renderer/i18n/use-messages'
 import { useSettingsStore } from '@renderer/state/settings-context'
 import { SIDEBAR_ID } from './sidebar-id'
-import styles from './ThemeToggle.module.css'
+import styles from './IconButton.module.css'
 
 const SidebarIcon = () => (
   <svg
@@ -32,9 +32,9 @@ export function SidebarToggle() {
   return (
     <button
       type="button"
-      className={styles.toggle}
+      className={`${styles.toggle} ${styles.tip}`}
       aria-label={label}
-      title={`${label} (⌘B)`}
+      data-tip={`${label} (⌘B)`}
       aria-expanded={open}
       aria-controls={open ? SIDEBAR_ID : undefined}
       onClick={() => {

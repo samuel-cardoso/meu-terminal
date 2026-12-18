@@ -1,5 +1,4 @@
 import { sessionShape, type SavedSession, type Session } from '@shared/session'
-import type { CodeStoreHook } from './code'
 import type { FilesStoreHook } from './files'
 import type { ProjectsStoreHook } from './projects'
 import type { ServersStoreHook } from './servers'
@@ -11,7 +10,6 @@ export interface SessionStores {
   terminals: TerminalsStoreHook
   servers: ServersStoreHook
   files: FilesStoreHook
-  code: CodeStoreHook
   settings: SettingsStoreHook
   projects: ProjectsStoreHook
 }
@@ -39,14 +37,13 @@ export interface SessionAutoSave {
 
 /** The session as things are on screen now; shells' folders are left out. */
 export function captureFrom(stores: SessionStores): Session {
-  const { terminals, servers, files, code, settings, projects } = stores
+  const { terminals, servers, files, settings, projects } = stores
   const { activeId, projects: list } = projects.getState()
   const { sidebarOpen, filesOpen } = settings.getState().settings
   return captureSession({
     terminals: terminals.getState(),
     servers: servers.getState(),
     files: files.getState(),
-    code: code.getState(),
     activeProjectId: activeId,
     projectIds: list.map((project) => project.id),
     panels: { sidebar: sidebarOpen, files: filesOpen }
@@ -111,8 +108,8 @@ export function autoSaveSession(
     }, delayMs)
   }
 
-  const { terminals, servers, files, code, settings, projects } = stores
-  const unsubscribes = [terminals, servers, files, code, settings, projects].map((store) =>
+  const { terminals, servers, files, settings, projects } = stores
+  const unsubscribes = [terminals, servers, files, settings, projects].map((store) =>
     store.subscribe(onChange)
   )
 

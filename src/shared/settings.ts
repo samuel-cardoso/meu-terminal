@@ -28,6 +28,9 @@ export const SETTINGS_VERSION = 1
 
 export const TERMINAL_FONT_SIZE = typography.terminalFontSize
 
+/** The file panel's width in px; drag its left edge to change it. */
+export const FILES_WIDTH = { min: 220, max: 900, default: 320 } as const
+
 export interface Settings {
   version: typeof SETTINGS_VERSION
   theme: Theme
@@ -37,6 +40,8 @@ export interface Settings {
   sidebarOpen: boolean
   /** Whether the file panel is showing (⌘E). */
   filesOpen: boolean
+  /** The file panel's width in px. */
+  filesWidth: number
   /** How a code tab shows changes. */
   diffLayout: DiffLayout
   /** The theme follows the Mac's light or dark appearance; `theme` is then kept in step. */
@@ -59,6 +64,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   terminalFontSize: TERMINAL_FONT_SIZE.default,
   sidebarOpen: true,
   filesOpen: true,
+  filesWidth: FILES_WIDTH.default,
   diffLayout: 'unified',
   themeFollowsSystem: false,
   fontFamily: 'jetbrains-mono',
@@ -89,6 +95,15 @@ export function isTerminalFontSize(value: unknown): value is number {
   )
 }
 
+export function isFilesWidth(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= FILES_WIDTH.min &&
+    value <= FILES_WIDTH.max
+  )
+}
+
 export function clampTerminalFontSize(value: number): number {
   return Math.min(TERMINAL_FONT_SIZE.max, Math.max(TERMINAL_FONT_SIZE.min, Math.round(value)))
 }
@@ -103,6 +118,7 @@ const FIELDS: { readonly [K in Field]: (value: unknown) => value is Settings[K] 
   terminalFontSize: isTerminalFontSize,
   sidebarOpen: isBoolean,
   filesOpen: isBoolean,
+  filesWidth: isFilesWidth,
   diffLayout: isDiffLayout,
   themeFollowsSystem: isBoolean,
   fontFamily: isFontFamily,

@@ -1,14 +1,13 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { DiffLayout, Theme } from '@shared/settings'
 import { typography } from '@shared/theme/tokens'
-import type { CodeMode } from '@renderer/state/code'
 import { type TextLook, useTextLook } from '@renderer/state/text-look'
 import { editorTheme, editorThemeName } from './editor-theme'
 import type { FileSession } from './file-session'
 import { monaco } from './monaco'
 import styles from './EditorPane.module.css'
 
-type Editor = ReturnType<typeof monaco.editor.create>
+type Editor = ReturnType<ReturnType<typeof monaco.editor.createDiffEditor>['getModifiedEditor']>
 type DiffEditor = ReturnType<typeof monaco.editor.createDiffEditor>
 type Model = ReturnType<typeof monaco.editor.createModel>
 
@@ -19,9 +18,12 @@ export interface EditorPaneProps {
   /** Unique per tab, so two projects can open files with the same path. */
   modelKey: string
   path: string
-  mode: CodeMode
   layout: DiffLayout
-  /** The last committed text, for the changes view; null for a new file. */
+  /**
+   * What the file is compared with: the last commit, or "" for a new file.
+   * Null means the text as it was when the tab opened, so edits to files
+   * git doesn't track still show where they are.
+   */
   original: string | null
   readOnly: boolean
   active: boolean
@@ -34,19 +36,10 @@ export interface EditorPaneProps {
 }
 
 /** Takes the widget down without touching the models it showed. */
-function disposeWidget(current: {
-  editor: Editor
-  diff: DiffEditor | null
-  cursor: { dispose(): void }
-}) {
+function disposeWidget(current: { editor: Editor; diff: DiffEditor; cursor: { dispose(): void } }) {
   current.cursor.dispose()
-  if (current.diff) {
-    current.diff.setModel(null)
-    current.diff.dispose()
-  } else {
-    current.editor.setModel(null)
-    current.editor.dispose()
-  }
+  current.diff.setModel(null)
+  current.diff.dispose()
 }
 
 const definedThemes = new Set<string>()
@@ -80,12 +73,12 @@ const editorOptions = (fontSize: number, look: TextLook) => ({
 })
 
 /**
- * The Monaco editor for one code tab: the file to edit, or its changes
- * against the last commit, in one column or side by side. Edits in either
- * view go to the same text.
+ * The Monaco editor for one code tab. It is always a diff editor: with no
+ * changes it reads as plain code, and as soon as a line changes it shows
+ * in green or red right where it is, in one column or side by side.
  */
 export default function EditorPane(props: EditorPaneProps) {
-  const { session, revision, modelKey, path, mode, layout, original, readOnly, active } = props
+  const { session, revision, modelKey, path, layout, original, readOnly, active } = props
   const { theme, cursorColor, fontSize, label, diffLabel, onCursor } = props
   const host = useRef<HTMLDivElement>(null)
   const model = useRef<Model | null>(null)
@@ -105,7 +98,7 @@ export default function EditorPane(props: EditorPaneProps) {
     const uri = monaco.Uri.from({ scheme: 'file', path: `/${modelKey}/${path}` })
     const text = monaco.editor.createModel(session.text, undefined, uri)
     const old = monaco.editor.createModel(
-      original ?? '',
+      original ?? session.text,
       text.getLanguageId(),
       monaco.Uri.from({ scheme: 'meu-original', path: `/${modelKey}/${path}` })
     )
@@ -151,10 +144,10 @@ export default function EditorPane(props: EditorPaneProps) {
 
   useEffect(() => {
     const old = originalModel.current
-    if (old && old.getValue() !== (original ?? '')) old.setValue(original ?? '')
+    if (old && original !== null && old.getValue() !== original) old.setValue(original)
   }, [original])
 
-  // One widget at a time: the plain editor, or the diff editor.
+  // The one widget, for the tab's whole life.
   useEffect(() => {
     const container = host.current
     const text = model.current
@@ -189,28 +182,23 @@ export default function EditorPane(props: EditorPaneProps) {
       wrappingIndent: 'same' as const,
       accessibilitySupport: 'auto' as const
     }
-    let editor: Editor
-    let diff: DiffEditor | null = null
-    if (mode === 'changes') {
-      diff = monaco.editor.createDiffEditor(container, {
-        ...shared,
-        ariaLabel: diffName,
-        originalAriaLabel: diffName,
-        modifiedAriaLabel: diffName,
-        renderSideBySide: latest.current.layout === 'split',
-        // Side by side when asked, unless the tab is really too narrow for two columns.
-        renderSideBySideInlineBreakpoint: 560,
-        useInlineViewWhenSpaceIsLimited: true,
-        originalEditable: false,
-        renderOverviewRuler: false,
-        hideUnchangedRegions: { enabled: true, contextLineCount: 3, minimumLineCount: 4 },
-        ignoreTrimWhitespace: false
-      })
-      diff.setModel({ original: old, modified: text })
-      editor = diff.getModifiedEditor()
-    } else {
-      editor = monaco.editor.create(container, { ...shared, model: text, ariaLabel: name })
-    }
+    const diff = monaco.editor.createDiffEditor(container, {
+      ...shared,
+      ariaLabel: name,
+      originalAriaLabel: diffName,
+      modifiedAriaLabel: name,
+      renderSideBySide: latest.current.layout === 'split',
+      // Side by side when asked, unless the tab is really too narrow for two columns.
+      renderSideBySideInlineBreakpoint: 560,
+      useInlineViewWhenSpaceIsLimited: true,
+      originalEditable: false,
+      renderOverviewRuler: false,
+      // The whole file stays on screen: this is where you edit it.
+      hideUnchangedRegions: { enabled: false },
+      ignoreTrimWhitespace: false
+    })
+    diff.setModel({ original: old, modified: text })
+    const editor = diff.getModifiedEditor()
     // ⌘S saves at once, for the habit; autosave would anyway.
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
       void session.flush()
@@ -229,15 +217,11 @@ export default function EditorPane(props: EditorPaneProps) {
         widget.current = null
       }
     }
-  }, [session, mode, modelKey, path])
+  }, [session, modelKey, path])
 
   useEffect(() => {
-    const current = widget.current
-    if (!current) return
-    const options = editorOptions(fontSize, look)
-    if (current.diff) current.diff.updateOptions(options)
-    else current.editor.updateOptions(options)
-  }, [fontSize, mode, look])
+    widget.current?.diff.updateOptions(editorOptions(fontSize, look))
+  }, [fontSize, look])
 
   // A font picked in Settings may load after the editor measured it.
   useEffect(() => {
@@ -250,20 +234,22 @@ export default function EditorPane(props: EditorPaneProps) {
   }, [look.fontFamily])
 
   useEffect(() => {
-    widget.current?.diff?.updateOptions({ renderSideBySide: layout === 'split' })
-  }, [layout, mode])
+    const diff = widget.current?.diff
+    if (!diff) return
+    diff.updateOptions({ renderSideBySide: layout === 'split' })
+    // Inline, Monaco turns wrapping off for the hidden old side and doesn't
+    // turn it back on, so the old text would run off the edge side by side.
+    if (layout === 'split') diff.getOriginalEditor().updateOptions({ wordWrapOverride2: 'inherit' })
+  }, [layout])
 
   useEffect(() => {
-    const current = widget.current
-    if (!current) return
-    if (current.diff) current.diff.updateOptions({ readOnly })
-    else current.editor.updateOptions({ readOnly })
-  }, [readOnly, mode])
+    widget.current?.diff.updateOptions({ readOnly })
+  }, [readOnly])
 
   // Opening or showing a code tab puts the keyboard in it.
   useEffect(() => {
     if (active) widget.current?.editor.focus()
-  }, [active, mode])
+  }, [active])
 
-  return <div ref={host} className={styles.host} data-mode={mode} />
+  return <div ref={host} className={styles.host} />
 }

@@ -9,11 +9,13 @@ import {
 } from 'react'
 import { useStore } from 'zustand'
 import { CHANGE_LETTER, type FilesSnapshot } from '@shared/files'
-import { buildTree, folderPaths, visibleRows, type TreeRow } from '@renderer/files/tree'
+import { FILES_WIDTH } from '@shared/settings'
+import { buildTree, visibleRows, type TreeRow } from '@renderer/files/tree'
 import { useMessages } from '@renderer/i18n/use-messages'
 import { viewOfFiles, type FilesStoreHook } from '@renderer/state/files'
 import { Chevron, FileBadge, FolderIcon } from './FileIcon'
 import { FILES_PANEL_ID } from './files-panel-id'
+import { SideResizeHandle } from './SideResizeHandle'
 import styles from './FilesPanel.module.css'
 
 /** Rows drawn above and below the visible part, so scrolling stays smooth. */
@@ -29,15 +31,34 @@ interface FilesPanelProps {
   onOpenFile?: (path: string) => void
   /** Files an agent changed, by path, with the agent's name. */
   changedBy?: ReadonlyMap<string, string> | undefined
+  /** The panel's width in px, and where a new one goes once dragged. */
+  width?: number
+  onWidthChange?: (width: number) => void
 }
 
 /**
- * The project's files on the right, as in the prototype: all files or
- * only the changed ones, a search, and git's letters and line counts.
+ * The project's files on the right: a search, the tree, and git's
+ * letters and line counts.
  * Big repositories stay fast because only the rows on screen are drawn.
  */
-export function FilesPanel({ projectId, store, fontSize, onOpenFile, changedBy }: FilesPanelProps) {
+export function FilesPanel({
+  projectId,
+  store,
+  fontSize,
+  onOpenFile,
+  changedBy,
+  width = FILES_WIDTH.default,
+  onWidthChange
+}: FilesPanelProps) {
   const t = useMessages()
+  // Follows the pointer while dragging, and holds the new width until the
+  // saved one comes back, so the panel doesn't jump back in between.
+  // It counts only while the saved width is still the one it started from.
+  const [drag, setDrag] = useState<{ width: number; from: number } | null>(null)
+  const shownWidth = drag?.from === width ? drag.width : width
+  const setDragWidth = (next: number): void => {
+    setDrag({ width: next, from: width })
+  }
   const snapshot = useStore(store, (state) => state.snapshots[projectId])
   const failed = useStore(store, (state) => state.failed[projectId] === true)
   const view = useStore(store, (state) => viewOfFiles(state, projectId))
@@ -49,10 +70,9 @@ export function FilesPanel({ projectId, store, fontSize, onOpenFile, changedBy }
   )
   const expanded = useMemo(() => new Set(view.expanded), [view.expanded])
   const rows = useMemo(
-    () => (tree ? visibleRows(tree, { expanded, mode: view.mode, query: view.query }) : []),
-    [tree, expanded, view.mode, view.query]
+    () => (tree ? visibleRows(tree, { expanded, query: view.query }) : []),
+    [tree, expanded, view.query]
   )
-  const changedCount = snapshot?.changes.length ?? 0
 
   const treeFont = Math.max(13, fontSize - 2)
   const rowHeight = Math.max(30, Math.round(treeFont * 1.6) + 8)
@@ -62,90 +82,33 @@ export function FilesPanel({ projectId, store, fontSize, onOpenFile, changedBy }
       id={FILES_PANEL_ID}
       className={styles.panel}
       aria-label={t.filesLabel}
-      style={{ fontSize: treeFont }}
+      style={{ fontSize: treeFont, width: shownWidth }}
     >
+      {onWidthChange && (
+        <SideResizeHandle
+          label={t.filesResize}
+          width={shownWidth}
+          min={FILES_WIDTH.min}
+          // Leave the code at least 360px beside the panel.
+          max={() => Math.max(FILES_WIDTH.min, Math.min(FILES_WIDTH.max, window.innerWidth - 360))}
+          onResize={setDragWidth}
+          onCommit={(next) => {
+            setDragWidth(next)
+            onWidthChange(next)
+          }}
+          onReset={() => {
+            setDragWidth(FILES_WIDTH.default)
+            onWidthChange(FILES_WIDTH.default)
+          }}
+        />
+      )}
       <div className={styles.header}>
-        <div className={styles.titleRow}>
-          <h2 className={styles.heading}>{t.filesTitle}</h2>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label={t.filesCollapseAll}
-            title={t.filesCollapseAll}
-            onClick={() => {
-              actions.setExpanded(projectId, [])
-            }}
-          >
-            <svg
-              aria-hidden="true"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m7 20 5-5 5 5M7 4l5 5 5-5" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label={t.filesExpandAll}
-            title={t.filesExpandAll}
-            disabled={!tree}
-            onClick={() => {
-              if (tree) actions.setExpanded(projectId, folderPaths(tree))
-            }}
-          >
-            <svg
-              aria-hidden="true"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m7 15 5 5 5-5M7 9l5-5 5 5" />
-            </svg>
-          </button>
-        </div>
-        <div className={styles.modes} role="group" aria-label={t.filesModeLabel}>
-          <button
-            type="button"
-            className={styles.mode}
-            aria-pressed={view.mode === 'all'}
-            onClick={() => {
-              actions.setMode(projectId, 'all')
-            }}
-          >
-            {t.filesAll}
-          </button>
-          <button
-            type="button"
-            className={styles.mode}
-            aria-pressed={view.mode === 'changed'}
-            title={`${t.filesChanged} (⌘⇧E)`}
-            onClick={() => {
-              actions.setMode(projectId, 'changed')
-            }}
-          >
-            {t.filesChanged} · {changedCount}
-          </button>
-        </div>
         <label className={styles.search}>
           <span className="visually-hidden">{t.filesSearch}</span>
           <input
             type="search"
             value={view.query}
-            placeholder={
-              view.mode === 'changed' ? t.filesSearchChangedPlaceholder : t.filesSearchPlaceholder
-            }
+            placeholder={t.filesSearchPlaceholder}
             spellCheck={false}
             onChange={(event) => {
               actions.setQuery(projectId, event.target.value)
@@ -169,7 +132,6 @@ export function FilesPanel({ projectId, store, fontSize, onOpenFile, changedBy }
           rowHeight={rowHeight}
           selected={view.selected}
           changedBy={changedBy}
-          showBy={view.mode === 'changed'}
           onToggle={(path) => {
             actions.toggleFolder(projectId, path)
           }}
@@ -195,7 +157,7 @@ function PanelNote({
   snapshot: FilesSnapshot | undefined
   failed: boolean
   rows: readonly TreeRow[]
-  view: { mode: string; query: string }
+  view: { query: string }
 }) {
   const t = useMessages()
   let note: string | null = null
@@ -203,7 +165,6 @@ function PanelNote({
   else if (!snapshot) note = t.filesLoading
   else if (rows.length === 0) {
     if (view.query.trim() !== '') note = t.filesNoMatch
-    else if (view.mode === 'changed') note = snapshot.git ? t.filesNothingChanged : t.filesNotGit
     else note = t.filesEmpty
   }
   return (
@@ -225,8 +186,6 @@ interface TreeListProps {
   rowHeight: number
   selected: string | null
   changedBy?: ReadonlyMap<string, string> | undefined
-  /** Shows who changed a file beside its name, where the list has room. */
-  showBy: boolean
   onToggle: (path: string) => void
   onSetOpen: (path: string, open: boolean) => void
   onSelect: (path: string, open: boolean) => void
@@ -241,7 +200,6 @@ function TreeList({
   rowHeight,
   selected,
   changedBy,
-  showBy,
   onToggle,
   onSetOpen,
   onSelect
@@ -373,7 +331,6 @@ function TreeList({
               focusable={index === focusIndex}
               selected={row.path === selected}
               by={row.kind === 'file' ? changedBy?.get(row.path) : undefined}
-              showBy={showBy}
               onClick={() => {
                 setFocusPath(row.path)
                 if (row.kind === 'folder') onToggle(row.path)
@@ -396,11 +353,10 @@ interface RowProps {
   selected: boolean
   /** The agent that changed this file, if one did. */
   by?: string | undefined
-  showBy: boolean
   onClick: () => void
 }
 
-function Row({ row, index, top, height, focusable, selected, by, showBy, onClick }: RowProps) {
+function Row({ row, index, top, height, focusable, selected, by, onClick }: RowProps) {
   const t = useMessages()
   const change = row.change
   const lines =
@@ -472,7 +428,7 @@ function Row({ row, index, top, height, focusable, selected, by, showBy, onClick
       )}
       {change && (
         <span className={styles.meta} aria-hidden="true">
-          {by && showBy && <span className={styles.by}>{t.agentsBy(by)}</span>}
+          {by && <span className={styles.by}>{t.agentsBy(by)}</span>}
           {lines && (
             <span className={styles.lines}>
               <span className={styles.added}>+{lines.added}</span>{' '}

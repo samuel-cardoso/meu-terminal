@@ -26,6 +26,9 @@ interface UsageChipProps {
 
 const LEVELS: readonly UsageLevel[] = ['ok', 'warn', 'high']
 
+/** A small mark of the agent's own, in its color, before its model's name. */
+const TOOL_MARK: Record<UsageTool, string> = { claude: 'C', codex: 'X' }
+
 /** The worse of a tool's windows, which colors the dot. */
 function worstLevel(windows: readonly (UsageWindow | null)[]): UsageLevel | null {
   const levels = windows.filter((window) => window !== null).map((w) => usageLevel(w.usedPercent))
@@ -220,7 +223,13 @@ export function UsageChip({ snapshot, prefer, onLinkClaude, onUnlinkClaude }: Us
           setOpen((value) => !value)
         }}
       >
-        <span aria-hidden="true" className={styles.dot} data-level={level ?? 'none'} />
+        {shown ? (
+          <span aria-hidden="true" className={styles.mark} data-tool={shown.tool}>
+            {TOOL_MARK[shown.tool]}
+          </span>
+        ) : (
+          <span aria-hidden="true" className={styles.dot} data-level={level ?? 'none'} />
+        )}
         <span aria-hidden="true" className={styles.name}>
           {name}
         </span>

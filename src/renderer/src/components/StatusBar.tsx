@@ -5,9 +5,6 @@ import type { CodeTabView } from '@renderer/state/code'
 import styles from './StatusBar.module.css'
 
 interface StatusBarProps {
-  name: string
-  /** The folder as shown to people, with ~ for home. */
-  path: string
   files: FilesSnapshot | undefined
   /** The code tab on screen, if any: where the cursor is and whether it's saved. */
   editor?: CodeTabView | null
@@ -36,19 +33,21 @@ const BranchIcon = () => (
   </svg>
 )
 
-/** The line at the bottom: where you are and which branch you're on. */
-export function StatusBar({ name, path, files, editor, usage, update }: StatusBarProps) {
+/**
+ * The line at the bottom, kept short: the branch, where the cursor is in
+ * code, a new version when there is one, and the agent's plan limits.
+ */
+export function StatusBar({ files, editor, usage, update }: StatusBarProps) {
   const t = useMessages()
-  const changed = files?.changes.length ?? 0
   return (
     <footer className={styles.bar} aria-label={t.statusLabel}>
-      <span className={styles.project}>
-        <span aria-hidden="true" className={styles.dot} />
-        {name}
-      </span>
-      <span className={styles.path} title={path}>
-        {path}
-      </span>
+      {files?.branch && (
+        <span className={styles.item}>
+          <BranchIcon />
+          <span className="visually-hidden">{t.branchLabel(files.branch)}</span>
+          <span aria-hidden="true">{files.branch}</span>
+        </span>
+      )}
       <span className={styles.spacer} />
       {editor && (
         <>
@@ -63,16 +62,6 @@ export function StatusBar({ name, path, files, editor, usage, update }: StatusBa
             </span>
           )}
         </>
-      )}
-      {files?.branch && (
-        <span className={styles.item}>
-          <BranchIcon />
-          <span className="visually-hidden">{t.branchLabel(files.branch)}</span>
-          <span aria-hidden="true">{files.branch}</span>
-        </span>
-      )}
-      {files?.git && changed > 0 && (
-        <span className={styles.changed}>{t.filesChangedCount(changed)}</span>
       )}
       {update}
       {usage}

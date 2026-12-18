@@ -11,17 +11,17 @@ const session: Session = {
       tabs: [{ kind: 'terminal', cwd: '/Users/demo' }],
       active: 0,
       view: 'terminal',
-      files: { mode: 'all', expanded: [], selected: null }
+      files: { expanded: [], selected: null }
     },
     {
       id: 'p-aurora',
       tabs: [
         { kind: 'terminal', cwd: '/Users/demo/code/aurora-api/src' },
-        { kind: 'file', path: 'src/app.ts', mode: 'changes' }
+        { kind: 'file', path: 'src/app.ts' }
       ],
       active: 1,
       view: 'split',
-      files: { mode: 'changed', expanded: ['src', 'src/lib'], selected: 'src/app.ts' }
+      files: { expanded: ['src', 'src/lib'], selected: 'src/app.ts' }
     }
   ]
 }
@@ -56,12 +56,12 @@ describe('parseSession', () => {
           tabs: [
             { kind: 'file', path: '../secret' },
             { kind: 'file', path: '/etc/passwd' },
-            { kind: 'file', path: 'ok.ts', mode: 'weird' },
+            { kind: 'file', path: 'ok.ts' },
             { kind: 'browser' }
           ],
           active: 0,
           view: 'nope',
-          files: { mode: 'x', expanded: ['src', 'src', '..', 3], selected: '/abs' }
+          files: { expanded: ['src', 'src', '..', 3], selected: '/abs' }
         },
         { id: 'p-aurora', tabs: [] },
         { id: 'bad id!', tabs: [] }
@@ -77,14 +77,14 @@ describe('parseSession', () => {
           tabs: [{ kind: 'terminal', cwd: null }],
           active: 0,
           view: 'terminal',
-          files: { mode: 'all', expanded: [], selected: null }
+          files: { expanded: [], selected: null }
         },
         {
           id: 'p-aurora',
-          tabs: [{ kind: 'file', path: 'ok.ts', mode: 'code' }],
+          tabs: [{ kind: 'file', path: 'ok.ts' }],
           active: 0,
           view: 'terminal',
-          files: { mode: 'all', expanded: ['src'], selected: null }
+          files: { expanded: ['src'], selected: null }
         }
       ]
     })

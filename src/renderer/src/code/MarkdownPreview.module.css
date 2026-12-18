@@ -1,0 +1,133 @@
+.preview {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 24px 32px 48px;
+  color: var(--color-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+.preview:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.page {
+  max-width: 820px;
+}
+
+.page > :first-child {
+  margin-top: 0;
+}
+
+.page h1,
+.page h2,
+.page h3,
+.page h4 {
+  margin: 1.4em 0 0.5em;
+  line-height: 1.25;
+  font-weight: var(--font-weight-bold);
+}
+
+.page h1 {
+  font-size: 1.8em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.page h2 {
+  font-size: 1.4em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.page h3 {
+  font-size: 1.15em;
+}
+
+.page p,
+.page ul,
+.page ol,
+.page blockquote,
+.page table,
+.page pre {
+  margin: 0 0 1em;
+}
+
+.page ul,
+.page ol {
+  padding-left: 1.6em;
+}
+
+.page li + li {
+  margin-top: 0.25em;
+}
+
+.page a {
+  color: var(--project-color, var(--color-accent));
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.page blockquote {
+  padding: 0 1em;
+  border-left: 3px solid var(--color-control-border);
+  color: var(--color-text-secondary);
+}
+
+.page code {
+  padding: 0.15em 0.35em;
+  border-radius: var(--radius-sm);
+  background: var(--color-control);
+  font-family: var(--font-family);
+  font-size: 0.9em;
+}
+
+.page pre {
+  padding: 12px 14px;
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-surface);
+}
+
+.page pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.page table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.page th,
+.page td {
+  padding: 6px 12px;
+  border: 1px solid var(--color-control-border);
+  text-align: left;
+}
+
+.page th {
+  background: var(--color-control);
+  font-weight: var(--font-weight-bold);
+}
+
+.page hr {
+  border: 0;
+  border-top: 1px solid var(--color-divider);
+  margin: 1.5em 0;
+}
+
+.page input[type='checkbox'] {
+  margin-right: 0.4em;
+}
+
+.image {
+  padding: 0.1em 0.4em;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--color-control-border);
+  color: var(--color-text-muted);
+}

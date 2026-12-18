@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_PROJECTS } from '@shared/projects'
 import { EMPTY_SAVED_SESSION, type Session } from '@shared/session'
 import { DEFAULT_SETTINGS } from '@shared/settings'
-import { createCodeStore } from './code'
 import { createFilesStore } from './files'
 import { createProjectsStore } from './projects'
 import { createServersStore } from './servers'
@@ -17,7 +16,6 @@ function stores(): SessionStores {
     terminals,
     servers: createServersStore(),
     files: createFilesStore(),
-    code: createCodeStore(),
     settings: createSettingsStore({ ...DEFAULT_SETTINGS }),
     projects: createProjectsStore({ ...EMPTY_PROJECTS }, '/Users/ana')
   }

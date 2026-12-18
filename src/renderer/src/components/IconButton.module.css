@@ -1,0 +1,76 @@
+.toggle {
+  width: 32px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+  color: var(--color-text-secondary);
+  transition: background-color var(--duration-fast) var(--easing);
+}
+
+.toggle:hover {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}
+
+/* A switch that is on: a solid fill and its icon in the project color. */
+.toggle[aria-pressed='true'] {
+  background: var(--color-window);
+  border-color: var(--project-color, var(--color-accent));
+  color: var(--project-color, var(--color-accent));
+}
+
+/*
+ * A small tooltip under an icon button, from its data-tip text. It shows
+ * after a short pause on hover, and at once on keyboard focus.
+ */
+.tip {
+  position: relative;
+}
+
+.tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 100;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--duration-fast) var(--easing),
+    visibility 0s linear var(--duration-fast);
+}
+
+/* Near the window's right edge the tooltip lines up with the button's right side. */
+.tip[data-tip-side='end']::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.tip:hover::after {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 350ms;
+}
+
+.tip:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}

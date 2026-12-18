@@ -24,7 +24,6 @@ function setup(running: string[] = [], { withAgents = false }: { withAgents?: bo
     color: 'purple',
     groupId: group
   })
-  const onAdd = vi.fn()
   const onEdit = vi.fn()
   const onEditHome = vi.fn()
   act(() => {
@@ -36,7 +35,6 @@ function setup(running: string[] = [], { withAgents = false }: { withAgents?: bo
     <Sidebar
       projects={projects}
       terminals={terminals}
-      onAdd={onAdd}
       onEdit={onEdit}
       onEditHome={onEditHome}
       runningServers={runningServers}
@@ -45,7 +43,7 @@ function setup(running: string[] = [], { withAgents = false }: { withAgents?: bo
       onOpenTeam={onOpenTeam}
     />
   )
-  return { projects, terminals, aurora, group, onAdd, onEdit, onEditHome, onOpenTeam }
+  return { projects, terminals, aurora, group, onEdit, onEditHome, onOpenTeam }
 }
 
 describe('Sidebar', () => {
@@ -106,21 +104,8 @@ describe('Sidebar', () => {
     expect(screen.queryByRole('button', { name: /^nebula-web/ })).toBeNull()
   })
 
-  it('filters by name and says when nothing matches', async () => {
-    setup()
-    const filter = screen.getByRole('searchbox', { name: 'Filter projects' })
-    await userEvent.type(filter, 'nebula-w')
-    expect(screen.queryByRole('button', { name: /^aurora-api/ })).toBeNull()
-    expect(screen.getByRole('button', { name: /^nebula-web/ })).toBeVisible()
-    await userEvent.clear(filter)
-    await userEvent.type(filter, 'zzz')
-    expect(screen.getByText('No project with that name.')).toBeVisible()
-  })
-
-  it('opens the add and edit actions', async () => {
-    const { onAdd, onEdit, aurora } = setup()
-    await userEvent.click(screen.getByRole('button', { name: 'Add project' }))
-    expect(onAdd).toHaveBeenCalledOnce()
+  it('opens the edit action', async () => {
+    const { onEdit, aurora } = setup()
     await userEvent.click(screen.getByRole('button', { name: 'Edit aurora-api' }))
     expect(onEdit).toHaveBeenCalledWith(aurora)
   })

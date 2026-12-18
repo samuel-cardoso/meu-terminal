@@ -1,5 +1,5 @@
 import { useMessages } from '@renderer/i18n/use-messages'
-import styles from './ThemeToggle.module.css'
+import styles from './IconButton.module.css'
 
 const GearIcon = () => (
   <svg
@@ -24,9 +24,10 @@ export function SettingsButton({ onOpen }: { onOpen: () => void }) {
   return (
     <button
       type="button"
-      className={styles.toggle}
+      className={`${styles.toggle} ${styles.tip}`}
       aria-label={t.settings}
-      title={t.settings}
+      data-tip={`${t.settings} (⌘,)`}
+      data-tip-side="end"
       onClick={onOpen}
     >
       <GearIcon />

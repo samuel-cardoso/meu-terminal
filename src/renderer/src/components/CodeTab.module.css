@@ -51,25 +51,7 @@
   align-items: center;
   gap: 8px;
   font-weight: var(--font-weight-bold);
-}
-
-.badge {
-  padding: 1px 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid currentColor;
-  font-size: var(--font-size-xs);
-}
-
-.change[data-kind='modified'] .badge {
-  color: var(--color-warning);
-}
-
-.change[data-kind='added'] .badge {
-  color: var(--color-success);
-}
-
-.change[data-kind='deleted'] .badge {
-  color: var(--color-danger);
+  white-space: nowrap;
 }
 
 .added {
@@ -84,35 +66,9 @@
   flex: 1;
 }
 
-.segmented {
+.tools {
   display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-control-border);
-  background: var(--color-control);
-}
-
-.segment {
-  height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  white-space: nowrap;
-}
-
-.segment:hover {
-  color: var(--color-text);
-}
-
-/* The chosen option is filled with the project color, as in the file panel. */
-.segment[aria-pressed='true'] {
-  background: var(--project-color, var(--color-accent));
-  color: var(--color-window);
+  gap: var(--space-2);
 }
 
 .banner {

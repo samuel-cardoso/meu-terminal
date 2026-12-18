@@ -5,7 +5,6 @@ import {
   type SessionTab
 } from '@shared/session'
 import { DEFAULT_FILES_VIEW, type FilesState } from './files'
-import { viewOfCode, type CodeState } from './code'
 import type { ServersState } from './servers'
 import { activeKeyOf, tabsOf, type TerminalsState } from './terminals'
 
@@ -14,7 +13,6 @@ export interface SessionSources {
   terminals: Pick<TerminalsState, 'tabs' | 'activeByProject'>
   servers: Pick<ServersState, 'views'>
   files: Pick<FilesState, 'views'>
-  code: Pick<CodeState, 'views'>
   /** The project on screen; null is the home folder. */
   activeProjectId: string | null
   /** Saved projects, in the list's order. */
@@ -43,13 +41,12 @@ export function captureSession(sources: SessionSources): Session {
       id,
       tabs: tabs.map((tab): SessionTab =>
         tab.kind === 'file' && tab.path !== null
-          ? { kind: 'file', path: tab.path, mode: viewOfCode(sources.code, tab.key).mode }
+          ? { kind: 'file', path: tab.path }
           : { kind: 'terminal', cwd: null }
       ),
       active: tabs.findIndex((tab) => tab.key === activeKey),
       view: view ?? 'terminal',
       files: {
-        mode: files.mode,
         expanded: [...files.expanded].sort(),
         selected: files.selected
       }
@@ -90,8 +87,7 @@ export async function withShellFolders(
 export interface SessionTargets {
   terminals: Pick<TerminalsState, 'restore'>
   servers: Pick<ServersState, 'setView'>
-  files: Pick<FilesState, 'setMode' | 'setExpanded' | 'select'>
-  code: Pick<CodeState, 'setMode'>
+  files: Pick<FilesState, 'setExpanded' | 'select'>
 }
 
 /**
@@ -108,18 +104,11 @@ export function applySession(
   for (const project of session.projects) {
     const { id } = project
     if (id !== null && !known.has(id)) continue
-    const keys = targets.terminals.restore(id, project.tabs, project.active)
-    project.tabs.forEach((tab, index) => {
-      const key = keys[index]
-      if (tab.kind === 'file' && key !== undefined && tab.mode === 'changes') {
-        targets.code.setMode(key, 'changes')
-      }
-    })
+    targets.terminals.restore(id, project.tabs, project.active)
     if (id === null) continue
     // Set even when they match the defaults, so the project counts as part
     // of the session again and nothing reads as changed right after opening.
     targets.servers.setView(id, project.view)
-    targets.files.setMode(id, project.files.mode)
     targets.files.setExpanded(id, [...project.files.expanded])
     targets.files.select(id, project.files.selected)
   }

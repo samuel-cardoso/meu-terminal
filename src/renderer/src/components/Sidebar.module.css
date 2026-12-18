@@ -8,68 +8,11 @@
   background: var(--color-sidebar);
 }
 
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 14px 10px;
-}
-
-.titleRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.heading {
-  flex: 1;
-  margin: 0;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.add {
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 7px;
-  border: 1px dashed var(--color-control-border);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: 16px;
-  font-weight: var(--font-weight-semibold);
-}
-
-.add:hover {
-  background: var(--color-control-hover);
-  color: var(--color-text);
-}
-
-.filter {
-  height: 34px;
-  padding: 0 10px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-control-border);
-  background: var(--color-control);
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-}
-
-.filter::placeholder {
-  color: var(--color-text-muted);
-  opacity: 1;
-}
-
 .scroll {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 0 8px 4px;
+  padding: 10px 8px 4px;
 }
 
 .list {
@@ -246,13 +189,6 @@
 .edit:hover {
   background: var(--color-control);
   color: var(--color-text);
-}
-
-.empty {
-  margin: 0;
-  padding: 12px 8px;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
 }
 
 .groupHeader {

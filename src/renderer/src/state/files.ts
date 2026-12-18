@@ -1,17 +1,14 @@
 import { create } from 'zustand'
 import type { FilesSnapshot } from '@shared/files'
-import type { FilesMode } from '@renderer/files/tree'
 
 /** How one project's file panel is set up: kept while the app runs. */
 export interface FilesView {
-  mode: FilesMode
   query: string
   expanded: string[]
   selected: string | null
 }
 
 export const DEFAULT_FILES_VIEW: Readonly<FilesView> = Object.freeze({
-  mode: 'all',
   query: '',
   expanded: [],
   selected: null
@@ -24,8 +21,6 @@ export interface FilesState {
   views: Record<string, FilesView>
   received: (snapshot: FilesSnapshot) => void
   fail: (projectId: string) => void
-  setMode: (projectId: string, mode: FilesMode) => void
-  toggleChangedOnly: (projectId: string) => void
   setQuery: (projectId: string, query: string) => void
   toggleFolder: (projectId: string, path: string) => void
   setFolderOpen: (projectId: string, path: string, open: boolean) => void
@@ -67,12 +62,6 @@ export const createFilesStore = () =>
       },
       fail(projectId) {
         set((state) => ({ failed: { ...state.failed, [projectId]: true } }))
-      },
-      setMode(projectId, mode) {
-        patchView(projectId, () => ({ mode }))
-      },
-      toggleChangedOnly(projectId) {
-        patchView(projectId, (view) => ({ mode: view.mode === 'changed' ? 'all' : 'changed' }))
       },
       setQuery(projectId, query) {
         patchView(projectId, () => ({ query }))

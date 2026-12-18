@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EMPTY_PROJECTS } from '@shared/projects'
 import { DEFAULT_SETTINGS, type Settings } from '@shared/settings'
-import { createCodeStore, viewOfCode } from '@renderer/state/code'
-import { createFilesStore, viewOfFiles } from '@renderer/state/files'
+import { createCodeStore } from '@renderer/state/code'
+import { createFilesStore } from '@renderer/state/files'
 import { createProjectsStore } from '@renderer/state/projects'
 import { createServersStore, viewOf } from '@renderer/state/servers'
 import { createSettingsStore } from '@renderer/state/settings'
@@ -83,26 +83,11 @@ describe('runAppCommand', () => {
     expect(ctx.servers.getState().views).toEqual({})
   })
 
-  it('shows and hides the file panel and its changed-only filter', async () => {
+  it('shows and hides the file panel', async () => {
     const ctx = context({ filesOpen: false })
-    runAppCommand('files.toggleChanged', ctx)
-    expect(ctx.files.getState().views).toEqual({})
-    const id = ctx.projects.getState().addProject({
-      path: '/code/aurora',
-      name: 'aurora',
-      color: 'teal',
-      groupId: null
-    })
-    if (!id) throw new Error('Project not added')
-    ctx.projects.getState().select(id)
-
-    // Closed panel: ⌘⇧E opens it straight on the changed files.
-    runAppCommand('files.toggleChanged', ctx)
+    runAppCommand('files.toggle', ctx)
     await tick()
     expect(ctx.settings.getState().settings.filesOpen).toBe(true)
-    expect(viewOfFiles(ctx.files.getState(), id).mode).toBe('changed')
-    runAppCommand('files.toggleChanged', ctx)
-    expect(viewOfFiles(ctx.files.getState(), id).mode).toBe('all')
     runAppCommand('files.toggle', ctx)
     await tick()
     expect(ctx.settings.getState().settings.filesOpen).toBe(false)
@@ -152,17 +137,18 @@ describe('runAppCommand', () => {
     expect(stop).toHaveBeenLastCalledWith('pty-8')
   })
 
-  it('switches the active code tab between code and changes, and leaves terminals alone', () => {
+  it('shows changes side by side or in one column from a code tab, and leaves terminals alone', async () => {
     const ctx = context()
-    runAppCommand('code.toggleChanges', ctx)
-    const terminal = activeKeyOf(ctx.terminals.getState())
-    expect(viewOfCode(ctx.code.getState(), terminal ?? '').mode).toBe('code')
+    runAppCommand('code.toggleSideBySide', ctx)
+    await tick()
+    expect(ctx.settings.getState().settings.diffLayout).toBe('unified')
 
     ctx.terminals.getState().openFile('src/orbits.ts')
-    const file = activeKeyOf(ctx.terminals.getState()) ?? ''
-    runAppCommand('code.toggleChanges', ctx)
-    expect(viewOfCode(ctx.code.getState(), file).mode).toBe('changes')
-    runAppCommand('code.toggleChanges', ctx)
-    expect(viewOfCode(ctx.code.getState(), file).mode).toBe('code')
+    runAppCommand('code.toggleSideBySide', ctx)
+    await tick()
+    expect(ctx.settings.getState().settings.diffLayout).toBe('split')
+    runAppCommand('code.toggleSideBySide', ctx)
+    await tick()
+    expect(ctx.settings.getState().settings.diffLayout).toBe('unified')
   })
 })

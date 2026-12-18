@@ -1,8 +1,8 @@
-import { useId, useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { useStore } from 'zustand'
 import { displayPath, type Project, type ProjectGroup } from '@shared/projects'
 import { useMessages } from '@renderer/i18n/use-messages'
-import { matchesQuery, normalize, type ProjectsStoreHook } from '@renderer/state/projects'
+import type { ProjectsStoreHook } from '@renderer/state/projects'
 import type { TerminalsStoreHook } from '@renderer/state/terminals'
 import { SIDEBAR_ID } from './sidebar-id'
 import styles from './Sidebar.module.css'
@@ -10,7 +10,6 @@ import styles from './Sidebar.module.css'
 interface SidebarProps {
   projects: ProjectsStoreHook
   terminals: TerminalsStoreHook
-  onAdd: () => void
   onEdit: (projectId: string) => void
   /** The home folder's ⋯, which offers taking it off the list. */
   onEditHome?: () => void
@@ -64,7 +63,6 @@ const colorVar = (project: Project | null): CSSProperties =>
 export function Sidebar({
   projects,
   terminals,
-  onAdd,
   onEdit,
   onEditHome,
   runningServers = new Set(),
@@ -74,8 +72,6 @@ export function Sidebar({
   onOpenTeam
 }: SidebarProps) {
   const t = useMessages()
-  const filterId = useId()
-  const [query, setQuery] = useState('')
   const list = useStore(projects, (state) => state.projects)
   const groups = useStore(projects, (state) => state.groups)
   const activeId = useStore(projects, (state) => state.activeId)
@@ -90,23 +86,16 @@ export function Sidebar({
     return byProject
   }, [tabs])
 
-  const filtering = query.trim().length > 0
-  const visible = list.filter((project) => matchesQuery(project, query))
-  const showHome =
-    !homeHidden &&
-    (!filtering ||
-      normalize(t.homeFolder).includes(normalize(query.trim())) ||
-      query.trim() === '~')
+  const showHome = !homeHidden
   // The home folder can leave the list only while a project can take its place.
   const homeEditable = onEditHome !== undefined && list.length > 0
-  const ungrouped = visible.filter((project) => project.groupId === null)
+  const ungrouped = list.filter((project) => project.groupId === null)
   const sections = groups
     .map((group) => ({
       group,
-      items: visible.filter((project) => project.groupId === group.id)
+      items: list.filter((project) => project.groupId === group.id)
     }))
     .filter((section) => section.items.length > 0)
-  const nothing = !showHome && visible.length === 0
 
   const row = (project: Project | null) => {
     const id = project?.id ?? null
@@ -171,8 +160,7 @@ export function Sidebar({
   }
 
   const section = ({ group, items }: { group: ProjectGroup; items: Project[] }) => {
-    // While filtering, every group with a match stays open.
-    const open = filtering || !group.collapsed
+    const open = !group.collapsed
     const listId = `group-${group.id}`
     const team = agentsByGroup.get(group.id)
     return (
@@ -183,7 +171,6 @@ export function Sidebar({
             className={styles.groupButton}
             aria-expanded={open}
             aria-controls={listId}
-            disabled={filtering}
             onClick={() => {
               toggleGroup(group.id)
             }}
@@ -224,41 +211,6 @@ export function Sidebar({
 
   return (
     <nav id={SIDEBAR_ID} className={styles.sidebar} aria-label={t.projectsLabel}>
-      <div className={styles.header}>
-        <div className={styles.titleRow}>
-          <h2 className={styles.heading}>{t.projectsLabel}</h2>
-          <button
-            type="button"
-            className={styles.add}
-            aria-label={t.addProject}
-            title={`${t.addProject} (⌘O)`}
-            onClick={onAdd}
-          >
-            +
-          </button>
-        </div>
-        <label htmlFor={filterId} className="visually-hidden">
-          {t.filterProjects}
-        </label>
-        <input
-          id={filterId}
-          type="search"
-          className={styles.filter}
-          placeholder={t.filterPlaceholder}
-          value={query}
-          spellCheck={false}
-          autoComplete="off"
-          onChange={(event) => {
-            setQuery(event.target.value)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && query) {
-              setQuery('')
-              event.preventDefault()
-            }
-          }}
-        />
-      </div>
       <div className={styles.scroll}>
         {(showHome || ungrouped.length > 0) && (
           <ul className={styles.list}>
@@ -267,7 +219,6 @@ export function Sidebar({
           </ul>
         )}
         {sections.map(section)}
-        {nothing && <p className={styles.empty}>{t.noProjectMatch}</p>}
       </div>
     </nav>
   )
