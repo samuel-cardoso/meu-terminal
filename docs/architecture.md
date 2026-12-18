@@ -34,6 +34,7 @@ src/
 e2e/            Playwright tests that launch the built app
 build/          App icon and macOS entitlements, read by electron-builder
 scripts/        Screenshots, icon drawing, measuring and the node-pty fix-up
+site/           The landing page, published with GitHub Pages
 ```
 
 ## Processes and the bridge

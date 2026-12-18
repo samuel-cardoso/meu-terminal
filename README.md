@@ -10,6 +10,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-8FB8FF)](LICENSE)
 ![Platform: macOS](https://img.shields.io/badge/platform-macOS-ECEFF4?logo=apple&logoColor=ECEFF4&labelColor=161A21)
 ![Status: early development](https://img.shields.io/badge/status-early%20development-FFB15C?labelColor=161A21)
+[![Latest release](https://img.shields.io/github/v/release/samuel-cardoso/meu-terminal?label=release&color=FFB15C&labelColor=161A21)](https://github.com/samuel-cardoso/meu-terminal/releases/latest)
 <br />
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -112,9 +113,13 @@ editor and a view of the AI coding agents working in it.
 <img src="docs/assets/screenshot-limits.png" width="880" alt="The plan limits panel over a fictional project: Claude Code and Codex, each with its 5-hour session and week, how much is used and when each resets" />
 </div>
 
-**Install it** — grab the `.dmg` for your Mac from the
-[latest CI run](https://github.com/samuel-cardoso/meu-terminal/actions/workflows/ci.yml)
-or build it yourself, as [docs/packaging.md](docs/packaging.md) explains.
+**Install it** — download the `.dmg` for
+[Apple silicon](https://github.com/samuel-cardoso/meu-terminal/releases/latest/download/Meu-Terminal-arm64.dmg)
+or [Intel](https://github.com/samuel-cardoso/meu-terminal/releases/latest/download/Meu-Terminal-x64.dmg)
+from the [latest release](https://github.com/samuel-cardoso/meu-terminal/releases/latest),
+or see the [landing page](https://samuel-cardoso.github.io/meu-terminal/).
+The app isn't signed yet, so the first launch needs **Open Anyway** in System
+Settings › Privacy & Security; [docs/packaging.md](docs/packaging.md) explains.
 
 ## Keyboard shortcuts
 

@@ -33,6 +33,10 @@ docs: explain how to run the end-to-end tests
 Common types: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`,
 `chore`, `perf`, `style`.
 
+The messages also make the releases: `feat` and `fix` commits go into
+`CHANGELOG.md` and decide the next version number. See
+[docs/packaging.md](docs/packaging.md#releases).
+
 ## Code layout
 
 See [docs/architecture.md](docs/architecture.md). In short:
