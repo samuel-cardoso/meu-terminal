@@ -122,7 +122,8 @@
   padding-right: 8px;
   border-radius: var(--radius-sm);
   color: var(--color-text);
-  cursor: default;
+  /* Files and folders open on a click, so they look clickable. */
+  cursor: pointer;
   white-space: nowrap;
 }
 
