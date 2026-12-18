@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.4.1](https://github.com/samuel-cardoso/meu-terminal/compare/v0.4.0...v0.4.1) (2026-12-18)
+
+
+### Bug fixes
+
+* **terminal:** take a history suggestion with a key pressed before it shows ([414b49a](https://github.com/samuel-cardoso/meu-terminal/commit/414b49ac3c354d383c30e6155b666a8da437c298))
+* **updates:** wait for a new release's files before offering it ([8fd42e3](https://github.com/samuel-cardoso/meu-terminal/commit/8fd42e36ce18da1ff21826501041863c2ae3a433))
+* **updates:** wait for a new release's files before offering it ([235739e](https://github.com/samuel-cardoso/meu-terminal/commit/235739e9f9936d1a06d508fb1112176b4fb9c911))
+
 ## [0.4.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.3.0...v0.4.0) (2026-12-18)
 
 
