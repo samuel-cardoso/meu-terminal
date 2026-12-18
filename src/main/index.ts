@@ -161,6 +161,15 @@ function applyTheme(settings: Settings): void {
   }
 }
 
+/**
+ * A packaged app carries the m_ icon in its bundle. Run from source, the Dock
+ * would show Electron's own, so point it at the same picture.
+ */
+function showDevelopmentIcon(): void {
+  if (app.isPackaged || process.platform !== 'darwin') return
+  app.dock?.setIcon(join(app.getAppPath(), 'build/icon.png'))
+}
+
 async function main(): Promise<void> {
   if (!app.requestSingleInstanceLock()) {
     app.quit()
@@ -169,6 +178,7 @@ async function main(): Promise<void> {
 
   hardenApp(appUrl)
   await app.whenReady()
+  showDevelopmentIcon()
 
   const store = new SettingsStore(join(app.getPath('userData'), 'settings.json'))
   const settings = await store.load()
