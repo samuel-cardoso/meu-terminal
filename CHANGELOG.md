@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.3.0...v0.4.0) (2026-12-18)
+
+
+### Features
+
+* **terminal:** history suggestions, editing the line with the mouse and Shift+Enter ([49e041d](https://github.com/samuel-cardoso/meu-terminal/commit/49e041d67ad1c428989b2e69dd4e30b02fc0ae87))
+
 ## [0.3.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.2.0...v0.3.0) (2026-12-18)
 
 
