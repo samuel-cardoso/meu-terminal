@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   isTypingKey,
+  keysAlongRow,
   keysToDelete,
   keysToMove,
   lineRows,
   macEditingKeys,
+  promptBox,
+  promptDeletion,
+  rowKeys,
   type LineCells
 } from './line-editing'
 
@@ -139,5 +143,96 @@ describe('keys', () => {
     expect(key('Backspace', { altKey: true })).toBe('\x17')
     expect(key('ArrowLeft', {})).toBeNull()
     expect(key('k', { metaKey: true })).toBeNull()
+  })
+})
+
+describe("Claude Code's input box", () => {
+  const rule = '─'.repeat(30)
+  // A 30-wide box. Claude Code leaves 2 cells free on the right, so a full
+  // row holds 26 characters after the indent of 2.
+  const box = screen(30, [
+    'output',
+    rule,
+    '❯ the quick brown fox jumps',
+    '  over the lazy dog and',
+    '  [Image #1] runs home',
+    rule,
+    '  ⏵⏵ auto mode on'
+  ])
+  const UP = '\x1b[A'
+  const DOWN = '\x1b[B'
+
+  it('finds the rows between the two lines', () => {
+    expect(promptBox(box, 3)).toEqual({ top: 2, bottom: 4, width: 30 })
+    expect(promptBox(box, 0)).toBeNull()
+    expect(promptBox(box, 6)).toBeNull()
+  })
+
+  it('needs the prompt on the first row', () => {
+    const drawn = screen(20, [rule, 'just some text', rule])
+    expect(promptBox(drawn, 1)).toBeNull()
+  })
+
+  it('goes between rows with the up and down keys', () => {
+    expect(rowKeys(-2, normal)).toBe(UP.repeat(2))
+    expect(rowKeys(1, normal)).toBe(DOWN)
+    expect(rowKeys(-1, { applicationCursorKeys: true })).toBe('\x1bOA')
+  })
+
+  it('moves along a row, stopping at the indent and the end of the text', () => {
+    const found = promptBox(box, 3)
+    if (!found) throw new Error('no box')
+    // From after "lazy" (x 15) to the "o" of "over".
+    expect(keysAlongRow(box, found, { x: 15, y: 3 }, 2, normal)).toBe(LEFT.repeat(13))
+    expect(keysAlongRow(box, found, { x: 15, y: 3 }, 0, normal)).toBe(LEFT.repeat(13))
+    expect(keysAlongRow(box, found, { x: 15, y: 3 }, 29, normal)).toBe(RIGHT.repeat(8))
+  })
+
+  it('counts a pasted image as one character', () => {
+    const found = promptBox(box, 4)
+    if (!found) throw new Error('no box')
+    // From the end of "runs home" back to the start of the row.
+    expect(keysAlongRow(box, found, { x: 22, y: 4 }, 2, normal)).toBe(LEFT.repeat(11))
+    // A click in the middle of the tag goes to its nearer side.
+    expect(keysAlongRow(box, found, { x: 22, y: 4 }, 5, normal)).toBe(LEFT.repeat(11))
+    expect(keysAlongRow(box, found, { x: 22, y: 4 }, 10, normal)).toBe(LEFT.repeat(10))
+  })
+
+  it('deletes a selection across rows, counting the space each row ended at', () => {
+    const found = promptBox(box, 4)
+    if (!found) throw new Error('no box')
+    // "fox jumps" + space + "over".
+    const deletion = promptDeletion(box, found, {
+      start: { x: 18, y: 2 },
+      end: { x: 6, y: 3 }
+    })
+    expect(deletion).toEqual({ end: { x: 6, y: 3 }, count: 14 })
+  })
+
+  it('knows a long word cut in two has no space between the rows', () => {
+    const word = screen(30, [
+      rule,
+      '❯ see https://example.com/aa',
+      '  aaaaaaaaaaaaaaaaaaaaaaaaa end',
+      rule
+    ])
+    const found = promptBox(word, 2)
+    if (!found) throw new Error('no box')
+    const deletion = promptDeletion(word, found, { start: { x: 26, y: 1 }, end: { x: 4, y: 2 } })
+    expect(deletion?.count).toBe(4)
+  })
+
+  it('knows a full row of short words still ended at a space', () => {
+    const full = screen(30, [rule, '❯ aaaaaaa aaaaaaa aaaaaaa bb', '  next words', rule])
+    const found = promptBox(full, 2)
+    if (!found) throw new Error('no box')
+    const deletion = promptDeletion(full, found, { start: { x: 26, y: 1 }, end: { x: 6, y: 2 } })
+    expect(deletion?.count).toBe(7)
+  })
+
+  it('leaves a selection outside the box alone', () => {
+    const found = promptBox(box, 3)
+    if (!found) throw new Error('no box')
+    expect(promptDeletion(box, found, { start: { x: 0, y: 0 }, end: { x: 4, y: 3 } })).toBeNull()
   })
 })

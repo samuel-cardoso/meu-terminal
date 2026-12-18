@@ -10,7 +10,9 @@ import type { CursorStyle, Theme } from '@shared/settings'
 import { typography } from '@shared/theme/tokens'
 import { useMessages } from '@renderer/i18n/use-messages'
 import { useTextLook } from '@renderer/state/text-look'
+import { watchRedrawCopies } from './redraw-copies'
 import { settledResize } from './settled-resize'
+import { attachImagePreview } from './attach-image-preview'
 import { attachLineEditing } from './attach-line-editing'
 import { letterSpacingFor, xtermTheme } from './terminal-theme'
 import styles from './TerminalView.module.css'
@@ -176,10 +178,16 @@ export function TerminalView({
       })
     )
 
+    // Claude Code's redraw after a new size leaves a copy above it; this
+    // takes the copy out once the redraw is done.
+    const redraws = watchRedrawCopies(term)
+    cleanups.push(redraws.dispose)
     // The program hears of a new size once the layout stops moving.
     const ptySize = settledResize(({ cols, rows }) => {
       const id = ptyIdRef.current
-      if (id) api.terminal.resize(id, cols, rows)
+      if (!id) return
+      redraws.resized()
+      api.terminal.resize(id, cols, rows)
     })
     const resizePty = (): void => {
       ptySize.changed({ cols: term.cols, rows: term.rows })
@@ -215,6 +223,7 @@ export function TerminalView({
       cleanups.push(
         api.terminal.onData(({ id, data }) => {
           if (id !== ptyIdRef.current) return
+          redraws.output(data)
           term.write(data)
           latest.current.onOutput?.(data)
         }),
@@ -242,6 +251,11 @@ export function TerminalView({
         isMac
       )
       cleanups.push(editing.dispose)
+      const previews = attachImagePreview(term, container, {
+        readImage: () => api.clipboard.image(),
+        label: (n) => latest.current.t.pastedImage(n)
+      })
+      cleanups.push(previews.dispose)
       const typed = term.onData(editing.type)
       const resized = term.onResize(resizePty)
       const titled = term.onTitleChange((title) => {

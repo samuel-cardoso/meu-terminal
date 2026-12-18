@@ -23,3 +23,26 @@
 .screen :global(.xterm-viewport) {
   background-color: var(--color-window) !important;
 }
+
+/*
+ * The picture behind a "[Image #N]" tag, shown while the pointer rests on
+ * the tag. It sits on the page, outside the terminal, so it is never cut off.
+ */
+.imagePreview {
+  position: fixed;
+  z-index: 50;
+  padding: var(--space-1);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  pointer-events: none;
+}
+
+.imagePreview[hidden] {
+  display: none;
+}
+
+.imagePreview img {
+  display: block;
+  border-radius: var(--radius-sm);
+}

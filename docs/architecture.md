@@ -115,6 +115,18 @@ stops at the end of the command (before the gap of a right-side prompt). It
 waits for the shell to echo what was just typed before counting, and holds
 back typing until the arrows have gone.
 
+Claude Code's prompt wraps long text itself, inside a box drawn between two
+lines of ─, so its rows aren't marked as wrapped. When the cursor is in that
+box (found by those lines and the "❯ " on its first row), a click on another
+row of the box first sends ↑ or ↓, which Claude Code moves between its rows
+with, waits for it to redraw, and then counts along the row from where its
+cursor really landed. Deleting a selection across rows counts one character
+where a row ended at a space or a line break and none where a word too long
+for a row was cut in two, and a tag like "[Image #1]" or "[Pasted text #1]"
+counts as one character, as Claude Code's arrows skip it whole. ↑ and ↓ are
+never sent past the first or last row (they would bring back an earlier
+prompt) or after a "/" (they would pick a command).
+
 It only acts when a line editor is reading: the normal screen, no program
 asking for the mouse, and bracketed paste on, which zsh, recent bash and Claude Code
 turn on while they read a line. Full-screen programs keep every click. On a
@@ -122,6 +134,18 @@ Mac, ⌘ and ⌥ with the arrows and ⌫ become the readline keys for the start
 and end of the line, a word, and deleting back to either. Shift+Enter sends ESC CR,
 which zsh (bound in both emacs and vi mode) and Claude Code read as a line
 break, so a long prompt can span lines instead of being sent.
+
+### Previews of pasted pictures
+
+Claude Code reads a pasted picture from the clipboard itself (on ⌘V's empty
+paste or on Ctrl+V) and shows it as "[Image #N]". When either key reaches a
+terminal, `attach-image-preview.ts` notes the image tags already on screen
+and asks the main process for the clipboard's picture, scaled down to at
+most 720 × 480 (`clipboard-image.ts`). The first new tag that shows up within
+ten seconds gets the picture (`pasted-images.ts`), and a link provider
+underlines that tag and shows the picture beside the pointer while it rests
+there. A click on the tag still edits the prompt. Each terminal keeps its
+last 20 pictures in memory; nothing is written to disk.
 
 ## Projects
 
@@ -405,6 +429,16 @@ The terminal tells the program inside it about a new size only after the
 layout has stopped moving for a moment (`settled-resize.ts`), so programs that
 redraw their whole screen, like Claude Code, don't leave half-drawn copies
 behind while views switch.
+
+A program that redraws its whole screen after a resize, like Claude Code in
+its classic mode, clears only the visible rows and prints its content again.
+Rows that had already scrolled into the scrollback stay there, so the text
+would show twice. `redraw-copies.ts` watches the output after a resize for
+that full redraw, marks where it starts and, once the output goes quiet,
+compares the scrollback just above with the redrawn text (ignoring spaces and
+drawing characters, which change with the width). When the redraw repeats the
+end of the scrollback, that copy is taken out. Text the redraw does not
+repeat is never touched.
 
 ## Theme and design tokens
 

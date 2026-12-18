@@ -833,3 +833,49 @@ test('suggests from history and edits the command line with the mouse in zsh', a
   await expect.poll(fileText('lines.txt')).toBe('onetwo')
   await app.close()
 })
+
+test('shows a pasted picture while the pointer rests on its [Image #N] tag', async () => {
+  const app = await launch()
+  const page = await app.firstWindow()
+  await expect(page.getByRole('tab', { name: /sh/ })).toBeVisible({ timeout: 15_000 })
+
+  // A small grey picture on the clipboard, as after a screenshot.
+  await app.evaluate(async ({ clipboard, nativeImage, ClipboardItem }) => {
+    const image = nativeImage.createFromBuffer(Buffer.alloc(40 * 20 * 4, 200), {
+      width: 40,
+      height: 20
+    })
+    await clipboard.write([
+      new ClipboardItem({
+        'image/png': new Blob([new Uint8Array(image.toPNG())], { type: 'image/png' })
+      })
+    ])
+  })
+
+  // Stands in for Claude Code, which prints the tag a moment after the paste.
+  await page.locator('.xterm-helper-textarea').first().focus()
+  await page.keyboard.type('clear')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type("sleep 1; printf 'look [Image #%s]\\n' 1")
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Control+v')
+
+  const preview = page.locator('img[alt="Pasted image 1"]')
+  const screen = await page.locator('.xterm-screen').first().boundingBox()
+  if (!screen) throw new Error('no terminal on screen')
+  // The tag is on the second row; rest the pointer along it until the picture shows.
+  await expect(async () => {
+    for (let y = 2; y < 80; y += 6) {
+      for (let x = 2; x < 200; x += 8) {
+        await page.mouse.move(screen.x + x, screen.y + y)
+        if (await preview.isVisible()) return
+      }
+    }
+    throw new Error('no preview yet')
+  }).toPass({ timeout: 15_000 })
+  await expect(preview).toHaveAttribute('src', /^data:image\/png;base64,/)
+
+  await page.mouse.move(screen.x + 400, screen.y + 400)
+  await expect(preview).toBeHidden()
+  await app.close()
+})

@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { isAppCommand, type AppCommand } from '@shared/commands'
 import {
   IpcChannel,
+  type ClipboardImage,
   type MeuTerminalApi,
   type PickedFolder,
   type Platform,
@@ -139,6 +140,9 @@ const api: MeuTerminalApi = {
     openPage: () => ipcRenderer.invoke(IpcChannel.UpdateOpenPage) as Promise<void>
   },
   openExternal: (url) => ipcRenderer.invoke(IpcChannel.OpenExternal, url) as Promise<void>,
+  clipboard: {
+    image: () => ipcRenderer.invoke(IpcChannel.ClipboardImage) as Promise<ClipboardImage | null>
+  },
   onCommand: (listener) =>
     subscribe(IpcChannel.AppCommand, (command) => {
       if (isAppCommand(command)) listener(command satisfies AppCommand)

@@ -48,12 +48,24 @@ export const IpcChannel = {
   AppFlush: 'app:flush',
   AppFlushed: 'app:flushed',
   OpenExternal: 'shell:open-external',
+  ClipboardImage: 'clipboard:image',
   AppCommand: 'app:command'
 } as const
 
 export type Platform = 'darwin' | 'win32' | 'linux' | 'other'
 
 export type Unsubscribe = () => void
+
+/**
+ * A picture on the clipboard, made small enough for a preview. It lives in
+ * the page's memory only and is never saved.
+ */
+export interface ClipboardImage {
+  /** A PNG data URL. */
+  dataUrl: string
+  width: number
+  height: number
+}
 
 export interface ProjectsSnapshot {
   state: ProjectsState
@@ -169,6 +181,10 @@ export interface MeuTerminalApi {
   }
   /** Opens an http(s) link in the default browser. */
   openExternal(url: string): Promise<void>
+  readonly clipboard: {
+    /** The picture on the clipboard, scaled down for a preview, or null when there is none. */
+    image(): Promise<ClipboardImage | null>
+  }
   /** Commands from the app menu and its keyboard shortcuts. */
   onCommand(listener: (command: AppCommand) => void): Unsubscribe
   /**

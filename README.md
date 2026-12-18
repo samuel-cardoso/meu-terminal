@@ -50,11 +50,15 @@ editor and a view of the AI coding agents working in it.
   Settings. If you already use zsh-autosuggestions, yours stays in charge.
 - ✏️ **Edit a long command like text.** Click in the line to put the cursor
   there, select part of it with the mouse and press <kbd>⌫</kbd> or type over
-  it. It works at the shell prompt and in Claude Code's prompt. In zsh,
+  it. It works at the shell prompt and in Claude Code's prompt, also in the
+  middle of a long text pasted there that runs over several lines. In zsh,
   <kbd>⇧</kbd> with the arrows selects too, and on a Mac <kbd>⌘</kbd>
   <kbd>←</kbd> / <kbd>→</kbd>, <kbd>⌥</kbd> <kbd>←</kbd> / <kbd>→</kbd>,
   <kbd>⌘</kbd> <kbd>⌫</kbd> and <kbd>⌥</kbd> <kbd>⌫</kbd> do what they do in
   other apps. <kbd>⇧</kbd> <kbd>↩</kbd> starts a new line instead of sending.
+- 🖼️ **See a pasted picture.** Paste a screenshot into Claude Code and rest
+  the pointer on its **[Image #1]** tag to see the picture again. It stays in
+  memory only and goes away with the tab.
 - 📁 **Projects.** Add a folder, give it a name and a color, and file it in a
   group. Each project keeps its own tabs, and its terminals start in its
   folder. Filter the list and hop back to the last one with <kbd>⌃</kbd>
