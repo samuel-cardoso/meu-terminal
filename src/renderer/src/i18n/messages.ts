@@ -244,6 +244,7 @@ const en = {
   agentsFiles: 'Files changed',
   agentsNoFiles: 'No files changed yet.',
   agentsEvents: 'Latest steps',
+  agentsResizeDetail: 'Details height',
   agentsNoEvents: 'Nothing yet.',
   agentsNone: 'No agent is running here.',
   agentsNoneHint:
@@ -544,6 +545,7 @@ const ptBR: Messages = {
   agentsFiles: 'Arquivos mexidos',
   agentsNoFiles: 'Nenhum arquivo mexido ainda.',
   agentsEvents: 'Últimos eventos',
+  agentsResizeDetail: 'Altura dos detalhes',
   agentsNoEvents: 'Nada ainda.',
   agentsNone: 'Nenhum agente rodando aqui.',
   agentsNoneHint:
