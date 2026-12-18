@@ -1,0 +1,52 @@
+# Packaging with electron-builder: `npm run dist:mac` makes the .dmg files.
+# See docs/packaging.md for signing and notarization, which are optional.
+appId: io.github.meuterminal
+productName: Meu Terminal
+copyright: Copyright © Meu Terminal contributors
+
+directories:
+  buildResources: build
+  output: dist
+
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+  # node-pty's sources, build tools and Windows binaries aren't needed at run time.
+  - '!node_modules/node-pty/{src,deps,scripts,node-addon-api,third_party}/**'
+  - '!node_modules/node-pty/prebuilds/win32-*/**'
+  - '!node_modules/node-pty/{binding.gyp,typings/**}'
+
+# node-pty's native module and its spawn helper can't run from inside the asar.
+asarUnpack:
+  - node_modules/node-pty/**
+
+# node-pty ships N-API prebuilds for macOS, which work with any Electron.
+npmRebuild: false
+
+# No auto-update yet, so no update feed either.
+publish: null
+
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  category: public.app-category.developer-tools
+  icon: build/icon.png
+  darkModeSupport: true
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  # Signing uses a Developer ID certificate when one is available (CSC_LINK, or
+  # the keychain) and notarization runs when Apple credentials are set. Without
+  # them the .dmg is simply unsigned.
+
+dmg:
+  title: Meu Terminal ${version}
+  artifactName: Meu-Terminal-${arch}.${ext}
+
+linux:
+  target: [AppImage]
+  category: Development
+  icon: build/icon.png
+  artifactName: Meu-Terminal-${arch}.${ext}

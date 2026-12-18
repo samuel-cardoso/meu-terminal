@@ -1,0 +1,190 @@
+/* Like terminals, code tabs stay mounted; hidden ones just aren't shown. */
+.tab {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-window);
+}
+
+.tab[hidden] {
+  display: none;
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px 12px 8px 16px;
+  border-bottom: 1px solid var(--color-divider);
+  font-size: var(--font-size-sm);
+}
+
+.crumbs {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+}
+
+.separator {
+  margin: 0 6px;
+}
+
+.fileName {
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: var(--font-weight-bold);
+}
+
+.badge {
+  padding: 1px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid currentColor;
+  font-size: var(--font-size-xs);
+}
+
+.change[data-kind='modified'] .badge {
+  color: var(--color-warning);
+}
+
+.change[data-kind='added'] .badge {
+  color: var(--color-success);
+}
+
+.change[data-kind='deleted'] .badge {
+  color: var(--color-danger);
+}
+
+.added {
+  color: var(--color-success);
+}
+
+.removed {
+  color: var(--color-danger);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+}
+
+.segment {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.segment:hover {
+  color: var(--color-text);
+}
+
+/* The chosen option is filled with the project color, as in the file panel. */
+.segment[aria-pressed='true'] {
+  background: var(--project-color, var(--color-accent));
+  color: var(--color-window);
+}
+
+.banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--color-divider);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  box-shadow: inset 3px 0 0 var(--color-warning);
+}
+
+.bannerButton {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.bannerButton:hover {
+  background: var(--color-control-hover);
+}
+
+.deletedNote {
+  flex: none;
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.note {
+  margin: 0;
+  padding: 24px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.back {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.back:hover {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}
+
+.by {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}

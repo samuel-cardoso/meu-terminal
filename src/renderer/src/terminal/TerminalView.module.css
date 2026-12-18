@@ -1,0 +1,25 @@
+/*
+ * Every terminal stays mounted. Hidden ones keep their size (so a tab
+ * switch never reflows) but aren't painted or reachable.
+ */
+.view {
+  position: absolute;
+  inset: 0;
+  padding: var(--space-3) var(--space-2) var(--space-2) var(--space-4);
+  background: var(--color-window);
+}
+
+.view[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+.screen {
+  width: 100%;
+  height: 100%;
+}
+
+/* Let xterm's scrollbar match the window instead of the default grey. */
+.screen :global(.xterm-viewport) {
+  background-color: var(--color-window) !important;
+}

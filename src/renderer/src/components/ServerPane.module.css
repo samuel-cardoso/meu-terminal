@@ -1,0 +1,188 @@
+.pane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pane[hidden] {
+  display: none;
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-title-bar);
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--color-text-muted);
+}
+
+/* Running: solid green. Starting or stopping: green ring. Stopped: grey ring. */
+.dot[data-status='running'] {
+  background: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.dot[data-status='starting'],
+.dot[data-status='stopping'] {
+  border-color: var(--color-success);
+}
+
+.dot[data-status='failed'] {
+  border-color: var(--color-danger);
+}
+
+.title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.state {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.command {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-window);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.command:hover {
+  color: var(--color-text);
+}
+
+.url {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.urlLabel {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-success);
+}
+
+.actions {
+  margin-left: auto;
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.button,
+.primary {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.button {
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+  color: var(--color-text-secondary);
+}
+
+.button:hover:not(:disabled) {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}
+
+/* Start uses the project's color, as in the prototype. */
+.primary {
+  border: 1px solid var(--project-color, var(--color-accent));
+  background: var(--project-color, var(--color-accent));
+  color: var(--color-window);
+}
+
+.button:disabled,
+.primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.setup {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+
+.note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+}
+
+.label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.row .primary {
+  height: 36px;
+  font-size: var(--font-size-sm);
+}
+
+.input {
+  flex: 1;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}

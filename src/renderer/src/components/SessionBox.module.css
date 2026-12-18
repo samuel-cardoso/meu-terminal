@@ -1,0 +1,89 @@
+.box {
+  margin: 4px 8px 8px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+}
+
+.status {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.status[data-status='saved'] {
+  color: var(--color-success);
+}
+
+.status[data-status='changed'],
+.status[data-status='failed'] {
+  color: var(--color-warning);
+}
+
+.save {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.save:hover {
+  background: var(--color-control-hover);
+}
+
+/* Something to save: the button takes the project's color. */
+.save[data-changed='true'] {
+  border: 2px solid var(--project-color);
+}
+
+.kbd {
+  font: inherit;
+  color: var(--color-text-muted);
+}
+
+.restore {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.restore input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--project-color);
+}

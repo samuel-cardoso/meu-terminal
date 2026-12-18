@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest'
+import {
+  DEFAULT_SETTINGS,
+  applySettingsPatch,
+  clampTerminalFontSize,
+  parseSettings,
+  parseSettingsPatch
+} from './settings'
+
+describe('parseSettings', () => {
+  it('returns the defaults for anything that is not an object', () => {
+    for (const input of [undefined, null, 42, 'dark', [], true]) {
+      expect(parseSettings(input)).toEqual(DEFAULT_SETTINGS)
+    }
+  })
+
+  it('keeps valid values', () => {
+    expect(parseSettings({ version: 1, theme: 'light' }).theme).toBe('light')
+  })
+
+  it('keeps a valid font size and rejects one out of range', () => {
+    expect(parseSettings({ terminalFontSize: 20 }).terminalFontSize).toBe(20)
+    expect(parseSettings({ terminalFontSize: 40 }).terminalFontSize).toBe(16)
+    expect(parseSettings({ terminalFontSize: 15.5 }).terminalFontSize).toBe(16)
+  })
+
+  it('remembers whether the project list is open', () => {
+    expect(parseSettings({}).sidebarOpen).toBe(true)
+    expect(parseSettings({ sidebarOpen: false }).sidebarOpen).toBe(false)
+    expect(parseSettings({ sidebarOpen: 'no' }).sidebarOpen).toBe(true)
+    expect(parseSettingsPatch({ sidebarOpen: false })).toEqual({ sidebarOpen: false })
+    expect(parseSettingsPatch({ sidebarOpen: 0 })).toBeNull()
+    expect(parseSettings({}).filesOpen).toBe(true)
+    expect(parseSettings({ filesOpen: false }).filesOpen).toBe(false)
+    expect(parseSettingsPatch({ filesOpen: false })).toEqual({ filesOpen: false })
+    expect(parseSettingsPatch({ filesOpen: 'yes' })).toBeNull()
+  })
+
+  it('keeps how changes are shown', () => {
+    expect(parseSettings({}).diffLayout).toBe('unified')
+    expect(parseSettings({ diffLayout: 'split' }).diffLayout).toBe('split')
+    expect(parseSettings({ diffLayout: 'sideways' }).diffLayout).toBe('unified')
+    expect(parseSettingsPatch({ diffLayout: 'split' })).toEqual({ diffLayout: 'split' })
+    expect(parseSettingsPatch({ diffLayout: 1 })).toBeNull()
+  })
+
+  it('falls back per field and drops unknown keys', () => {
+    const parsed = parseSettings({ theme: 'sepia', extra: true })
+    expect(parsed).toEqual(DEFAULT_SETTINGS)
+    expect(parsed).not.toHaveProperty('extra')
+  })
+})
+
+describe('parseSettingsPatch', () => {
+  it('accepts a known field with a valid value', () => {
+    expect(parseSettingsPatch({ theme: 'light' })).toEqual({ theme: 'light' })
+  })
+
+  it('rejects invalid values, unknown keys and non-objects', () => {
+    expect(parseSettingsPatch({ theme: 'sepia' })).toBeNull()
+    expect(parseSettingsPatch({ terminalFontSize: 12 })).toBeNull()
+    expect(parseSettingsPatch({ version: 2 })).toBeNull()
+    expect(parseSettingsPatch('light')).toBeNull()
+    expect(parseSettingsPatch(null)).toBeNull()
+  })
+})
+
+describe('applySettingsPatch', () => {
+  it('returns new settings without mutating the old ones', () => {
+    const before = parseSettings({})
+    const after = applySettingsPatch(before, { theme: 'light' })
+    expect(after.theme).toBe('light')
+    expect(before.theme).toBe('dark')
+  })
+})
+
+describe('clampTerminalFontSize', () => {
+  it('keeps the size between 13 and 22 px', () => {
+    expect(clampTerminalFontSize(10)).toBe(13)
+    expect(clampTerminalFontSize(30)).toBe(22)
+    expect(clampTerminalFontSize(17)).toBe(17)
+  })
+})

@@ -1,0 +1,337 @@
+.sidebar {
+  width: 300px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--color-divider);
+  background: var(--color-sidebar);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 10px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.heading {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.add {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1px dashed var(--color-control-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 16px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.add:hover {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}
+
+.filter {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.filter::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 8px 4px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.section {
+  margin-bottom: 2px;
+}
+
+.groupButton {
+  width: 100%;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-align: left;
+}
+
+.groupButton:hover:not(:disabled) {
+  background: var(--color-control-hover);
+}
+
+.groupButton:disabled {
+  cursor: default;
+}
+
+.chevron {
+  flex: none;
+  transition: transform var(--duration-fast) var(--easing);
+}
+
+.chevron[data-open='true'] {
+  transform: rotate(90deg);
+}
+
+.groupName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+}
+
+.row:hover {
+  background: var(--color-control-hover);
+}
+
+/* The current project: its own color as a border, not only a tint. */
+.row[data-current='true'] {
+  background: var(--color-selected);
+  border-color: var(--row-color);
+}
+
+.pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px 6px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  text-align: left;
+}
+
+.bar {
+  width: 4px;
+  align-self: stretch;
+  flex: none;
+  border-radius: 2px;
+  background: var(--row-color);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* A server is up: a small solid dot, never a blinking one. */
+.running {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-success);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.row[data-current='true'] .name {
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.sub {
+  display: flex;
+  gap: 12px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The edit button shows on hover, on keyboard focus and on the current row. */
+.edit {
+  flex: none;
+  width: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px 4px 4px 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  opacity: 0;
+}
+
+.row:hover .edit,
+.row:focus-within .edit,
+.row[data-current='true'] .edit {
+  opacity: 1;
+}
+
+.edit:hover {
+  background: var(--color-control);
+  color: var(--color-text);
+}
+
+.empty {
+  margin: 0;
+  padding: 12px 8px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.back {
+  margin: 4px 8px 8px;
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+}
+
+.back:hover {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}
+
+.backArrow {
+  color: var(--row-color);
+  font-weight: var(--font-weight-bold);
+}
+
+.backName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kbd {
+  font: inherit;
+  color: var(--color-text-muted);
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.groupHeader .groupButton {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Opens the group's team of agents: green while they work, orange when one waits. */
+.team {
+  flex: none;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+  color: var(--color-success);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.team[data-waiting='true'] {
+  border: 2px solid var(--color-warning);
+  color: var(--color-warning);
+}
+
+.team[aria-pressed='true'] {
+  background: var(--color-selected);
+  box-shadow: inset 0 -2px 0 var(--color-text);
+}
+
+.waiting {
+  flex: none;
+  color: var(--color-warning);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}

@@ -1,0 +1,275 @@
+.panel {
+  width: 320px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--color-divider);
+  background: var(--color-sidebar);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 12px 10px;
+  font-size: var(--font-size-sm);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.heading {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.iconButton {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.iconButton:hover:not(:disabled) {
+  background: var(--color-control-hover);
+  color: var(--color-text);
+}
+
+.modes {
+  display: flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+}
+
+.mode {
+  flex: 1;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.mode:hover {
+  color: var(--color-text);
+}
+
+/* The chosen mode is filled with the project color, as in the prototype. */
+.mode[aria-pressed='true'] {
+  background: var(--project-color, var(--color-accent));
+  color: var(--color-window);
+}
+
+.search input {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-control-border);
+  background: var(--color-control);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.search input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.note {
+  margin: 4px 14px 8px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 8px;
+}
+
+.sizer {
+  position: relative;
+}
+
+.row {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  cursor: default;
+  white-space: nowrap;
+}
+
+.row:hover {
+  background: var(--color-control-hover);
+}
+
+.row[aria-selected='true'] {
+  background: var(--color-control);
+  box-shadow: inset 2px 0 0 var(--project-color, var(--color-accent));
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-divider);
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: transform 120ms ease;
+}
+
+.chevron[data-open] {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+.chevronSpace {
+  width: 12px;
+  flex: none;
+}
+
+.folderIcon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.badge {
+  flex: none;
+  min-width: 20px;
+  height: 16px;
+  padding: 0 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: #0b0e14;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.badge[data-wide] {
+  font-size: 9px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row[data-change='modified'] .name {
+  color: var(--color-warning);
+}
+
+.row[data-change='added'] .name {
+  color: var(--color-success);
+}
+
+.row[data-change='deleted'] .name {
+  color: var(--color-danger);
+  text-decoration: line-through;
+}
+
+.folderCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-warning);
+  font-size: 0.85em;
+  font-weight: var(--font-weight-bold);
+}
+
+.countDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-warning);
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85em;
+}
+
+.lines {
+  color: var(--color-text-muted);
+}
+
+.added {
+  color: var(--color-success);
+}
+
+/* "by Claude Code": who changed the file, when an agent did. */
+.by {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.removed {
+  color: var(--color-danger);
+}
+
+.letter {
+  width: 14px;
+  text-align: center;
+  font-weight: 800;
+}
+
+.row[data-change='modified'] .letter {
+  color: var(--color-warning);
+}
+
+.row[data-change='added'] .letter {
+  color: var(--color-success);
+}
+
+.row[data-change='deleted'] .letter {
+  color: var(--color-danger);
+}

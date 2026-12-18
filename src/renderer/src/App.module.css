@@ -1,0 +1,52 @@
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-window);
+  color: var(--color-text);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.serverArea,
+.terminalArea {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.serverArea[hidden],
+.terminalArea[hidden] {
+  display: none;
+}
+
+/* Split: server on top, terminals below, with a clear line between them. */
+.content[data-view='split'] .serverArea {
+  border-bottom: 2px solid var(--color-divider);
+}
