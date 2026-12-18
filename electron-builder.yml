@@ -43,10 +43,10 @@ mac:
 
 dmg:
   title: Meu Terminal ${version}
-  artifactName: Meu-Terminal-${version}-${arch}.${ext}
+  artifactName: Meu-Terminal-${arch}.${ext}
 
 linux:
   target: [AppImage]
   category: Development
   icon: build/icon.png
-  artifactName: Meu-Terminal-${version}-${arch}.${ext}
+  artifactName: Meu-Terminal-${arch}.${ext}
