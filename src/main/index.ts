@@ -160,8 +160,12 @@ function shownPath(path: string): string {
   return path === home || path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path
 }
 
+/** The window's theme source: the saved theme, or the Mac's while following it. */
+const themeSourceOf = (settings: Settings): 'system' | Settings['theme'] =>
+  settings.themeFollowsSystem ? 'system' : settings.theme
+
 function applyTheme(settings: Settings): void {
-  nativeTheme.themeSource = settings.theme
+  nativeTheme.themeSource = themeSourceOf(settings)
   if (!mainWindow) return
   mainWindow.setBackgroundColor(colors[settings.theme].window)
   if (process.platform !== 'darwin') {
@@ -189,8 +193,13 @@ async function main(): Promise<void> {
   showDevelopmentIcon()
 
   const store = new SettingsStore(join(app.getPath('userData'), 'settings.json'))
-  const settings = await store.load()
-  nativeTheme.themeSource = settings.theme
+  let settings = await store.load()
+  nativeTheme.themeSource = themeSourceOf(settings)
+  if (settings.themeFollowsSystem) {
+    // Open in the Mac's appearance; the page keeps following it from there.
+    const theme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
+    if (theme !== settings.theme) settings = await store.update({ theme }).catch(() => settings)
+  }
 
   const projects = new ProjectsStore(join(app.getPath('userData'), 'projects.json'))
   await projects.load()

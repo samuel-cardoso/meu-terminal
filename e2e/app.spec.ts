@@ -121,15 +121,6 @@ test('adds a project whose terminals start in its folder', async () => {
     .poll(() => readFile(join(folder, 'where.txt'), 'utf8').catch(() => ''))
     .toBe(`${folder}\n`)
 
-  // Control-Tab goes back to the previous project. Playwright's keys skip the
-  // native menu, so press its item instead.
-  await app.evaluate(({ Menu }) => {
-    Menu.getApplicationMenu()?.getMenuItemById('projects.previous')?.click()
-  })
-  await expect(sidebar.getByRole('button', { name: /^Home folder/ })).toHaveAttribute(
-    'aria-current',
-    'page'
-  )
   await app.close()
 
   // The project list survives a restart.

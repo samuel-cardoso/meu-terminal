@@ -26,6 +26,8 @@ export interface CommandContext {
   addProject: () => void
   /** ⌘K: the palette of projects, files and commands. */
   openPalette: () => void
+  /** ⌘,: the Settings window. */
+  openSettings: () => void
 }
 
 /** Runs a menu command (or its shortcut) against the app's state. */
@@ -94,8 +96,8 @@ export function runAppCommand(command: AppCommand, context: CommandContext): voi
     case 'palette.open':
       context.openPalette()
       break
-    case 'projects.previous':
-      context.projects.getState().back()
+    case 'settings.open':
+      context.openSettings()
       break
     case 'server.startStop':
     case 'server.restart':

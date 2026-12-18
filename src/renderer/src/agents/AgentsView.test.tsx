@@ -112,6 +112,29 @@ describe('AgentsView', () => {
     expect(screen.getByRole('button', { name: 'Resume' })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('lets the details grow from the line above them, and shows whole steps', async () => {
+    const user = userEvent.setup()
+    // jsdom lays nothing out: every box reads 200 px tall.
+    const tall = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(200)
+    const long = `Bash: git for-each-ref --sort=-committerdate --format='%(refname)' ${'x'.repeat(200)}`
+    setup([row('Claude Code', { events: [{ at: NOW - 1000, text: long }] })])
+    const steps = screen.getByRole('heading', { name: 'Latest steps' }).parentElement
+    if (!steps) throw new Error('no steps list')
+    expect(within(steps).getByText(long)).toBeInTheDocument()
+
+    const handle = screen.getByRole('separator', { name: 'Details height' })
+    const panel = steps.parentElement?.parentElement
+    handle.focus()
+    await user.keyboard('{ArrowUp}')
+    expect(panel).toHaveStyle({ height: '224px' })
+    // Never taller than leaves the list 120 px.
+    await user.keyboard('{Home}')
+    expect(panel).toHaveStyle({ height: '280px' })
+    await user.keyboard('{Enter}')
+    expect(panel?.style.height).toBe('')
+    tall.mockRestore()
+  })
+
   it('says how to start an agent when none runs', () => {
     setup([])
     expect(screen.getByText('No agent is running here.')).toBeInTheDocument()

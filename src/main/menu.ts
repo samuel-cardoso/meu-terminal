@@ -6,6 +6,7 @@ const LABELS = {
   en: {
     about: 'About Meu Terminal',
     checkForUpdates: 'Check for Updates…',
+    settings: 'Settings…',
     services: 'Services',
     hide: 'Hide Meu Terminal',
     hideOthers: 'Hide Others',
@@ -36,7 +37,6 @@ const LABELS = {
     tab: (n: number) => `Tab ${String(n)}`,
     addProject: 'Add Project…',
     commandPalette: 'Commands and Projects…',
-    previousProject: 'Back to Previous Project',
     toggleSidebar: 'Show/Hide Projects',
     startStopServer: 'Start/Stop Server',
     restartServer: 'Restart Server',
@@ -52,6 +52,7 @@ const LABELS = {
   'pt-BR': {
     about: 'Sobre o Meu Terminal',
     checkForUpdates: 'Procurar atualizações…',
+    settings: 'Configurações…',
     services: 'Serviços',
     hide: 'Ocultar Meu Terminal',
     hideOthers: 'Ocultar outros',
@@ -82,7 +83,6 @@ const LABELS = {
     tab: (n: number) => `Aba ${String(n)}`,
     addProject: 'Adicionar projeto…',
     commandPalette: 'Comandos e projetos…',
-    previousProject: 'Voltar ao projeto anterior',
     toggleSidebar: 'Mostrar/ocultar projetos',
     startStopServer: 'Iniciar/parar servidor',
     restartServer: 'Reiniciar servidor',
@@ -148,6 +148,8 @@ export function buildMenuTemplate(
             ]
           : []),
         { type: 'separator' },
+        item(t.settings, 'settings.open'),
+        { type: 'separator' },
         { role: 'services', label: t.services },
         { type: 'separator' },
         { role: 'hide', label: t.hide },
@@ -167,7 +169,13 @@ export function buildMenuTemplate(
         { type: 'separator' },
         item(t.addProject, 'projects.add'),
         item(t.commandPalette, 'palette.open'),
-        ...(isMac ? [] : [{ type: 'separator' } as const, { role: 'quit', label: t.quit } as const])
+        ...(isMac
+          ? []
+          : [
+              item(t.settings, 'settings.open'),
+              { type: 'separator' } as const,
+              { role: 'quit', label: t.quit } as const
+            ])
       ]
     },
     {
@@ -225,7 +233,6 @@ export function buildMenuTemplate(
         { type: 'separator' },
         item(t.nextTab, 'tabs.next'),
         item(t.previousTab, 'tabs.previous'),
-        item(t.previousProject, 'projects.previous'),
         { type: 'separator' },
         ...tabItems,
         ...(isMac

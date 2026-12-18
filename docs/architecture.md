@@ -93,9 +93,8 @@ so the list is never empty.
   by `parseProjectsState` in `src/shared/projects.ts`; anything invalid is
   dropped, never saved.
 - In the page, the `projects` store (`src/renderer/src/state/projects.ts`)
-  holds the list, the project on screen and the one before it (for
-  <kbd>⌃</kbd> <kbd>Tab</kbd>). It saves the whole list right after each
-  change, so quitting just after a change can't lose it.
+  holds the list and the project on screen. It saves the whole list right
+  after each change, so quitting just after a change can't lose it.
 - The `terminals` store tags every tab with its project and remembers the
   selected tab per project. All tabs stay mounted; only the ones of the
   project on screen are shown.
@@ -345,6 +344,19 @@ Settings live in `settings.json` in Electron's `userData` folder. The main
 process owns the file (`SettingsStore`): reads never throw, and writes go to a
 temporary file that is renamed into place, so a crash can't corrupt it. On
 quit, the app waits for pending settings and project writes to finish.
+
+The page changes them from the **Settings** window (<kbd>⌘</kbd> <kbd>,</kbd>,
+`src/renderer/src/settings/`): theme (or the Mac's own light or dark), font,
+text size, line spacing and the cursor's shape. The `settings` store applies a
+change at once and saves it over IPC; `parseSettingsPatch` in
+`src/shared/settings.ts` checks every field before the main process merges it,
+and a refused change is rolled back on screen. The terminal and the code
+editor read the text look through `useTextLook`.
+
+The terminal tells the program inside it about a new size only after the
+layout has stopped moving for a moment (`settled-resize.ts`), so programs that
+redraw their whole screen, like Claude Code, don't leave half-drawn copies
+behind while views switch.
 
 ## Theme and design tokens
 

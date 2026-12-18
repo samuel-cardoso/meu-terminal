@@ -22,7 +22,8 @@ function context(settings: Partial<Settings> = {}): CommandContext {
     code: createCodeStore(),
     startServer: vi.fn(),
     addProject: vi.fn(),
-    openPalette: vi.fn()
+    openPalette: vi.fn(),
+    openSettings: vi.fn()
   }
 }
 
@@ -68,24 +69,10 @@ describe('runAppCommand', () => {
     const ctx = context()
     runAppCommand('projects.add', ctx)
     runAppCommand('palette.open', ctx)
+    runAppCommand('settings.open', ctx)
     expect(ctx.addProject).toHaveBeenCalledOnce()
     expect(ctx.openPalette).toHaveBeenCalledOnce()
-  })
-
-  it('goes back to the previous project with ⌃Tab', () => {
-    const ctx = context()
-    const id = ctx.projects.getState().addProject({
-      path: '/code/aurora',
-      name: 'aurora',
-      color: 'teal',
-      groupId: null
-    })
-    if (!id) throw new Error('Project not added')
-    ctx.projects.getState().select(id)
-    runAppCommand('projects.previous', ctx)
-    expect(ctx.projects.getState().activeId).toBeNull()
-    runAppCommand('projects.previous', ctx)
-    expect(ctx.projects.getState().activeId).toBe(id)
+    expect(ctx.openSettings).toHaveBeenCalledOnce()
   })
 
   it('ignores server and view commands in the home folder', () => {

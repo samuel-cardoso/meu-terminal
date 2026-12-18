@@ -32,8 +32,8 @@ describe('buildMenuTemplate', () => {
     const shortcuts: [string, string][] = [
       ['CmdOrCtrl+O', 'projects.add'],
       ['CmdOrCtrl+K', 'palette.open'],
+      ['CmdOrCtrl+,', 'settings.open'],
       ['CmdOrCtrl+B', 'sidebar.toggle'],
-      ['Ctrl+Tab', 'projects.previous'],
       ['CmdOrCtrl+Shift+]', 'tabs.next'],
       ['CmdOrCtrl+R', 'server.restart'],
       ['CmdOrCtrl+Shift+R', 'server.startStop'],
@@ -44,6 +44,8 @@ describe('buildMenuTemplate', () => {
       ;(byAccelerator(accelerator)?.click as () => void)()
       expect(send).toHaveBeenLastCalledWith(command)
     }
+    // Control-Tab is left to the shell and the apps in it.
+    expect(byAccelerator('Ctrl+Tab')).toBeUndefined()
   })
 
   it('never gives two items the same shortcut', () => {

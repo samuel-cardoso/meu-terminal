@@ -6,9 +6,11 @@ import { WebglAddon } from '@xterm/addon-webgl'
 import { Terminal } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import type { PtyCreated, PtySize } from '@shared/pty'
-import type { Theme } from '@shared/settings'
+import type { CursorStyle, Theme } from '@shared/settings'
 import { typography } from '@shared/theme/tokens'
 import { useMessages } from '@renderer/i18n/use-messages'
+import { useTextLook } from '@renderer/state/text-look'
+import { settledResize } from './settled-resize'
 import { letterSpacingFor, xtermTheme } from './terminal-theme'
 import styles from './TerminalView.module.css'
 
@@ -19,7 +21,7 @@ export interface TerminalViewProps {
   fontSize: number
   /** Folder the shell starts in; the home folder when left out. */
   cwd?: string | undefined
-  /** The project's color for the block cursor. */
+  /** The project's color for the cursor. */
   cursorColor?: string | undefined
   onTitleChange?: ((tabKey: string, title: string) => void) | undefined
   /**
@@ -43,18 +45,26 @@ export interface TerminalViewProps {
   autoFocus?: boolean | undefined
 }
 
-const FONT_FAMILY = typography.fontFamily
-
-/** Waits for the web font so xterm measures the real glyphs, not a fallback. */
-async function fontReady(size: number): Promise<void> {
+/** Waits for the font so xterm measures the real glyphs, not a fallback. */
+async function fontReady(size: number, family: string): Promise<void> {
   try {
     await document.fonts.load(
-      `${String(typography.fontWeight.regular)} ${String(size)}px 'JetBrains Mono Variable'`
+      `${String(typography.fontWeight.regular)} ${String(size)}px ${family}`
     )
   } catch {
     // Measuring a fallback font is better than no terminal at all.
   }
 }
+
+/** A thin bar, two pixels wide: easy to see, never hides a letter. */
+const BAR_WIDTH = 2
+
+/**
+ * Out of focus a block becomes an outline, as in other terminals; a bar or
+ * an underline keeps its shape so the cursor doesn't jump between shapes.
+ */
+const inactiveStyleFor = (style: CursorStyle): 'outline' | 'bar' | 'underline' =>
+  style === 'block' ? 'outline' : style
 
 /**
  * Moves the keyboard to the terminal, except while someone is moving
@@ -90,6 +100,7 @@ export function TerminalView({
   autoFocus = true
 }: TerminalViewProps) {
   const t = useMessages()
+  const look = useTextLook()
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
@@ -111,6 +122,7 @@ export function TerminalView({
     exitMessage,
     failMessage,
     autoFocus,
+    look,
     t
   }
   const latest = useRef(props)
@@ -128,16 +140,18 @@ export function TerminalView({
     const isDisposed = (): boolean => life.disposed
     const cleanups: (() => void)[] = []
 
+    const startLook = latest.current.look
     const term = new Terminal({
-      fontFamily: FONT_FAMILY,
+      fontFamily: startLook.fontFamily,
       fontSize: latest.current.fontSize,
       fontWeight: typography.fontWeight.regular,
       fontWeightBold: typography.fontWeight.bold,
-      lineHeight: typography.terminalLineHeight,
+      lineHeight: startLook.lineHeight,
       letterSpacing: letterSpacingFor(latest.current.fontSize),
-      cursorStyle: 'block',
-      cursorBlink: false,
-      cursorInactiveStyle: 'outline',
+      cursorStyle: startLook.cursorStyle,
+      cursorWidth: BAR_WIDTH,
+      cursorBlink: startLook.cursorBlink,
+      cursorInactiveStyle: inactiveStyleFor(startLook.cursorStyle),
       theme: xtermTheme(latest.current.theme, latest.current.cursorColor),
       minimumContrastRatio: 4.5,
       scrollback: 10_000,
@@ -161,18 +175,28 @@ export function TerminalView({
       })
     )
 
-    const resizePty = (): void => {
+    // The program hears of a new size once the layout stops moving.
+    const ptySize = settledResize(({ cols, rows }) => {
       const id = ptyIdRef.current
-      if (id) api.terminal.resize(id, term.cols, term.rows)
+      if (id) api.terminal.resize(id, cols, rows)
+    })
+    const resizePty = (): void => {
+      ptySize.changed({ cols: term.cols, rows: term.rows })
     }
 
     const fitNow = (): void => {
       if (isDisposed() || container.clientWidth === 0 || container.clientHeight === 0) return
       fit.fit()
     }
+    // Several size changes in one frame (a view switch) make one fit.
+    let fitFrame = 0
+    const fitSoon = (): void => {
+      cancelAnimationFrame(fitFrame)
+      fitFrame = requestAnimationFrame(fitNow)
+    }
 
     void (async () => {
-      await fontReady(latest.current.fontSize)
+      await fontReady(latest.current.fontSize, startLook.fontFamily)
       if (isDisposed()) return
       term.open(container)
       try {
@@ -238,9 +262,12 @@ export function TerminalView({
           return
         }
         ptyIdRef.current = created.id
+        ptySize.known(size)
         latest.current.onStarted?.(created.id)
         latest.current.onTitleChange?.(tabKey, created.shell.split('/').at(-1) ?? created.shell)
+        // The screen may have changed size while the shell was starting.
         resizePty()
+        ptySize.flush()
       } catch {
         if (isDisposed()) return
         const { failMessage: failed, t: words } = latest.current
@@ -249,14 +276,14 @@ export function TerminalView({
       }
     })()
 
-    const observer = new ResizeObserver(() => {
-      fitNow()
-    })
+    const observer = new ResizeObserver(fitSoon)
     observer.observe(container)
 
     return () => {
       life.disposed = true
       observer.disconnect()
+      cancelAnimationFrame(fitFrame)
+      ptySize.dispose()
       for (const cleanup of cleanups) cleanup()
       const id = ptyIdRef.current
       if (id) api.terminal.kill(id)
@@ -280,6 +307,31 @@ export function TerminalView({
     const container = containerRef.current
     if (container && container.clientWidth > 0) fitRef.current?.fit()
   }, [fontSize])
+
+  const { fontFamily, lineHeight, cursorStyle, cursorBlink } = look
+  useEffect(() => {
+    const term = termRef.current
+    if (!term) return
+    term.options.cursorStyle = cursorStyle
+    term.options.cursorInactiveStyle = inactiveStyleFor(cursorStyle)
+    term.options.cursorBlink = cursorBlink
+  }, [cursorStyle, cursorBlink])
+
+  useEffect(() => {
+    let current = true
+    void fontReady(latest.current.fontSize, fontFamily).then(() => {
+      const term = termRef.current
+      if (!current || !term) return
+      if (term.options.fontFamily === fontFamily && term.options.lineHeight === lineHeight) return
+      term.options.fontFamily = fontFamily
+      term.options.lineHeight = lineHeight
+      const container = containerRef.current
+      if (container && container.clientWidth > 0) fitRef.current?.fit()
+    })
+    return () => {
+      current = false
+    }
+  }, [fontFamily, lineHeight])
 
   useEffect(() => {
     if (!active) return

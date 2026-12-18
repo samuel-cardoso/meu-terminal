@@ -255,46 +255,6 @@
   color: var(--color-text-muted);
 }
 
-.back {
-  margin: 4px 8px 8px;
-  height: 44px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-control-border);
-  background: var(--color-control);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  text-align: left;
-}
-
-.back:hover {
-  background: var(--color-control-hover);
-  color: var(--color-text);
-}
-
-.backArrow {
-  color: var(--row-color);
-  font-weight: var(--font-weight-bold);
-}
-
-.backName {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.kbd {
-  font: inherit;
-  color: var(--color-text-muted);
-}
-
 .groupHeader {
   display: flex;
   align-items: center;

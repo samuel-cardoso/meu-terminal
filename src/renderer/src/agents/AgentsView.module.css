@@ -333,6 +333,36 @@
 }
 
 /* Chosen agent */
+/* The line above the details: drag it to give them more room. */
+.resizer {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  height: 9px;
+  margin-bottom: -7px;
+  cursor: row-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.resizer::after {
+  content: '';
+  position: absolute;
+  inset: 3px 0 auto;
+  height: 3px;
+  background: transparent;
+  transition: background-color var(--duration-fast) var(--easing);
+}
+
+.resizer:hover::after,
+.resizer:active::after {
+  background: var(--color-control-border);
+}
+
+.resizer:focus-visible::after {
+  background: var(--color-focus-ring);
+}
+
 .detail {
   flex: none;
   max-height: 46%;
@@ -451,12 +481,16 @@
   line-height: 1.6;
 }
 
+.event > :first-child {
+  flex: none;
+}
+
+/* Whole steps, long commands included: they wrap instead of being cut. */
 .eventText {
   flex: 1;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--color-text-secondary);
 }
 

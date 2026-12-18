@@ -1,7 +1,17 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject
+} from 'react'
 import { AGENT_TIMELINE_MS, type AgentAnswer } from '@shared/agents'
 import { useMessages } from '@renderer/i18n/use-messages'
 import { formatAgo } from './format'
+import type { HeightLimits } from './height'
+import { ResizeHandle } from './ResizeHandle'
 import { relativeTo, type AgentRow } from './rows'
 import styles from './AgentsView.module.css'
 
@@ -46,6 +56,13 @@ const clock = (at: number): string =>
 
 const GLYPH = { working: '●', waiting: '◆', idle: '○' } as const
 
+/** The details panel never gets smaller than this, nor leaves the list less. */
+/** Steps listed under "Latest steps", newest first. */
+const EVENTS_SHOWN = 30
+
+const DETAIL_MIN = 96
+const LIST_MIN = 120
+
 /**
  * The agents running in a project (or a group's team): a table of who is
  * doing what, a timeline of the last minutes, and the chosen agent's
@@ -72,6 +89,16 @@ export function AgentsView({
   const rows = frozen ?? liveRows
   const now = useNow(active && frozen === null, fixedNow)
   const [chosen, setChosen] = useState<string | null>(null)
+  // Dragged by the person; null keeps the panel's own size.
+  const [detailHeight, setDetailHeight] = useState<number | null>(null)
+  const detailBox = useRef<HTMLDivElement>(null)
+  const bodyBox = useRef<HTMLDivElement>(null)
+
+  const detailLimits = (): HeightLimits => {
+    const panel = detailBox.current?.offsetHeight ?? 0
+    const list = bodyBox.current?.offsetHeight ?? 0
+    return { min: DETAIL_MIN, max: panel + list - LIST_MIN }
+  }
 
   const waiting = rows.filter((row) => row.info.status === 'waiting')
   const working = rows.filter((row) => row.info.status === 'working').length
@@ -232,7 +259,7 @@ export function AgentsView({
       </header>
       {statusLine}
 
-      <div className={styles.body}>
+      <div ref={bodyBox} className={styles.body}>
         {layout === 'table' ? (
           <AgentTable
             rows={rows}
@@ -248,7 +275,21 @@ export function AgentsView({
       </div>
 
       {selected && (
+        <ResizeHandle
+          label={t.agentsResizeDetail}
+          height={() => detailBox.current?.offsetHeight ?? DETAIL_MIN}
+          limits={detailLimits}
+          onResize={setDetailHeight}
+          onReset={() => {
+            setDetailHeight(null)
+          }}
+          value={detailHeight}
+        />
+      )}
+      {selected && (
         <AgentDetail
+          box={detailBox}
+          height={detailHeight}
           row={selected}
           now={now}
           onAnswer={(value) => {
@@ -416,12 +457,17 @@ function AgentTimeline({
 }
 
 function AgentDetail({
+  box,
+  height,
   row,
   now,
   onAnswer,
   onOpenFile,
   onOpenTerminal
 }: {
+  box: RefObject<HTMLDivElement | null>
+  /** Set by dragging the line above; null is the panel's own size. */
+  height: number | null
   row: AgentRow
   now: number
   onAnswer: (answer: AgentAnswer) => void
@@ -466,7 +512,16 @@ function AgentDetail({
     )
   }
   return (
-    <div className={styles.detail}>
+    <div
+      ref={box}
+      className={styles.detail}
+      // A dragged height still leaves the list some room when the window shrinks.
+      style={
+        height === null
+          ? undefined
+          : { height, maxHeight: `calc(100% - ${String(LIST_MIN + 80)}px)` }
+      }
+    >
       <div className={styles.taskLine}>
         <span className={styles.muted}>{t.agentsTaskOf(row.name)}</span>
         <span className={styles.task}>{info.task ?? t.agentsNoTask}</span>
@@ -511,13 +566,11 @@ function AgentDetail({
           <ol>
             {[...info.events]
               .reverse()
-              .slice(0, 8)
+              .slice(0, EVENTS_SHOWN)
               .map((event, index) => (
                 <li key={`${String(event.at)}-${String(index)}`} className={styles.event}>
                   <span className={styles.muted}>{clock(event.at)}</span>
-                  <span className={styles.eventText} title={event.text}>
-                    {event.text}
-                  </span>
+                  <span className={styles.eventText}>{event.text}</span>
                 </li>
               ))}
           </ol>

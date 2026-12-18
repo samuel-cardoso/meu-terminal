@@ -9,7 +9,7 @@ import { autoSaveProjects, createProjectsStore } from './state/projects'
 import { ProjectsContext } from './state/projects-context'
 import { createSettingsStore } from './state/settings'
 import { SettingsProvider } from './state/SettingsProvider'
-import { applyTheme } from './theme/apply-theme'
+import { applyAppearance } from './theme/apply-theme'
 
 async function bootstrap(): Promise<void> {
   const root = document.getElementById('root')
@@ -32,7 +32,7 @@ async function bootstrap(): Promise<void> {
           .update({ sidebarOpen: opening.panels.sidebar, filesOpen: opening.panels.files })
           .catch(() => loaded)
       : loaded
-    applyTheme(settings.theme)
+    applyAppearance(settings)
     const store = createSettingsStore(settings)
     const state = opening
       ? {
