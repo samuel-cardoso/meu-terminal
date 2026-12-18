@@ -169,6 +169,7 @@ export function FilesPanel({ projectId, store, fontSize, onOpenFile, changedBy }
           rowHeight={rowHeight}
           selected={view.selected}
           changedBy={changedBy}
+          showBy={view.mode === 'changed'}
           onToggle={(path) => {
             actions.toggleFolder(projectId, path)
           }}
@@ -224,6 +225,8 @@ interface TreeListProps {
   rowHeight: number
   selected: string | null
   changedBy?: ReadonlyMap<string, string> | undefined
+  /** Shows who changed a file beside its name, where the list has room. */
+  showBy: boolean
   onToggle: (path: string) => void
   onSetOpen: (path: string, open: boolean) => void
   onSelect: (path: string, open: boolean) => void
@@ -238,6 +241,7 @@ function TreeList({
   rowHeight,
   selected,
   changedBy,
+  showBy,
   onToggle,
   onSetOpen,
   onSelect
@@ -369,6 +373,7 @@ function TreeList({
               focusable={index === focusIndex}
               selected={row.path === selected}
               by={row.kind === 'file' ? changedBy?.get(row.path) : undefined}
+              showBy={showBy}
               onClick={() => {
                 setFocusPath(row.path)
                 if (row.kind === 'folder') onToggle(row.path)
@@ -391,10 +396,11 @@ interface RowProps {
   selected: boolean
   /** The agent that changed this file, if one did. */
   by?: string | undefined
+  showBy: boolean
   onClick: () => void
 }
 
-function Row({ row, index, top, height, focusable, selected, by, onClick }: RowProps) {
+function Row({ row, index, top, height, focusable, selected, by, showBy, onClick }: RowProps) {
   const t = useMessages()
   const change = row.change
   const lines =
@@ -468,7 +474,7 @@ function Row({ row, index, top, height, focusable, selected, by, onClick }: RowP
       )}
       {change && (
         <span className={styles.meta} aria-hidden="true">
-          {by && <span className={styles.by}>{t.agentsBy(by)}</span>}
+          {by && showBy && <span className={styles.by}>{t.agentsBy(by)}</span>}
           {lines && (
             <span className={styles.lines}>
               <span className={styles.added}>+{lines.added}</span>{' '}

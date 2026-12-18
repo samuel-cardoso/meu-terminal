@@ -17,11 +17,22 @@ const snapshot: FilesSnapshot = {
   truncated: false
 }
 
-function setup(withSnapshot: FilesSnapshot | null = snapshot) {
+function setup(
+  withSnapshot: FilesSnapshot | null = snapshot,
+  changedBy?: ReadonlyMap<string, string>
+) {
   const store = createFilesStore()
   if (withSnapshot) store.getState().received(withSnapshot)
   const onOpenFile = vi.fn()
-  render(<FilesPanel projectId="p-aurora" store={store} fontSize={16} onOpenFile={onOpenFile} />)
+  render(
+    <FilesPanel
+      projectId="p-aurora"
+      store={store}
+      fontSize={16}
+      onOpenFile={onOpenFile}
+      changedBy={changedBy}
+    />
+  )
   return { store, onOpenFile, user: userEvent.setup() }
 }
 
@@ -79,6 +90,18 @@ describe('FilesPanel', () => {
     await user.clear(screen.getByRole('searchbox'))
     await user.type(screen.getByRole('searchbox'), 'nothing-here')
     expect(screen.getByRole('status')).toHaveTextContent('No file with that name.')
+  })
+
+  it('names the agent that changed a file, beside it only in the changed list', async () => {
+    const { user } = setup(snapshot, new Map([['src/app.tsx', 'Claude Code']]))
+    await user.click(screen.getByRole('treeitem', { name: /^src/ }))
+    const app = screen.getByRole('treeitem', { name: /app\.tsx/ })
+    expect(app).toHaveAccessibleName(/by Claude Code/)
+    expect(within(app).queryByText('by Claude Code')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Changed · 2' }))
+    expect(
+      within(screen.getByRole('treeitem', { name: /app\.tsx/ })).getByText('by Claude Code')
+    ).toBeInTheDocument()
   })
 
   it('moves through the tree with the keyboard', async () => {
