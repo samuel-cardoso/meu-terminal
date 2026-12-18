@@ -488,9 +488,6 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
                       startServer(project.id, project.serverCommand)
                     }
                   }}
-                  onEdit={() => {
-                    setDialog({ mode: 'edit', projectId: project.id })
-                  }}
                   onStarted={(run, ptyId) => {
                     servers.getState().started(project.id, run, ptyId)
                   }}

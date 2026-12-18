@@ -23,7 +23,6 @@ function setup(props: Partial<ServerPaneProps> = {}) {
     onStart: vi.fn(),
     onStop: vi.fn(),
     onRestart: vi.fn(),
-    onEdit: vi.fn(),
     onStarted: vi.fn(),
     onOutput: vi.fn(),
     onExited: vi.fn(),
@@ -67,13 +66,13 @@ describe('ServerPane', () => {
     expect(onStart).toHaveBeenCalledWith('pnpm dev --port 4000')
   })
 
-  it('starts a saved command and opens it for editing', async () => {
-    const { onStart, onEdit } = setup({ project: { ...project, serverCommand: 'npm run dev' } })
+  it('starts a saved command, with the state for screen readers only', async () => {
+    const { onStart } = setup({ project: { ...project, serverCommand: 'npm run dev' } })
     expect(screen.getByRole('status')).toHaveTextContent('Stopped')
+    expect(screen.getByRole('status')).toHaveClass('visually-hidden')
+    expect(screen.queryByText('npm run dev')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Start' }))
     expect(onStart).toHaveBeenCalledWith('npm run dev')
-    await userEvent.click(screen.getByRole('button', { name: 'Edit command: npm run dev' }))
-    expect(onEdit).toHaveBeenCalledOnce()
   })
 
   it('shows the address of a running server and stops it', async () => {
