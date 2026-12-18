@@ -30,6 +30,14 @@ describe('folderForShell', () => {
     await expect(folderForShell('/home/ana/.config', '/home/ana', homeRepo)).resolves.toBeNull()
   })
 
+  it('knows home by its real folder too, as macOS reports it', async () => {
+    const homes = ['/var/folders/xy/home', '/private/var/folders/xy/home']
+    await expect(folderForShell('/private/var/folders/xy/home', homes, notGit)).resolves.toBeNull()
+    await expect(folderForShell('/private/var/folders/xy/home/site', homes, notGit)).resolves.toBe(
+      '/private/var/folders/xy/home/site'
+    )
+  })
+
   it('allows folders outside home, such as a mounted drive', async () => {
     await expect(folderForShell('/Volumes/disk/site', '/Users/ana', notGit)).resolves.toBe(
       '/Volumes/disk/site'

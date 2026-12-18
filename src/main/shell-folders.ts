@@ -7,11 +7,13 @@ import { runGit, type GitRunner } from './git'
  * The folder whose files the home folder's panel shows for a shell in
  * `cwd`: the git repository it's in, or else the folder itself. The home
  * folder, the disk's root and anything above home show none, since their
- * trees would be the whole disk.
+ * trees would be the whole disk. `homes` takes home both as written and
+ * with links resolved, since the shell's folder comes with links resolved
+ * (on macOS /var is really /private/var).
  */
 export async function folderForShell(
   cwd: string,
-  home: string = homedir(),
+  homes: string | readonly string[] = homedir(),
   git: GitRunner = runGit
 ): Promise<string | null> {
   const folder = resolve(cwd)
@@ -22,9 +24,11 @@ export async function folderForShell(
   const root = top ? resolve(top) : folder
   if (root === dirname(root)) return null
   // Home itself, or a folder that holds home, such as /Users.
-  const fromRoot = relative(root, resolve(home))
-  if (fromRoot === '' || (!fromRoot.startsWith('..') && !fromRoot.startsWith(sep))) return null
-  return root
+  const holdsHome = (typeof homes === 'string' ? [homes] : homes).some((home) => {
+    const fromRoot = relative(root, resolve(home))
+    return fromRoot === '' || (!fromRoot.startsWith('..') && !fromRoot.startsWith(sep))
+  })
+  return holdsHome ? null : root
 }
 
 /**

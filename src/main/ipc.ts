@@ -1,4 +1,4 @@
-import { readdir, readFile, stat } from 'node:fs/promises'
+import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import {
   BrowserWindow,
@@ -207,6 +207,11 @@ export function registerIpcHandlers({
   // Folders that home-folder shells were found in; the main process finds
   // each one itself from the shell's process, never from a message.
   const shellFolders = new ShellFolders()
+  // Shells report their folder with links resolved, so home is known both ways.
+  const homes = realpath(homeDir).then(
+    (real) => [homeDir, real],
+    () => [homeDir]
+  )
 
   /** The folder behind a saved project's id or a shell folder's id. */
   const rootOf = (projectId: unknown): string | undefined => {
@@ -219,7 +224,7 @@ export function registerIpcHandlers({
     if (!isPtyId(ptyId)) throw new Error('Invalid terminal id')
     const pid = ptys.pidOf(event.sender.id, ptyId)
     const cwd = pid === null ? null : await processCwd(pid)
-    const root = cwd === null ? null : await folderForShell(cwd, homeDir)
+    const root = cwd === null ? null : await folderForShell(cwd, await homes)
     return root === null ? null : shellFolders.add(root)
   })
 
