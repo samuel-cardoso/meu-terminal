@@ -1,5 +1,6 @@
 import type { AppCommand } from '@shared/commands'
 import type { ProjectColor } from '@shared/theme/tokens'
+import type { UsageTool } from '@shared/usage'
 
 /**
  * UI strings. The app follows the system language: Portuguese (Brazil)
@@ -246,7 +247,28 @@ const en = {
   agentsTimelineLabel: 'Last 10 minutes',
   agentsNow: 'now',
   agentsAgo: (text: string) => `${text} ago`,
-  agentsLiveLabel: 'Agents status'
+  agentsLiveLabel: 'Agents status',
+  usageLabel: 'Plan limits',
+  usageChipEmpty: 'Limits',
+  usageShow: 'Show plan limits',
+  usageClose: 'Close plan limits',
+  usageToolName: { claude: 'Claude Code', codex: 'Codex' } as Record<UsageTool, string>,
+  usageSession: '5-hour session',
+  usageWeek: 'Week',
+  usageSessionShort: '5h',
+  usageWeekShort: '7d',
+  usageUsed: (percent: string) => `${percent} used`,
+  usageResetsAt: (time: string, span: string) => `Resets at ${time} · in ${span}`,
+  usageResetsOn: (time: string, span: string) => `Resets ${time} · in ${span}`,
+  usageUpdated: (ago: string) => `Updated ${ago}`,
+  usageClaudeSetup:
+    'Claude Code passes its limits only to a status line. Set it up once and they show here while Claude Code runs in Meu Terminal. A status line you already have keeps working.',
+  usageClaudeWaiting: 'Shows up after Claude Code’s next reply in Meu Terminal.',
+  usageClaudeNoLimits: 'Claude Code shares its limits only on Pro and Max plans.',
+  usageCodexNone: 'Shows up once you use Codex. Meu Terminal reads its session logs.',
+  usageSetUp: 'Set up',
+  usageUndo: 'Undo setup',
+  usageLinkFailed: 'Meu Terminal couldn’t change Claude Code’s settings.'
 }
 
 export type Messages = typeof en
@@ -493,7 +515,29 @@ const ptBR: Messages = {
   agentsTimelineLabel: 'Últimos 10 minutos',
   agentsNow: 'agora',
   agentsAgo: (text: string) => `há ${text}`,
-  agentsLiveLabel: 'Situação dos agentes'
+  agentsLiveLabel: 'Situação dos agentes',
+  usageLabel: 'Limites do plano',
+  usageChipEmpty: 'Limites',
+  usageShow: 'Mostrar os limites do plano',
+  usageClose: 'Fechar os limites do plano',
+  usageToolName: { claude: 'Claude Code', codex: 'Codex' },
+  usageSession: 'Sessão de 5 horas',
+  usageWeek: 'Semana',
+  usageSessionShort: '5h',
+  usageWeekShort: '7d',
+  usageUsed: (percent: string) => `${percent} usados`,
+  usageResetsAt: (time: string, span: string) => `Renova às ${time} · em ${span}`,
+  usageResetsOn: (time: string, span: string) => `Renova ${time} · em ${span}`,
+  usageUpdated: (ago: string) => `Atualizado ${ago}`,
+  usageClaudeSetup:
+    'O Claude Code só passa os limites para uma status line. Configure uma vez e eles aparecem aqui enquanto o Claude Code roda no Meu Terminal. Uma status line que você já tenha continua funcionando.',
+  usageClaudeWaiting: 'Aparece depois da próxima resposta do Claude Code no Meu Terminal.',
+  usageClaudeNoLimits: 'O Claude Code só mostra os limites nos planos Pro e Max.',
+  usageCodexNone:
+    'Aparece quando você usar o Codex. O Meu Terminal lê os registros de sessão dele.',
+  usageSetUp: 'Configurar',
+  usageUndo: 'Desfazer configuração',
+  usageLinkFailed: 'O Meu Terminal não conseguiu mudar as configurações do Claude Code.'
 }
 
 export type Locale = 'en' | 'pt-BR'

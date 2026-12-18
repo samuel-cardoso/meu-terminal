@@ -38,6 +38,17 @@ describe('buildShellEnv', () => {
     })
   })
 
+  it('tells the Claude Code status line bridge where to write, and only ours', () => {
+    const env = buildShellEnv(
+      { MEU_TERMINAL_STATUS_DIR: '/elsewhere' },
+      { appVersion: '1', statusDir: '/data/agent-status' }
+    )
+    expect(env.MEU_TERMINAL_STATUS_DIR).toBe('/data/agent-status')
+    expect(
+      buildShellEnv({ MEU_TERMINAL_STATUS_DIR: '/x' }, { appVersion: '1' })
+    ).not.toHaveProperty('MEU_TERMINAL_STATUS_DIR')
+  })
+
   it('removes Electron and tooling variables', () => {
     const env = buildShellEnv(
       { ELECTRON_RUN_AS_NODE: '1', ELECTRON_RENDERER_URL: 'x', NODE_OPTIONS: '--inspect' },

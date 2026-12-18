@@ -1,3 +1,4 @@
+import { mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -13,18 +14,26 @@ import { FilesWatcher, nativeWatch } from './files-watcher'
 import { requestFlush } from './flush'
 import { readProjectFiles } from './git'
 import { registerIpcHandlers } from './ipc'
-import { installAppMenu } from './menu'
+import { installAppMenu, menuLocale } from './menu'
 import { ProjectsStore } from './projects-store'
 import { PtyManager } from './pty-manager'
 import { hardenApp } from './security'
 import { SessionStore } from './session-store'
 import { SettingsStore } from './settings-store'
 import { buildShellEnv, resolveShell } from './shell-env'
+import { claudeConfigDir, ClaudeUsageReader } from './usage/claude'
+import { ClaudeBridge } from './usage/claude-bridge'
+import { readCodexUsage } from './usage/codex'
+import { usageControls } from './usage/controls'
+import { UsageMonitor } from './usage/monitor'
 import { mainWindowOptions, titleBarOverlay } from './window-options'
 
 const devServerUrl = process.env.ELECTRON_RENDERER_URL
 const rendererFile = join(import.meta.dirname, '../renderer/index.html')
 const appUrl = (): string => devServerUrl ?? pathToFileURL(rendererFile).href
+
+/** Where Claude Code's status line bridge leaves its latest details. */
+const statusDir = (): string => join(app.getPath('userData'), 'agent-status')
 
 let mainWindow: BrowserWindow | null = null
 let quitting = false
@@ -33,7 +42,7 @@ const ptys = new PtyManager({
   spawn: ({ file, args, cols, rows, cwd, env }) =>
     spawn(file, args, { name: 'xterm-256color', cols, rows, cwd, env }),
   shell: resolveShell(process.env, process.platform),
-  env: () => buildShellEnv(process.env, { appVersion: app.getVersion() }),
+  env: () => buildShellEnv(process.env, { appVersion: app.getVersion(), statusDir: statusDir() }),
   defaultCwd: homedir,
   onData: (ownerId, id, data) => {
     sendTo(ownerId, IpcChannel.PtyData, { id, data })
@@ -69,6 +78,14 @@ const agents = new AgentMonitor({
 
 /** How often terminals are checked for agents. */
 const AGENTS_INTERVAL_MS = 1500
+/** How often the model and plan limits are read again. */
+const USAGE_INTERVAL_MS = 5000
+
+function sendToAll(channel: string, payload: unknown): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.webContents.isDestroyed()) window.webContents.send(channel, payload)
+  }
+}
 
 function sendTo(webContentsId: number, channel: string, payload: unknown): void {
   const window = BrowserWindow.getAllWindows().find(
@@ -128,6 +145,12 @@ function createMainWindow(settings: Settings): BrowserWindow {
   return window
 }
 
+/** A path as shown to people, with ~ for the home folder. */
+function shownPath(path: string): string {
+  const home = homedir()
+  return path === home || path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path
+}
+
 function applyTheme(settings: Settings): void {
   nativeTheme.themeSource = settings.theme
   if (!mainWindow) return
@@ -155,8 +178,32 @@ async function main(): Promise<void> {
   const session = new SessionStore(join(app.getPath('userData'), 'session.json'))
   await session.load()
 
+  await mkdir(statusDir(), { recursive: true }).catch(() => undefined)
+  const claudeDir = claudeConfigDir(homedir(), process.env)
+  const claude = new ClaudeUsageReader({ statusDir: statusDir(), configDir: claudeDir })
+  const bridge = new ClaudeBridge({
+    binDir: join(app.getPath('userData'), 'bin'),
+    dataDir: app.getPath('userData'),
+    configDir: claudeDir
+  })
+  const usage = new UsageMonitor({
+    readClaude: () => claude.read(),
+    readCodex: () => readCodexUsage(homedir(), process.env),
+    isClaudeLinked: () => bridge.isLinked(),
+    send: (snapshot) => {
+      sendToAll(IpcChannel.UsageChanged, snapshot)
+    }
+  })
+  void usage.tick()
+
   registerIpcHandlers({
     agents,
+    usage: usageControls({
+      monitor: usage,
+      bridge,
+      locale: () => menuLocale(app.getPreferredSystemLanguages()),
+      shownSettingsPath: shownPath(bridge.settingsPath)
+    }),
     store,
     projects,
     session,
@@ -176,6 +223,9 @@ async function main(): Promise<void> {
   const agentsTimer = setInterval(() => {
     void agents.tick().catch(() => undefined)
   }, AGENTS_INTERVAL_MS)
+  const usageTimer = setInterval(() => {
+    void usage.tick()
+  }, USAGE_INTERVAL_MS)
 
   app.on('second-instance', () => {
     if (!mainWindow) return
@@ -194,6 +244,7 @@ async function main(): Promise<void> {
   app.on('before-quit', (event) => {
     quitting = true
     clearInterval(agentsTimer)
+    clearInterval(usageTimer)
     ptys.killAll()
     files.closeAll()
     if (writesDone) return

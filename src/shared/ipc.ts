@@ -5,6 +5,7 @@ import type { AgentAnswer, AgentsSnapshot } from './agents'
 import type { PtyCreated, PtyCreateOptions, PtyDataEvent, PtyExitEvent, PtySize } from './pty'
 import type { SavedSession, Session } from './session'
 import type { Settings, SettingsPatch } from './settings'
+import type { UsageLinkResult, UsageSnapshot } from './usage'
 
 /** Every IPC channel name lives here so main and preload can't drift apart. */
 export const IpcChannel = {
@@ -35,6 +36,10 @@ export const IpcChannel = {
   SessionGet: 'session:get',
   SessionSave: 'session:save',
   SessionSetRestore: 'session:set-restore',
+  UsageGet: 'usage:get',
+  UsageChanged: 'usage:changed',
+  UsageLinkClaude: 'usage:link-claude',
+  UsageUnlinkClaude: 'usage:unlink-claude',
   AppFlush: 'app:flush',
   AppFlushed: 'app:flushed',
   OpenExternal: 'shell:open-external',
@@ -131,6 +136,18 @@ export interface MeuTerminalApi {
     get(): Promise<SavedSession>
     save(session: Session): Promise<SavedSession>
     setRestore(restore: boolean): Promise<SavedSession>
+  }
+  /**
+   * The model and plan limits of Claude Code and Codex, read from what they
+   * write themselves. The snapshot arrives whenever it changes.
+   */
+  readonly usage: {
+    get(): Promise<UsageSnapshot>
+    onChanged(listener: (snapshot: UsageSnapshot) => void): Unsubscribe
+    /** Asks the user to confirm, then sets Claude Code up to pass its limits. */
+    linkClaude(): Promise<UsageLinkResult>
+    /** Asks the user to confirm, then puts their own status line back. */
+    unlinkClaude(): Promise<UsageLinkResult>
   }
   /** Opens an http(s) link in the default browser. */
   openExternal(url: string): Promise<void>

@@ -5,6 +5,7 @@ import type { MeuTerminalApi, PickedFolder } from '@shared/ipc'
 import { EMPTY_PROJECTS, type ProjectsState } from '@shared/projects'
 import { EMPTY_SAVED_SESSION, type Session } from '@shared/session'
 import { DEFAULT_SETTINGS, type Settings, type SettingsPatch } from '@shared/settings'
+import { EMPTY_USAGE, type UsageLinkResult, type UsageSnapshot } from '@shared/usage'
 
 /** Installs a fake `window.meuTerminal` for component tests. */
 export function installFakeApi(
@@ -20,9 +21,15 @@ export function installFakeApi(
     original?: string
     /** Agents to report as soon as the view subscribes. */
     agents?: AgentsSnapshot
+    /** Model and plan limits to report. */
+    usage?: UsageSnapshot
   } = {}
-): MeuTerminalApi & { emitAgents: (snapshot: AgentsSnapshot) => void } {
+): MeuTerminalApi & {
+  emitAgents: (snapshot: AgentsSnapshot) => void
+  emitUsage: (snapshot: UsageSnapshot) => void
+} {
   const agentListeners = new Set<(snapshot: AgentsSnapshot) => void>()
+  const usageListeners = new Set<(snapshot: UsageSnapshot) => void>()
   const api: MeuTerminalApi = {
     platform: 'darwin',
     settings: {
@@ -88,6 +95,17 @@ export function installFakeApi(
       ),
       setRestore: vi.fn((restore: boolean) => Promise.resolve({ ...EMPTY_SAVED_SESSION, restore }))
     },
+    usage: {
+      get: vi.fn(() => Promise.resolve(overrides.usage ?? { ...EMPTY_USAGE })),
+      onChanged: vi.fn((listener: (snapshot: UsageSnapshot) => void) => {
+        usageListeners.add(listener)
+        return () => {
+          usageListeners.delete(listener)
+        }
+      }),
+      linkClaude: vi.fn(() => Promise.resolve<UsageLinkResult>('linked')),
+      unlinkClaude: vi.fn(() => Promise.resolve<UsageLinkResult>('unlinked'))
+    },
     openExternal: vi.fn(() => Promise.resolve()),
     onCommand: vi.fn(() => () => undefined),
     onFlush: vi.fn(() => () => undefined)
@@ -96,6 +114,9 @@ export function installFakeApi(
   return Object.assign(api, {
     emitAgents: (snapshot: AgentsSnapshot) => {
       for (const listener of agentListeners) listener(snapshot)
+    },
+    emitUsage: (snapshot: UsageSnapshot) => {
+      for (const listener of usageListeners) listener(snapshot)
     }
   })
 }

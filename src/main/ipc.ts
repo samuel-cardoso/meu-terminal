@@ -24,9 +24,11 @@ import type { PtyManager } from './pty-manager'
 import type { SessionStore } from './session-store'
 import type { SettingsStore } from './settings-store'
 import { processCwd } from './shell-cwd'
+import type { UsageControls } from './usage/controls'
 
 interface IpcDeps {
   agents: AgentMonitor
+  usage: UsageControls
   store: SettingsStore
   projects: ProjectsStore
   session: SessionStore
@@ -62,6 +64,7 @@ export async function suggestServerFor(folder: string): Promise<string | null> {
 
 export function registerIpcHandlers({
   agents,
+  usage,
   store,
   projects,
   session,
@@ -246,6 +249,21 @@ export function registerIpcHandlers({
     assertTrustedSender(event)
     if (!isPtyId(ptyId) || !isAgentAnswer(answer)) throw new Error('Invalid answer')
     return agents.answer(event.sender.id, ptyId, answer)
+  })
+
+  ipcMain.handle(IpcChannel.UsageGet, (event) => {
+    assertTrustedSender(event)
+    return usage.current()
+  })
+
+  ipcMain.handle(IpcChannel.UsageLinkClaude, (event) => {
+    assertTrustedSender(event)
+    return usage.link(event.sender.id)
+  })
+
+  ipcMain.handle(IpcChannel.UsageUnlinkClaude, (event) => {
+    assertTrustedSender(event)
+    return usage.unlink(event.sender.id)
   })
 
   ipcMain.handle(IpcChannel.OpenExternal, async (event, url: unknown) => {

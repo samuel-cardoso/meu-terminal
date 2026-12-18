@@ -622,3 +622,79 @@ test('saves the session and opens with it after a restart', async () => {
   await expect(page.getByRole('checkbox', { name: 'Open like this' })).not.toBeChecked()
   await app.close()
 })
+
+test('shows Codex and Claude Code plan limits in the status bar', async () => {
+  test.skip(process.platform === 'win32', 'Uses a POSIX shell')
+  // A Codex session log, as Codex writes it.
+  const day = join(home, '.codex', 'sessions', '2026', '12', '18')
+  await mkdir(day, { recursive: true })
+  const inAnHour = Math.round(Date.now() / 1000) + 3600
+  await writeFile(
+    join(day, 'rollout-test.jsonl'),
+    [
+      { type: 'turn_context', payload: { model: 'codex-test' } },
+      {
+        timestamp: new Date().toISOString(),
+        type: 'event_msg',
+        payload: {
+          type: 'token_count',
+          rate_limits: {
+            primary: { used_percent: 75, window_minutes: 300, resets_at: inAnHour },
+            secondary: { used_percent: 20, window_minutes: 10080, resets_at: inAnHour + 86_400 }
+          }
+        }
+      }
+    ]
+      .map((line) => JSON.stringify(line))
+      .join('\n')
+  )
+
+  const app = await launch()
+  const page = await app.firstWindow()
+  const chip = page.getByRole('button', { name: /Show plan limits$/ })
+  await expect(chip).toHaveAccessibleName(
+    'Codex, codex-test, 5-hour session 75% used, Week 20% used. Show plan limits'
+  )
+  await expect(chip.getByText('5h 75%')).toHaveAttribute('data-level', 'warn')
+
+  // Setting up Claude Code asks first, then changes its settings.
+  await app.evaluate(({ dialog }) => {
+    dialog.showMessageBox = () => Promise.resolve({ response: 0, checkboxChecked: false })
+  })
+  await chip.click()
+  const panel = page.getByRole('dialog', { name: 'Plan limits' })
+  await panel.getByRole('button', { name: 'Set up' }).click()
+  await expect(panel.getByRole('button', { name: 'Undo setup' })).toBeVisible()
+  const settingsFile = join(home, '.claude', 'settings.json')
+  const settings = JSON.parse(await readFile(settingsFile, 'utf8')) as {
+    statusLine?: { command: string }
+  }
+  const command = settings.statusLine?.command ?? ''
+  expect(command).toContain('claude-statusline.sh')
+
+  // What Claude Code would pass the status line, inside one of our shells.
+  await page.keyboard.press('Escape')
+  await page.locator('.xterm-helper-textarea').first().focus()
+  const status = JSON.stringify({
+    model: { id: 'claude-lyra-3', display_name: 'Lyra' },
+    rate_limits: {
+      five_hour: { used_percentage: 12, resets_at: inAnHour },
+      seven_day: { used_percentage: 95, resets_at: inAnHour + 86_400 }
+    }
+  })
+  await writeFile(join(home, 'status.json'), status)
+  await page.keyboard.type(`${command} < status.json`)
+  await page.keyboard.press('Enter')
+  await expect(chip).toHaveAccessibleName(
+    'Claude Code, Lyra, 5-hour session 12% used, Week 95% used. Show plan limits',
+    { timeout: 15_000 }
+  )
+  await expect(chip.getByText('7d 95%')).toHaveAttribute('data-level', 'high')
+
+  // Undo puts Claude Code's settings back as they were.
+  await chip.click()
+  await panel.getByRole('button', { name: 'Undo setup' }).click()
+  await expect(panel.getByRole('button', { name: 'Set up' })).toBeVisible()
+  expect(JSON.parse(await readFile(settingsFile, 'utf8'))).toEqual({})
+  await app.close()
+})

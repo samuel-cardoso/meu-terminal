@@ -19,6 +19,7 @@ import { ServerPane } from './components/ServerPane'
 import { SessionBox } from './components/SessionBox'
 import { Sidebar } from './components/Sidebar'
 import { StatusBar } from './components/StatusBar'
+import { UsageChip } from './components/UsageChip'
 import { TabBar } from './components/TabBar'
 import { TitleBar } from './components/TitleBar'
 import { ViewSwitch } from './components/ViewSwitch'
@@ -35,6 +36,7 @@ import { activeKeyOf, createTerminalsStore, tabsOf, terminalsOf } from './state/
 import { TerminalView } from './terminal/TerminalView'
 import { runAppCommand, useAppCommands, type CommandContext } from './terminal/use-app-commands'
 import { useSession } from './state/use-session'
+import { useUsage } from './usage/use-usage'
 import styles from './App.module.css'
 
 type DialogState = { mode: 'add'; folder: PickedFolder } | { mode: 'edit'; projectId: string }
@@ -151,6 +153,8 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
   const activeCode = useStore(code, (state) =>
     activeTab?.kind === 'file' ? viewOfCode(state, activeTab.key) : null
   )
+  const usage = useUsage()
+  const activeAgentKind = agents.find((agent) => agent.ptyId === activeTab?.ptyId)?.kind ?? null
   const [dialog, setDialog] = useState<DialogState | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const session = useSession({ terminals, servers, files, code, settings, projects }, savedSession)
@@ -553,6 +557,14 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
         path={active ? displayPath(active.path, homeDir) : '~'}
         files={activeFiles}
         editor={activeCode}
+        usage={
+          <UsageChip
+            snapshot={usage}
+            prefer={activeAgentKind}
+            onLinkClaude={() => window.meuTerminal.usage.linkClaude()}
+            onUnlinkClaude={() => window.meuTerminal.usage.unlinkClaude()}
+          />
+        }
       />
 
       {dialog?.mode === 'add' && (

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { FilesSnapshot } from '@shared/files'
 import { useMessages } from '@renderer/i18n/use-messages'
 import type { CodeTabView } from '@renderer/state/code'
@@ -10,6 +11,8 @@ interface StatusBarProps {
   files: FilesSnapshot | undefined
   /** The code tab on screen, if any: where the cursor is and whether it's saved. */
   editor?: CodeTabView | null
+  /** The model and plan limits chip, at the right end. */
+  usage?: ReactNode
 }
 
 const BranchIcon = () => (
@@ -32,7 +35,7 @@ const BranchIcon = () => (
 )
 
 /** The line at the bottom: where you are and which branch you're on. */
-export function StatusBar({ name, path, files, editor }: StatusBarProps) {
+export function StatusBar({ name, path, files, editor, usage }: StatusBarProps) {
   const t = useMessages()
   const changed = files?.changes.length ?? 0
   return (
@@ -68,6 +71,7 @@ export function StatusBar({ name, path, files, editor }: StatusBarProps) {
       {files?.git && changed > 0 && (
         <span className={styles.changed}>{t.filesChangedCount(changed)}</span>
       )}
+      {usage}
     </footer>
   )
 }
