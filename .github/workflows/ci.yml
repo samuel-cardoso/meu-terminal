@@ -60,7 +60,7 @@ jobs:
       - name: Run Playwright against the built app
         if: runner.os == 'macOS'
         run: npm run test:e2e
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-traces-${{ matrix.os }}
@@ -92,7 +92,7 @@ jobs:
           plutil -extract CFBundleIdentifier raw "$unzipped/Meu Terminal.app/Contents/Info.plist" | grep -qx io.github.meuterminal
           ditto "$unzipped/Meu Terminal.app" "$RUNNER_TEMP/update/.Meu Terminal.app.update"
           node scripts/measure.mjs --app "$RUNNER_TEMP/update/.Meu Terminal.app.update/Contents/MacOS/Meu Terminal"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: meu-terminal-dmg
           path: dist/*.dmg
