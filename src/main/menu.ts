@@ -4,7 +4,24 @@ import { COMMAND_KEYS, platformAccelerator, type AppCommand } from '@shared/comm
 /** Words in the menu. The menu follows the system language, like the page. */
 const LABELS = {
   en: {
-    shell: 'Shell',
+    about: 'About Meu Terminal',
+    services: 'Services',
+    hide: 'Hide Meu Terminal',
+    hideOthers: 'Hide Others',
+    showAll: 'Show All',
+    quit: 'Quit Meu Terminal',
+    file: 'File',
+    edit: 'Edit',
+    undo: 'Undo',
+    redo: 'Redo',
+    cut: 'Cut',
+    copy: 'Copy',
+    paste: 'Paste',
+    selectAll: 'Select All',
+    fullScreen: 'Toggle Full Screen',
+    minimize: 'Minimize',
+    zoom: 'Zoom',
+    front: 'Bring All to Front',
     newTab: 'New Tab',
     closeTab: 'Close Tab',
     view: 'View',
@@ -21,7 +38,6 @@ const LABELS = {
     saveSession: 'Save Session',
     previousProject: 'Back to Previous Project',
     toggleSidebar: 'Show/Hide Projects',
-    server: 'Server',
     startStopServer: 'Start/Stop Server',
     restartServer: 'Restart Server',
     openServer: 'Open in Browser',
@@ -34,7 +50,24 @@ const LABELS = {
     toggleChanges: 'Show Code/Changes'
   },
   'pt-BR': {
-    shell: 'Shell',
+    about: 'Sobre o Meu Terminal',
+    services: 'Serviços',
+    hide: 'Ocultar Meu Terminal',
+    hideOthers: 'Ocultar outros',
+    showAll: 'Mostrar tudo',
+    quit: 'Encerrar Meu Terminal',
+    file: 'Arquivo',
+    edit: 'Editar',
+    undo: 'Desfazer',
+    redo: 'Refazer',
+    cut: 'Recortar',
+    copy: 'Copiar',
+    paste: 'Colar',
+    selectAll: 'Selecionar tudo',
+    fullScreen: 'Tela cheia',
+    minimize: 'Minimizar',
+    zoom: 'Zoom',
+    front: 'Trazer tudo para a frente',
     newTab: 'Nova aba',
     closeTab: 'Fechar aba',
     view: 'Visualizar',
@@ -51,7 +84,6 @@ const LABELS = {
     saveSession: 'Salvar sessão',
     previousProject: 'Voltar ao projeto anterior',
     toggleSidebar: 'Mostrar/ocultar projetos',
-    server: 'Servidor',
     startStopServer: 'Iniciar/parar servidor',
     restartServer: 'Reiniciar servidor',
     openServer: 'Abrir no navegador',
@@ -95,10 +127,25 @@ export function buildMenuTemplate(
   })
 
   const template: MenuItemConstructorOptions[] = []
-  if (isMac) template.push({ role: 'appMenu' })
+  if (isMac) {
+    template.push({
+      label: app.name,
+      submenu: [
+        { role: 'about', label: t.about },
+        { type: 'separator' },
+        { role: 'services', label: t.services },
+        { type: 'separator' },
+        { role: 'hide', label: t.hide },
+        { role: 'hideOthers', label: t.hideOthers },
+        { role: 'unhide', label: t.showAll },
+        { type: 'separator' },
+        { role: 'quit', label: t.quit }
+      ]
+    })
+  }
   template.push(
     {
-      label: t.shell,
+      label: t.file,
       submenu: [
         item(t.newTab, 'tabs.new'),
         item(t.closeTab, 'tabs.close'),
@@ -106,16 +153,19 @@ export function buildMenuTemplate(
         item(t.addProject, 'projects.add'),
         item(t.commandPalette, 'palette.open'),
         item(t.saveSession, 'session.save'),
-        ...(isMac ? [] : [{ type: 'separator' } as const, { role: 'quit' } as const])
+        ...(isMac ? [] : [{ type: 'separator' } as const, { role: 'quit', label: t.quit } as const])
       ]
     },
-    { role: 'editMenu' },
     {
-      label: t.server,
+      label: t.edit,
       submenu: [
-        item(t.startStopServer, 'server.startStop'),
-        item(t.restartServer, 'server.restart'),
-        item(t.openServer, 'server.open')
+        { role: 'undo', label: t.undo },
+        { role: 'redo', label: t.redo },
+        { type: 'separator' },
+        { role: 'cut', label: t.cut },
+        { role: 'copy', label: t.copy },
+        { role: 'paste', label: t.paste },
+        { role: 'selectAll', label: t.selectAll }
       ]
     },
     {
@@ -138,7 +188,11 @@ export function buildMenuTemplate(
         item(t.showSplit, 'view.split'),
         item(t.showAgents, 'view.agents'),
         { type: 'separator' },
-        { role: 'togglefullscreen' },
+        item(t.startStopServer, 'server.startStop'),
+        item(t.restartServer, 'server.restart'),
+        item(t.openServer, 'server.open'),
+        { type: 'separator' },
+        { role: 'togglefullscreen', label: t.fullScreen },
         ...(options.isDev
           ? [
               { type: 'separator' } as const,
@@ -152,15 +206,17 @@ export function buildMenuTemplate(
     {
       label: t.window,
       submenu: [
-        { role: 'minimize' },
-        { role: 'zoom' },
+        { role: 'minimize', label: t.minimize },
+        { role: 'zoom', label: t.zoom },
         { type: 'separator' },
         item(t.nextTab, 'tabs.next'),
         item(t.previousTab, 'tabs.previous'),
         item(t.previousProject, 'projects.previous'),
         { type: 'separator' },
         ...tabItems,
-        ...(isMac ? [{ type: 'separator' } as const, { role: 'front' } as const] : [])
+        ...(isMac
+          ? [{ type: 'separator' } as const, { role: 'front', label: t.front } as const]
+          : [])
       ]
     }
   )

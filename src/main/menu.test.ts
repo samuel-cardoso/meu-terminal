@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { MenuItemConstructorOptions } from 'electron'
 
-vi.mock('electron', () => ({ app: {}, Menu: {} }))
+vi.mock('electron', () => ({ app: { name: 'Meu Terminal' }, Menu: {} }))
 
 const { buildMenuTemplate, menuLocale } = await import('./menu')
 
@@ -79,10 +79,30 @@ describe('buildMenuTemplate', () => {
   })
 
   it('adds the app menu only on macOS', () => {
-    const first = (platform: NodeJS.Platform) =>
-      buildMenuTemplate(vi.fn(), { platform, isDev: false, locale: 'en' })[0]?.role
-    expect(first('darwin')).toBe('appMenu')
-    expect(first('linux')).toBeUndefined()
+    const labels = (platform: NodeJS.Platform) =>
+      buildMenuTemplate(vi.fn(), { platform, isDev: false, locale: 'en' }).map(
+        (entry) => entry.label
+      )
+    expect(labels('darwin')).toEqual(['Meu Terminal', 'File', 'Edit', 'View', 'Window'])
+    expect(labels('linux')).toEqual(['File', 'Edit', 'View', 'Window'])
+  })
+
+  it('names the Mac menus in Portuguese', () => {
+    const template = buildMenuTemplate(vi.fn(), {
+      platform: 'darwin',
+      isDev: false,
+      locale: 'pt-BR'
+    })
+    expect(template.map((entry) => entry.label)).toEqual([
+      'Meu Terminal',
+      'Arquivo',
+      'Editar',
+      'Visualizar',
+      'Janela'
+    ])
+    const roles = flatten(template).filter((entry) => entry.role !== undefined)
+    expect(roles.every((entry) => typeof entry.label === 'string')).toBe(true)
+    expect(roles.find((entry) => entry.role === 'copy')?.label).toBe('Copiar')
   })
 })
 
