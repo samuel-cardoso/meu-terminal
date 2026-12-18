@@ -55,7 +55,8 @@ function modesOf(term: Terminal): KeyModes {
 /**
  * Lets the command line be edited like a text box: a click moves the cursor
  * there, Backspace or typing replaces text selected with the mouse, and on a
- * Mac ⌘/⌥ with the arrows and ⌫ do what they do in other apps. Everything
+ * Mac ⌘/⌥ with the arrows and ⌫ do what they do in other apps. Shift+Enter
+ * adds a line break. Everything
  * typed goes to the program through `type`.
  */
 export function attachLineEditing(
@@ -103,16 +104,37 @@ export function attachLineEditing(
     then()
   }
 
+  // A key handled here on keydown must not reach xterm again as a keypress.
+  let handled = false
+  const handle = (event: KeyboardEvent, keys: string): false => {
+    event.preventDefault()
+    handled = true
+    type(keys)
+    return false
+  }
   term.attachCustomKeyEventHandler((event) => {
-    if (event.type !== 'keydown' || event.isComposing) return true
+    if (event.type !== 'keydown') {
+      if (!handled) return true
+      if (event.type === 'keyup') handled = false
+      return false
+    }
+    handled = false
+    if (event.isComposing) return true
     if (isMac) {
       const keys = macEditingKeys(event)
-      if (keys !== null) {
-        event.preventDefault()
-        type(keys)
-        return false
-      }
+      if (keys !== null) return handle(event, keys)
     }
+    // Shift+Enter starts a new line instead of running the command: ESC CR is
+    // what zsh and Claude Code read as "insert a line break".
+    if (
+      event.key === 'Enter' &&
+      event.shiftKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      lineEditorReady(term)
+    )
+      return handle(event, '\x1b\r')
     const deletes = event.key === 'Backspace' || event.key === 'Delete'
     const types = isTypingKey(event) && !event.altKey
     if (!(deletes || types) || !term.hasSelection() || !lineEditorReady(term)) return true
@@ -121,10 +143,8 @@ export function attachLineEditing(
     const buffer = term.buffer.active
     const keys = keysToDelete(cellsOf(buffer), cursorOf(buffer), selection, modesOf(term))
     if (keys === null) return true
-    event.preventDefault()
     term.clearSelection()
-    type(types ? keys + event.key : keys)
-    return false
+    return handle(event, types ? keys + event.key : keys)
   })
 
   const onUp = (event: MouseEvent): void => {

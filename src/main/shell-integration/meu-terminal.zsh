@@ -132,5 +132,7 @@ meu-self-insert() {
     bindkey -M $map '^[b' backward-word '^[f' forward-word
     bindkey -M $map '^?' meu-backward-delete-char '^H' meu-backward-delete-char
     bindkey -M $map '^[[3~' meu-delete-char
+    # Shift+Enter arrives as ESC CR: a line break, also in vi mode.
+    bindkey -M $map '^[^M' self-insert-unmeta
   done
 }

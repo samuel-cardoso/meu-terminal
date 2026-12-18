@@ -811,5 +811,25 @@ test('suggests from history and edits the command line with the mouse in zsh', a
   await page.keyboard.press('Backspace')
   await page.keyboard.press('Enter')
   await expect.poll(fileText('selected.txt')).toBe('ho')
+  await clear('cleared-3')
+
+  // Typing replaces the selection: "ell" becomes "ipp", as in "hippo".
+  await page.keyboard.type('printf hello > typed.txt')
+  await page.mouse.move(from.x + 1, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x - 1, to.y, { steps: 5 })
+  await page.mouse.up()
+  await input.focus()
+  await page.keyboard.type('ipp')
+  await page.keyboard.press('Enter')
+  await expect.poll(fileText('typed.txt')).toBe('hippo')
+
+  // Shift+Enter adds a line instead of running the command.
+  await page.keyboard.type('printf one > lines.txt')
+  await page.keyboard.press('Shift+Enter')
+  await page.waitForTimeout(300)
+  expect(await fileText('lines.txt')()).toBe('')
+  await run('printf two >> lines.txt')
+  await expect.poll(fileText('lines.txt')).toBe('onetwo')
   await app.close()
 })
