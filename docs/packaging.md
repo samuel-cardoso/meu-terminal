@@ -4,7 +4,7 @@ Meu Terminal is packaged with [electron-builder](https://www.electron.build).
 The settings are in `electron-builder.yml`.
 
 ```sh
-npm run dist:mac   # dist/Meu-Terminal-arm64.dmg and dist/Meu-Terminal-x64.dmg
+npm run dist:mac   # dist/Meu-Terminal-{arm64,x64}.dmg and .zip
 npm run dist:dir   # an unpacked app for this computer, quick to try
 ```
 
@@ -30,7 +30,10 @@ Releases come from the commit messages, with
 2. Merging that pull request tags the version and publishes a GitHub Release
    with the same notes.
 3. The workflow then builds both `.dmg` files on a Mac and attaches them to
-   the release.
+   the release, with both zipped apps and the `SHA256SUMS.txt` that lists
+   their SHA-256. The app's updater downloads the zip for its processor and
+   checks it against that listing (see the Updates section of
+   [architecture.md](architecture.md)).
 
 To rebuild the files of an existing release, run the **Release** workflow by
 hand with its tag. The workflow needs **Allow GitHub Actions to create and
@@ -52,7 +55,9 @@ Out of the box the `.dmg` is **not signed**, so macOS doesn't know who made it.
    Privacy & Security**, scroll down to the note about Meu Terminal and click
    **Open Anyway**.
 
-You only need to do this once per version.
+You only need to do this once. Later versions arrive through the app's own
+updater, which needs no **Open Anyway**, as long as the app sits in a folder
+it can write to, like **Applications**.
 
 ## Signing and notarization (optional)
 

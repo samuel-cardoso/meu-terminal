@@ -85,6 +85,13 @@ jobs:
         run: test -x "dist/mac-arm64/Meu Terminal.app/Contents/Resources/app.asar.unpacked/node_modules/node-pty/prebuilds/darwin-arm64/spawn-helper"
       - name: Open ten projects in the packaged app and measure it
         run: node scripts/measure.mjs --app "dist/mac-arm64/Meu Terminal.app/Contents/MacOS/Meu Terminal"
+      - name: Unzip the app as the in-app updater does, and check that it runs
+        run: |
+          unzipped="$RUNNER_TEMP/update/app"
+          ditto -x -k dist/Meu-Terminal-arm64.zip "$unzipped"
+          plutil -extract CFBundleIdentifier raw "$unzipped/Meu Terminal.app/Contents/Info.plist" | grep -qx io.github.meuterminal
+          ditto "$unzipped/Meu Terminal.app" "$RUNNER_TEMP/update/.Meu Terminal.app.update"
+          node scripts/measure.mjs --app "$RUNNER_TEMP/update/.Meu Terminal.app.update/Contents/MacOS/Meu Terminal"
       - uses: actions/upload-artifact@v5
         with:
           name: meu-terminal-dmg

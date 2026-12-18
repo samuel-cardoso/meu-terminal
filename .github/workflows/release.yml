@@ -3,7 +3,8 @@ name: Release
 # Conventional Commits on main drive the releases. release-please keeps a
 # "chore(main): release x.y.z" pull request open with the next version and its
 # changelog; merging it tags the version and publishes a GitHub Release, and
-# the job below builds the macOS .dmg files and attaches them to it.
+# the job below builds the macOS .dmg and .zip files and attaches them to it,
+# with the SHA256SUMS.txt that the in-app updater checks downloads against.
 
 on:
   push:
@@ -11,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag to rebuild the .dmg files for (for example v0.1.0)
+        description: Existing release tag to rebuild the .dmg and .zip files for (for example v0.1.0)
         required: true
 
 permissions:
@@ -38,7 +39,7 @@ jobs:
           manifest-file: .release-please-manifest.json
 
   dmg:
-    name: Attach the .dmg files
+    name: Attach the .dmg and .zip files
     needs: release-please
     if: always() && (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: macos-latest
@@ -56,7 +57,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run dist:mac
+      - name: List the files' SHA-256 for the in-app updater
+        working-directory: dist
+        run: shasum -a 256 Meu-Terminal-arm64.zip Meu-Terminal-x64.zip > SHA256SUMS.txt
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" dist/Meu-Terminal-arm64.dmg dist/Meu-Terminal-x64.dmg --clobber
+        run: >-
+          gh release upload "$TAG" --clobber
+          dist/Meu-Terminal-arm64.dmg dist/Meu-Terminal-x64.dmg
+          dist/Meu-Terminal-arm64.zip dist/Meu-Terminal-x64.zip
+          dist/SHA256SUMS.txt
