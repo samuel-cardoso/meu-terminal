@@ -90,18 +90,74 @@ export interface UpdaterDeps {
   log?: (message: string, error: unknown) => void
 }
 
-export type CheckResult = 'none' | 'found' | 'failed'
+/**
+ * What a check found. `preparing` is a newer release whose files aren't
+ * there yet: GitHub publishes the release minutes before the Mac build
+ * attaches them, and SHA256SUMS.txt goes up last.
+ */
+export type CheckResult = 'none' | 'found' | 'preparing' | 'failed'
+
+export interface UpdateSchedule {
+  /** The first look waits for the app to settle. */
+  firstMs: number
+  /** Then one look every few hours. */
+  everyMs: number
+  /** A release still waiting for its files is looked at again sooner. */
+  preparingMs: number
+}
+
+/** The scheduled looks, and a way to look now that keeps to the same schedule. */
+export interface UpdateChecks {
+  /** Looks now, from the menu, and looks again soon when the files aren't up yet. */
+  checkNow: () => Promise<CheckResult>
+  stop: () => void
+}
+
+/**
+ * Looks for new versions on a schedule, and again soon after finding one
+ * whose files are still on their way.
+ */
+export function scheduleUpdateChecks(
+  check: () => Promise<CheckResult>,
+  { firstMs, everyMs, preparingMs }: UpdateSchedule
+): UpdateChecks {
+  let soon: ReturnType<typeof setTimeout> | undefined
+  const checkNow = async (): Promise<CheckResult> => {
+    clearTimeout(soon)
+    const result = await check()
+    if (result === 'preparing') {
+      soon = setTimeout(() => void checkNow(), preparingMs)
+    }
+    return result
+  }
+  const first = setTimeout(() => void checkNow(), firstMs)
+  const every = setInterval(() => void checkNow(), everyMs)
+  return {
+    checkNow,
+    stop: () => {
+      clearTimeout(first)
+      clearTimeout(soon)
+      clearInterval(every)
+    }
+  }
+}
 
 /** Finds, downloads and stages new versions. The swap itself happens on quit. */
 export class Updater {
   private state: UpdateState = NO_UPDATE
   private release: ReleaseInfo | null = null
   private checking: Promise<CheckResult> | null = null
+  private waitingFor: string | null = null
 
   constructor(private readonly deps: UpdaterDeps) {}
 
   get current(): UpdateState {
     return this.state
+  }
+
+  /** The newer version the last check found without its files yet, if any. */
+  get preparing(): string | null {
+    return this.waitingFor
   }
 
   /** True once a checked version waits to go in place. */
@@ -126,13 +182,21 @@ export class Updater {
       return 'failed'
     }
     if (this.state.kind === 'downloading' || this.state.kind === 'ready') return 'found'
+    this.waitingFor = null
     if (!release || !isNewerVersion(release.version, this.deps.currentVersion)) {
       this.release = null
       this.set(NO_UPDATE)
       return 'none'
     }
-    this.release = release
     const { bundle } = this.deps
+    if (bundle && !release.checksumsUrl) {
+      // Offering it now would only send people to a page with nothing to download.
+      this.release = null
+      this.waitingFor = release.version
+      this.set(NO_UPDATE)
+      return 'preparing'
+    }
+    this.release = release
     const blocked =
       !bundle || !release.zipUrl || !release.checksumsUrl
         ? 'unsupported'

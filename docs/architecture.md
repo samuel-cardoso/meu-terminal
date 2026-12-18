@@ -361,6 +361,11 @@ it opens and every six hours after, or when **Check for Updates…** in the app
 menu asks. `src/main/updater.ts` compares the release's version with its own,
 and the **Update** chip in the status bar shows a newer one.
 
+GitHub publishes a release some minutes before the **Release** workflow's Mac
+job attaches its files, and `SHA256SUMS.txt` goes up last. Until it's there,
+the app offers nothing, looks again every ten minutes, and the menu says the
+version is almost ready.
+
 Electron's own updater needs a signed app on the Mac, so Meu Terminal replaces
 itself:
 
