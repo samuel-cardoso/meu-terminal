@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.4.1...v0.5.0) (2026-12-18)
+
+
+### Features
+
+* **terminal:** edit across the rows of a long Claude Code prompt ([5cbbbbe](https://github.com/samuel-cardoso/meu-terminal/commit/5cbbbbe189ca1ff93f68edb8e593fa6e55b9215f))
+* **terminal:** edit Claude's long prompts, drop resize copies and preview pasted pictures ([49ef5c8](https://github.com/samuel-cardoso/meu-terminal/commit/49ef5c8a6821c4b593f8fd638b9229eaaf099dec))
+* **terminal:** show a pasted picture on its [Image #N] tag ([a608d8d](https://github.com/samuel-cardoso/meu-terminal/commit/a608d8d5afc774c4ddbed7eacd1ba02328378a34))
+* **theme:** use Claude's dark and light for the window and terminal ([4157108](https://github.com/samuel-cardoso/meu-terminal/commit/4157108d54e17cad0887c9dcd0de188786f711e7))
+
+
+### Bug fixes
+
+* **terminal:** remove the copy Claude Code's redraw leaves after a resize ([439acbc](https://github.com/samuel-cardoso/meu-terminal/commit/439acbcc3bbc9ec005c98f10754512c161757866))
+
 ## [0.4.1](https://github.com/samuel-cardoso/meu-terminal/compare/v0.4.0...v0.4.1) (2026-12-18)
 
 
