@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.8.1...v0.9.0) (2026-12-19)
+
+
+### Features
+
+* **projects:** open the home terminal's folder as a project ([45e6758](https://github.com/samuel-cardoso/meu-terminal/commit/45e67584716fac834bc23073886277c33362cc7e))
+* **projects:** open the home terminal's folder as a project ([0719122](https://github.com/samuel-cardoso/meu-terminal/commit/07191224dd885c26b96f0921f9b77f207a6abbf9))
+
 ## [0.8.1](https://github.com/samuel-cardoso/meu-terminal/compare/v0.8.0...v0.8.1) (2026-12-19)
 
 
