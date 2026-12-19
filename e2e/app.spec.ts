@@ -984,3 +984,45 @@ test('shows the files of the folder a home-folder terminal goes into', async () 
   await expect(panel.getByText(/Go into a folder with cd/)).toBeVisible()
   await app.close()
 })
+
+test('opens the folder a home-folder terminal is in as a project, terminal and all', async () => {
+  test.skip(process.platform === 'win32', 'Uses a POSIX shell')
+  const folder = join(home, 'code', 'aurora-api')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'README.md'), '# aurora-api\n')
+  execFileSync('git', ['init', '-q'], { cwd: folder })
+
+  const app = await launch()
+  const page = await app.firstWindow()
+  await expect(page.getByRole('tab', { name: /sh/ })).toHaveAttribute('aria-selected', 'true', {
+    timeout: 15_000
+  })
+  // Not in a folder yet: nothing to open.
+  await expect(page.getByRole('button', { name: /as a project/ })).toHaveCount(0)
+
+  await page.locator('.xterm-helper-textarea').first().focus()
+  await page.keyboard.type('cd code/aurora-api && export MARK=kept')
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Add aurora-api as a project and open it' }).click()
+  const form = page.getByRole('dialog', { name: 'New project' })
+  await expect(form.getByRole('textbox', { name: 'Name' })).toHaveValue('aurora-api')
+  await form.getByRole('button', { name: 'Add project' }).click()
+
+  const sidebar = page.getByRole('navigation', { name: 'Projects' })
+  await expect(sidebar.getByRole('button', { name: /^aurora-api/ })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  // The same shell came along: one tab, still where it was, with what it had set.
+  await expect(page.getByRole('tab')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Split' })).toBeVisible()
+  await page.locator('.xterm-helper-textarea').first().focus()
+  await page.keyboard.type('printf "$MARK" > mark.txt')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => readFile(join(folder, 'mark.txt'), 'utf8').catch(() => '')).toBe('kept')
+
+  // The home folder kept no tab of its own.
+  await sidebar.getByRole('button', { name: /^Home folder/ }).click()
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  await app.close()
+})

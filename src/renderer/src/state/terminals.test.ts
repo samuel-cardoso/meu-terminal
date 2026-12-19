@@ -132,6 +132,25 @@ describe('terminals store', () => {
       expect(terminalsOf(store.getState(), 'p1')).toHaveLength(1)
     })
 
+    it('moves a home-folder shell into a project, where it is the selected tab', () => {
+      const store = createTerminalsStore()
+      store.getState().showProject(null)
+      const first = active(store) ?? ''
+      store.getState().newTab()
+      const moved = active(store) ?? ''
+      store.getState().setPty(moved, 'pty-7')
+      store.getState().moveTab(moved, 'p1')
+      expect(tabsOf(store.getState(), null).map((tab) => tab.key)).toEqual([first])
+      expect(activeKeyOf({ ...store.getState(), projectId: null })).toBe(first)
+      expect(tabsOf(store.getState(), 'p1').map((tab) => [tab.key, tab.ptyId])).toEqual([
+        [moved, 'pty-7']
+      ])
+      // Showing the project for the first time adds no second shell.
+      store.getState().showProject('p1')
+      expect(tabsOf(store.getState(), 'p1')).toHaveLength(1)
+      expect(active(store)).toBe(moved)
+    })
+
     it('keeps home-folder files of different shell folders apart', () => {
       const store = createTerminalsStore()
       store.getState().showProject(null)
