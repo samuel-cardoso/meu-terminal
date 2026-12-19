@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.1](https://github.com/samuel-cardoso/meu-terminal/compare/v0.8.0...v0.8.1) (2026-12-19)
+
+
+### Bug fixes
+
+* **files:** keep only the search above the file tree in the home folder ([2acacd4](https://github.com/samuel-cardoso/meu-terminal/commit/2acacd4ec889498233acdea534290a9573fa39fc))
+* **files:** keep only the search above the file tree in the home folder ([a94b8bd](https://github.com/samuel-cardoso/meu-terminal/commit/a94b8bd0e0c4d9e8ec960a0ba93248d549740e66))
+
 ## [0.8.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.7.0...v0.8.0) (2026-12-18)
 
 
