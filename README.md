@@ -78,7 +78,8 @@ editor and a view of the AI coding agents working in it.
   read long names, and hide it with <kbd>⌘</kbd> <kbd>E</kbd>. The branch
   shows in the status bar. In the home folder the panel follows the terminal:
   `cd` into a folder and its files show up, the whole repository when it's
-  in git.
+  in git. **Open as project** at the top then opens that folder's project,
+  adding it to the list if it's new, and takes the terminal along.
 - 📝 **Code tabs.** Click a file to open it in a tab with
   [Monaco](https://microsoft.github.io/monaco-editor/), VS Code's editor, in
   the app's own colors. Long lines wrap at the edge of the tab, as in an IDE.

@@ -65,6 +65,11 @@ export interface TerminalsState {
   /** Notes the shell process a terminal tab runs, once it started. */
   setPty: (key: string, ptyId: string) => void
   /**
+   * Moves a tab, with its running shell, to another project, where it
+   * becomes the selected tab; the project it left selects its last tab.
+   */
+  moveTab: (key: string, projectId: ProjectRef) => void
+  /**
    * Opens a project's tabs from a saved session, after any it already has,
    * and selects one. Returns the new tabs' keys, in order.
    */
@@ -270,6 +275,19 @@ export const createTerminalsStore = ({ defaultTitle = 'shell' }: TerminalsOption
         const selected = added[active] ?? added[0]
         if (selected) setActive(projectId, selected.key)
         return added.map((tab) => tab.key)
+      },
+
+      moveTab(key, projectId) {
+        const tab = get().tabs.find((candidate) => candidate.key === key)
+        if (!tab || tab.projectId === projectId) return
+        const from = tab.projectId
+        const wasActive = get().activeByProject[projectKey(from)] === key
+        set(({ tabs, opened }) => ({
+          tabs: [...tabs.filter((candidate) => candidate.key !== key), { ...tab, projectId }],
+          opened: { ...opened, [projectKey(projectId)]: true }
+        }))
+        setActive(projectId, key)
+        if (wasActive) setActive(from, tabsOf(get(), from).at(-1)?.key ?? null)
       },
 
       setPty(key, ptyId) {

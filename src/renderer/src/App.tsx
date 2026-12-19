@@ -21,6 +21,7 @@ import { SettingsDialog } from './settings/SettingsDialog'
 import { systemTheme, useSystemTheme } from './settings/use-system-theme'
 import { CommandPalette } from './components/CommandPalette'
 import { ServerPane } from './components/ServerPane'
+import { OpenAsProjectButton } from './components/OpenAsProjectButton'
 import { Sidebar } from './components/Sidebar'
 import { SplitResizeHandle } from './components/SplitResizeHandle'
 import { StatusBar } from './components/StatusBar'
@@ -48,7 +49,10 @@ import { useUsage } from './usage/use-usage'
 import styles from './App.module.css'
 
 type DialogState =
-  { mode: 'add'; folder: PickedFolder } | { mode: 'edit'; projectId: string } | { mode: 'home' }
+  /** `moveTab`: a home-folder terminal to take into the project once it's added. */
+  | { mode: 'add'; folder: PickedFolder; moveTab?: string }
+  | { mode: 'edit'; projectId: string }
+  | { mode: 'home' }
 
 interface AppProps {
   /** The session saved last time, which the app always opens with. */
@@ -347,6 +351,33 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
   }
   useAppCommands(commandContext)
 
+  /** Folders are the same with or without a slash at the end. */
+  const samePath = (a: string, b: string): boolean =>
+    a.replace(/\/+$/, '') === b.replace(/\/+$/, '')
+  const shellProject = shellFolder
+    ? projectList.find((project) => samePath(project.path, shellFolder.root))
+    : undefined
+
+  /**
+   * From the home folder: opens the project of the folder its terminal is
+   * in, adding it first if it isn't in the list, and takes that terminal
+   * along with whatever it runs.
+   */
+  const openShellAsProject = (): void => {
+    if (!shellFolder || !shownTerminal) return
+    if (shellProject) {
+      terminals.getState().moveTab(shownTerminal.key, shellProject.id)
+      servers.getState().setView(shellProject.id, 'terminal')
+      projects.getState().select(shellProject.id)
+    } else {
+      setDialog({
+        mode: 'add',
+        folder: { path: shellFolder.root, name: shellFolder.name },
+        moveTab: shownTerminal.key
+      })
+    }
+  }
+
   /** Opens a file of the folder on screen in a tab, from the panel or ⌘K. */
   const openShownFile = (path: string): void => {
     if (active) {
@@ -384,6 +415,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
       if (id && result.serverCommand) {
         store.updateProject(id, { serverCommand: result.serverCommand })
       }
+      if (id && dialog.moveTab !== undefined) terminals.getState().moveTab(dialog.moveTab, id)
       if (id) store.select(id)
     } else if (dialog.mode === 'edit') {
       store.updateProject(dialog.projectId, {
@@ -407,7 +439,7 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
       <TitleBar
         hasFiles={active !== null || homeShown}
         views={
-          active && (
+          active ? (
             <ViewSwitch
               view={view}
               serverUp={runningServers.has(active.id)}
@@ -417,7 +449,13 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
                 servers.getState().setView(active.id, next)
               }}
             />
-          )
+          ) : shellFolder && shownTerminal ? (
+            <OpenAsProjectButton
+              folderName={shellFolder.name}
+              saved={shellProject !== undefined}
+              onOpen={openShellAsProject}
+            />
+          ) : undefined
         }
         onAddProject={addProject}
         onOpenSettings={openSettings}

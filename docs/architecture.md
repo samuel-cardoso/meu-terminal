@@ -219,6 +219,9 @@ the last commit.
   a project id in the other `files:*` calls (`src/main/shell-folders.ts`).
   Home itself, the folders above it and the disk's root give no folder.
   Code tabs opened from it keep that id, and aren't saved with the session.
+  The title bar then offers **Open as project**: it selects the saved project
+  with that folder, or opens the new-project dialog for it, and moves the
+  terminal tab there (`moveTab`), so the shell keeps running as it was.
 - `readProjectFiles` in `src/main/git.ts` runs a few read-only git commands
   side by side: `ls-files --cached --others --exclude-standard` (so
   `.gitignore` is respected), `status --porcelain=v1 -z`, `diff --numstat -z`
