@@ -26,8 +26,6 @@ const FIRST_DRAW = 200
 interface FilesPanelProps {
   /** Whose files to show; null in the home folder while its terminal is in no folder. */
   projectId: string | null
-  /** In the home folder, the folder the terminal is in, shown above the search. */
-  folderName?: string | undefined
   store: FilesStoreHook
   fontSize: number
   /** Called when a file is chosen (click, Enter). */
@@ -46,7 +44,6 @@ interface FilesPanelProps {
  */
 export function FilesPanel({
   projectId: shownId,
-  folderName,
   store,
   fontSize,
   onOpenFile,
@@ -113,7 +110,6 @@ export function FilesPanel({
       ) : (
         <>
           <div className={styles.header}>
-            {folderName && <p className={styles.folder}>{folderName}</p>}
             <label className={styles.search}>
               <span className="visually-hidden">{t.filesSearch}</span>
               <input

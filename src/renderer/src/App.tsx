@@ -625,7 +625,6 @@ export function App({ savedSession = EMPTY_SAVED_SESSION }: AppProps) {
         {(active !== null || homeShown) && filesOpen && (
           <FilesPanel
             projectId={filesId}
-            folderName={active ? undefined : shellFolder?.name}
             store={files}
             fontSize={fontSize}
             changedBy={changedBy}
