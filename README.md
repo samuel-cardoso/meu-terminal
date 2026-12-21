@@ -166,6 +166,20 @@ open "/Applications/Meu Terminal.app"
 That's only for the first install; later versions come through the app's own
 button.
 
+**On Linux** (64-bit Intel or AMD), the release has an AppImage. This saves it
+as `meu-terminal` in `~/.local/bin` and opens it:
+
+```sh
+mkdir -p ~/.local/bin && \
+curl -fL -o ~/.local/bin/meu-terminal "https://github.com/samuel-cardoso/meu-terminal/releases/latest/download/Meu-Terminal-x86_64.AppImage" && \
+chmod +x ~/.local/bin/meu-terminal && \
+~/.local/bin/meu-terminal
+```
+
+If it says FUSE is missing, install it first (`sudo apt install libfuse2`, or
+`libfuse2t64` on Ubuntu 24.04). Linux has no update button yet: run the same
+command again to get a new version.
+
 ## Keyboard shortcuts
 
 | Shortcut                                                                        | Action                        |
@@ -231,6 +245,7 @@ including how to sign it.
 | `npm run check`       | Format check, lint, typecheck and unit tests, in one |
 | `npm run screenshots` | Retakes the README screenshots                       |
 | `npm run dist:mac`    | Builds the `.dmg` installers into `dist/`            |
+| `npm run dist:linux`  | Builds the Linux AppImage into `dist/`               |
 | `npm run measure`     | Startup time and memory with 10 projects open        |
 | `npm run icon`        | Redraws `build/icon.png` from `build/icon.svg`       |
 

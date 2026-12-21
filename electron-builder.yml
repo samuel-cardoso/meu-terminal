@@ -1,4 +1,5 @@
-# Packaging with electron-builder: `npm run dist:mac` makes the .dmg files.
+# Packaging with electron-builder: `npm run dist:mac` makes the .dmg files and
+# `npm run dist:linux` the AppImage.
 # See docs/packaging.md for signing and notarization, which are optional.
 appId: io.github.meuterminal
 productName: Meu Terminal
@@ -50,8 +51,12 @@ dmg:
   title: Meu Terminal ${version}
   artifactName: Meu-Terminal-${arch}.${ext}
 
+# `npm run dist:linux` makes one AppImage for 64-bit Intel and AMD machines,
+# which the release attaches next to the macOS files.
 linux:
-  target: [AppImage]
+  target:
+    - target: AppImage
+      arch: [x64]
   category: Development
   icon: build/icon.png
   artifactName: Meu-Terminal-${arch}.${ext}
