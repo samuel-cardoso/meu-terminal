@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.10.0...v0.11.0) (2026-12-21)
+
+
+### Features
+
+* **release:** publish a Linux AppImage and add one-line installs to the README ([3f560d2](https://github.com/samuel-cardoso/meu-terminal/commit/3f560d2a9ebc865670d4a2831c215c210820896b))
+* **release:** publish a Linux AppImage with each release ([50e0d83](https://github.com/samuel-cardoso/meu-terminal/commit/50e0d83ba4ff533ce7b27df975eb1fb176aba36d))
+* **site:** add a Linux download button to the landing page ([5951247](https://github.com/samuel-cardoso/meu-terminal/commit/59512472a382a00ae498139beb15c2b2f850dfcb))
+
+
+### Bug fixes
+
+* **site:** drop the Windows download button ([776d4cd](https://github.com/samuel-cardoso/meu-terminal/commit/776d4cd109d44ec7914108232c6f1990f50ca105))
+
 ## [0.10.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.9.0...v0.10.0) (2026-12-21)
 
 
