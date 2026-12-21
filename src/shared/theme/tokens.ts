@@ -39,7 +39,7 @@ export interface ColorTokens {
   warning: string
   danger: string
   focusRing: string
-  /** Brand colors of the m_ logo. */
+  /** Brand colors of the tilde logo. */
   logoTile: string
   logoMark: string
   logoCursor: string
