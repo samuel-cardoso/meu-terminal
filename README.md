@@ -146,7 +146,25 @@ or see the [landing page](https://samuel-cardoso.github.io/meu-terminal/).
 The app isn't signed yet, so the first launch needs **Open Anyway** in System
 Settings › Privacy & Security; [docs/packaging.md](docs/packaging.md) explains.
 After that it updates itself: when a new version is out, a button at the bottom
-of the window downloads it, and it goes in place when you restart.
+of the window downloads it, and it goes in place when you restart. The app
+looks for a new version when it opens and every few hours; **Meu Terminal ›
+Check for Updates…** looks right away.
+
+Or install it from Terminal in one go. This picks the build for your Mac,
+copies the app to **Applications** and opens it, with no **Open Anyway** step:
+
+```sh
+arch=$(uname -m | sed 's/x86_64/x64/') && \
+curl -fL -o /tmp/Meu-Terminal.dmg "https://github.com/samuel-cardoso/meu-terminal/releases/latest/download/Meu-Terminal-$arch.dmg" && \
+hdiutil attach -nobrowse -quiet -mountpoint /tmp/meu-terminal-dmg /tmp/Meu-Terminal.dmg && \
+ditto "/tmp/meu-terminal-dmg/Meu Terminal.app" "/Applications/Meu Terminal.app" && \
+hdiutil detach -quiet /tmp/meu-terminal-dmg && \
+xattr -dr com.apple.quarantine "/Applications/Meu Terminal.app" && \
+open "/Applications/Meu Terminal.app"
+```
+
+That's only for the first install; later versions come through the app's own
+button.
 
 ## Keyboard shortcuts
 
