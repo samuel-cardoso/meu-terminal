@@ -46,6 +46,15 @@ General.
 workflow publishes it to GitHub Pages whenever it changes on `main`. Its
 download buttons point at the latest release's `.dmg` files.
 
+## Linux
+
+`npm run dist:linux` builds `dist/Meu-Terminal-x86_64.AppImage`, and the
+release workflow attaches it to every release next to the macOS files. It's a
+single file that runs on most 64-bit Intel and AMD distributions; Ubuntu 22.04
+and later need `libfuse2` (`libfuse2t64` on 24.04) to run AppImages. The in-app
+updater is macOS-only for now, so on Linux a new version means downloading the
+AppImage again.
+
 ## Installing an unsigned build
 
 Out of the box the `.dmg` is **not signed**, so macOS doesn't know who made it.

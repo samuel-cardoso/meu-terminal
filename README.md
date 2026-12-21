@@ -146,7 +146,39 @@ or see the [landing page](https://samuel-cardoso.github.io/meu-terminal/).
 The app isn't signed yet, so the first launch needs **Open Anyway** in System
 Settings › Privacy & Security; [docs/packaging.md](docs/packaging.md) explains.
 After that it updates itself: when a new version is out, a button at the bottom
-of the window downloads it, and it goes in place when you restart.
+of the window downloads it, and it goes in place when you restart. The app
+looks for a new version when it opens and every few hours; **Meu Terminal ›
+Check for Updates…** looks right away.
+
+Or install it from Terminal in one go. This picks the build for your Mac,
+copies the app to **Applications** and opens it, with no **Open Anyway** step:
+
+```sh
+arch=$(uname -m | sed 's/x86_64/x64/') && \
+curl -fL -o /tmp/Meu-Terminal.dmg "https://github.com/samuel-cardoso/meu-terminal/releases/latest/download/Meu-Terminal-$arch.dmg" && \
+hdiutil attach -nobrowse -quiet -mountpoint /tmp/meu-terminal-dmg /tmp/Meu-Terminal.dmg && \
+ditto "/tmp/meu-terminal-dmg/Meu Terminal.app" "/Applications/Meu Terminal.app" && \
+hdiutil detach -quiet /tmp/meu-terminal-dmg && \
+xattr -dr com.apple.quarantine "/Applications/Meu Terminal.app" && \
+open "/Applications/Meu Terminal.app"
+```
+
+That's only for the first install; later versions come through the app's own
+button.
+
+**On Linux** (64-bit Intel or AMD), the release has an AppImage. This saves it
+as `meu-terminal` in `~/.local/bin` and opens it:
+
+```sh
+mkdir -p ~/.local/bin && \
+curl -fL -o ~/.local/bin/meu-terminal "https://github.com/samuel-cardoso/meu-terminal/releases/latest/download/Meu-Terminal-x86_64.AppImage" && \
+chmod +x ~/.local/bin/meu-terminal && \
+~/.local/bin/meu-terminal
+```
+
+If it says FUSE is missing, install it first (`sudo apt install libfuse2`, or
+`libfuse2t64` on Ubuntu 24.04). Linux has no update button yet: run the same
+command again to get a new version.
 
 ## Keyboard shortcuts
 
@@ -213,6 +245,7 @@ including how to sign it.
 | `npm run check`       | Format check, lint, typecheck and unit tests, in one |
 | `npm run screenshots` | Retakes the README screenshots                       |
 | `npm run dist:mac`    | Builds the `.dmg` installers into `dist/`            |
+| `npm run dist:linux`  | Builds the Linux AppImage into `dist/`               |
 | `npm run measure`     | Startup time and memory with 10 projects open        |
 | `npm run icon`        | Redraws `build/icon.png` from `build/icon.svg`       |
 

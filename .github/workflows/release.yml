@@ -3,8 +3,9 @@ name: Release
 # Conventional Commits on main drive the releases. release-please keeps a
 # "chore(main): release x.y.z" pull request open with the next version and its
 # changelog; merging it tags the version and publishes a GitHub Release, and
-# the job below builds the macOS .dmg and .zip files and attaches them to it,
-# with the SHA256SUMS.txt that the in-app updater checks downloads against.
+# the jobs below build the macOS .dmg and .zip files, with the SHA256SUMS.txt
+# that the in-app updater checks downloads against, and the Linux AppImage,
+# and attach them to it.
 
 on:
   push:
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag to rebuild the .dmg and .zip files for (for example v0.1.0)
+        description: Existing release tag to rebuild the .dmg, .zip and AppImage files for (for example v0.1.0)
         required: true
 
 permissions:
@@ -68,3 +69,25 @@ jobs:
           dist/Meu-Terminal-arm64.dmg dist/Meu-Terminal-x64.dmg
           dist/Meu-Terminal-arm64.zip dist/Meu-Terminal-x64.zip
           dist/SHA256SUMS.txt
+
+  appimage:
+    name: Attach the Linux AppImage
+    needs: release-please
+    if: always() && (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.release-please.outputs.tag || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:linux
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" --clobber dist/Meu-Terminal-x86_64.AppImage
