@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.9.0...v0.10.0) (2026-12-21)
+
+
+### Features
+
+* **brand:** new tilde logo and a minimal landing page ([1dcf81a](https://github.com/samuel-cardoso/meu-terminal/commit/1dcf81ad55806d24be3b8fbf815ca5f52933d217))
+* **brand:** replace the app icon with the tilde mark ([0b736a3](https://github.com/samuel-cardoso/meu-terminal/commit/0b736a39d1e04120c5c9f8ad6116bea619db19d0))
+* **site:** rebuild the landing page as a single minimal screen ([e8a1364](https://github.com/samuel-cardoso/meu-terminal/commit/e8a1364ea2e56e65f317eba8d36908d501aca1c4))
+
 ## [0.9.0](https://github.com/samuel-cardoso/meu-terminal/compare/v0.8.1...v0.9.0) (2026-12-19)
 
 
