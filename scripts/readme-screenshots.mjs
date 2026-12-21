@@ -176,6 +176,13 @@ async function shoot(theme) {
   })
   try {
     const page = await app.firstWindow()
+    // The page takes its language from navigator.languages, which on macOS is
+    // the system's whatever --lang says; pin English and load the page again.
+    await app.context().addInitScript(() => {
+      Object.defineProperty(navigator, 'languages', { get: () => ['en-US'] })
+    })
+    await page.reload()
+    await page.waitForLoadState('domcontentloaded')
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0]?.setContentSize(1440, 820)
     })
