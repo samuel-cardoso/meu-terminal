@@ -6,7 +6,7 @@
     <title>Meu Terminal</title>
     <meta
       name="description"
-      content="Um terminal calmo e organizado por projeto: servidor e terminal lado a lado, arquivos com git, código para editar e os seus agentes à vista. Para Mac, e para Windows em beta. Código aberto, licença MIT."
+      content="Um terminal calmo e organizado por projeto: servidor e terminal lado a lado, arquivos com git, código para editar e os seus agentes à vista. Para Mac e Linux. Código aberto, licença MIT."
     />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#121110" />
@@ -144,22 +144,13 @@
       .mac:hover {
         background: #ffffff;
       }
-      .win {
+      .linux {
         border: 1px solid var(--line);
         background: rgb(255 255 255 / 0.03);
       }
-      .win:hover {
+      .linux:hover {
         border-color: #4a4741;
         background: rgb(255 255 255 / 0.06);
-      }
-      .beta {
-        padding: 2px 8px;
-        border-radius: 999px;
-        border: 1px solid rgb(255 177 92 / 0.4);
-        color: var(--amber);
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.06em;
       }
       .alt {
         margin: 16px 0 0;
@@ -260,15 +251,8 @@
           </svg>
           Baixar para Mac
         </a>
-        <a class="btn win" href="https://github.com/samuel-cardoso/meu-terminal/releases">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M0 0h7.5v7.5H0zM8.5 0H16v7.5H8.5zM0 8.5h7.5V16H0zM8.5 8.5H16V16H8.5z" />
-          </svg>
-          Baixar para Windows
-          <span class="beta">BETA</span>
-        </a>
         <a
-          class="btn win"
+          class="btn linux"
           href="https://github.com/samuel-cardoso/meu-terminal/releases/latest/download/Meu-Terminal-x86_64.AppImage"
         >
           <svg
