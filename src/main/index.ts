@@ -196,7 +196,7 @@ function applyTheme(settings: Settings): void {
 }
 
 /**
- * A packaged app carries the m_ icon in its bundle. Run from source, the Dock
+ * A packaged app carries the tilde icon in its bundle. Run from source, the Dock
  * would show Electron's own, so point it at the same picture.
  */
 function showDevelopmentIcon(): void {

@@ -91,7 +91,7 @@ above.
 
 ## The icon
 
-`build/icon.svg` is the m_ monogram on macOS's icon grid. `npm run icon` draws
+`build/icon.svg` is the tilde mark (`~`, your home folder, and a block cursor) on macOS's icon grid. `npm run icon` draws
 `build/icon.png` (1024 × 1024) from it with Electron, and electron-builder turns
 that into the `.icns`. Run from source, the app shows the same icon in the Dock.
 
